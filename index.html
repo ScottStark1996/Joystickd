@@ -7264,12 +7264,15 @@ wirePushListeners();
 (async ()=>{
   const params = new URLSearchParams(location.search);
   const u = params.get("u"), g = parseInt(params.get("g"));
+  const aw = !u && !g && params.get("awards");     // joystickd.com/?awards=1 (announcement links) opens the Awards tab
   if (u){ view.tab="logs"; view.user=u; }
   else if (g){ view.tab="games"; view.gameId = g; }
+  else if (aw){ view.tab="awards"; history.replaceState(null, "", location.pathname + (params.get("pro") ? "?pro=" + encodeURIComponent(params.get("pro")) : "")); }
   if (LIVE){
     await loadOverrides();
     const { data:{ session } } = await sb.auth.getSession();
     if (session) { me = { id:session.user.id, username: session.user.user_metadata?.username || "you" }; await loadMyData(); pushOnSignIn(); rcReady().catch(()=>{}); setTimeout(()=> resumeProPurchase().catch(()=>{}), 800); }
+    if (aw && me) awardMode = "mine";               // signed in: straight to your ballot; signed out: the community results, with "My ballot" one tap away
     const proBack = params.get("pro");
     if (proBack){ history.replaceState(null, "", location.pathname + (u ? "?u="+encodeURIComponent(u) : g ? "?g="+g : "")); 
       if (proBack==="success" && me){ waitForPro().then(()=> render()); } else if (proBack==="cancel"){ toast("Checkout cancelled \u2014 no charge"); }
