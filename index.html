@@ -736,6 +736,7 @@
   #reviewText{overflow:hidden;resize:none}                                      /* grows with the writing instead of scrolling inside itself */
   textarea:focus,input:focus{outline:2px solid var(--gold);outline-offset:1px}
   .actions{display:flex;gap:10px;margin-top:22px;justify-content:flex-end}
+  .actions.img-pick{margin-top:10px;justify-content:flex-start;flex-wrap:wrap}
   .actions .cta{margin:0}
   .danger{color:#f28b8b;margin-right:auto;font-weight:600;font-size:14px}
 
@@ -1249,8 +1250,13 @@
 <div class="sheet-wrap" id="awardsImgWrap">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="awardsImgTitle">
     <h2 id="awardsImgTitle">Save awards as image</h2>
-    <div class="g">Pick a layout.</div>
-    <div class="actions"><button class="cta ghost" id="awardsImgCancel">Cancel</button><button class="cta ghost" id="awardsImgTall">Tall (2 columns)</button><button class="cta" id="awardsImgWide">Wide (3 columns)</button></div>
+    <div class="g" id="awardsImgLbl">Pick a layout.</div>
+    <div class="actions img-pick"><button class="cta ghost" id="awardsImgTall">Tall (2 columns)</button><button class="cta" id="awardsImgWide">Wide (3 columns)</button></div>
+    <div id="gotyYearsBox" hidden>
+      <div class="g" id="gotyYearsLbl" style="margin-top:20px">Game of the Year for every year on one page, each on a podium with 2nd and 3rd place.</div>
+      <div class="actions img-pick"><button class="cta ghost" id="gotyYearsGo">Every year's Game of the Year</button></div>
+    </div>
+    <div class="actions"><button class="cta ghost" id="awardsImgCancel">Cancel</button></div>
   </div>
 </div>
 
@@ -4383,7 +4389,87 @@ async function saveListImage(L, P){
 
 // ---- awards share image ------------------------------------------------------
 let awardsImgCtx = null;
-function openAwardsImg(P, year, community){ awardsImgCtx = { P, year, community: !!community }; $("#awardsImgTitle").textContent = community ? `Save ${year} community awards as image` : "Save awards as image"; $("#awardsImgWrap").classList.add("open"); }
+function openAwardsImg(P, year, community){ awardsImgCtx = { P, year, community: !!community }; $("#awardsImgTitle").textContent = community ? `Save ${year} community awards as image` : "Save awards as image";
+  const n = community ? 0 : gotyYears(P).length;
+  $("#awardsImgLbl").textContent = n ? `The ${year} ballot, every category. Pick a layout.` : "Pick a layout.";
+  $("#gotyYearsBox").hidden = !n;
+  $("#gotyYearsLbl").textContent = n === 1 ? "Just the Game of the Year, on a podium with 2nd and 3rd place." : "Game of the Year for every year on one page, each on a podium with 2nd and 3rd place.";
+  $("#gotyYearsGo").textContent = n === 1 ? "Game of the Year podium" : "Every year's Game of the Year";
+  $("#awardsImgWrap").classList.add("open"); }
+
+// Every year someone has picked a Game of the Year, newest first, each with the 2nd and 3rd place they chose (if any).
+function gotyYears(P){
+  const b = (P && P.ballot) || {};
+  return Object.keys(b).map(Number).filter(y=> b[y] && b[y].goty && getGame(b[y].goty)).sort((a,c)=> c-a)
+    .map(y=>({ year:y, g:getGame(b[y].goty), places:[2,3].map(pl=>{ const id = runnersOf(P.runners, y, "goty")[pl], g = id && getGame(id); return g ? { pl, g } : null; }).filter(Boolean) }));
+}
+// One page, three years to a row: each year's winner stands on a podium with that year's 2nd and 3rd place beside it.
+// Follows the Image style (background, pattern, accent) like the ballot image.
+async function saveGotyYearsImage(P){
+  const yrs = gotyYears(P); if (!yrs.length){ toast("No Game of the Year picks yet"); return; }
+  toast("Building your image…");
+  try { await document.fonts.ready; } catch(e){}
+  const ct = cardThemeFor(P.id, P);
+  const art = async g => (g.cover && await loadCoverMax(g.cover)) || awardPlaceholderCover(g, ct);
+  await Promise.all(yrs.map(async e=>{ e.cover = await art(e.g); await Promise.all(e.places.map(async p=>{ p.cover = await art(p.g); })); }));
+  const c = drawGotyYears(P, yrs, ct);
+  const blob = await new Promise(res=> c.toBlob(res, "image/png"));
+  if (!blob){ toast("Couldn't create the image"); return; }
+  await deliverImage(blob, `joystickd-${String(P.username||"").toLowerCase()}-game-of-the-year-by-year.png`.replace(/[^a-z0-9.\-]+/g, "-"));
+}
+function drawGotyYears(P, yrs, ct){
+  const ac = ct.accent, SILVER = "#cfd8e6", BRONZE = "#d2925c", INK = "#e6ebf4", MUT = "#8b98b5";
+  const W = 1080, GAPX = 24, cellW = 312, GAPY = 26, TOP = 232, FOOT = 92;
+  const anyRunners = yrs.some(e=> e.places.length), TEXT_H = anyRunners ? 112 : 64, POD_Y = 272, cellH = POD_Y + TEXT_H;
+  const rows = Math.ceil(yrs.length/3), H = TOP + rows*cellH + (rows-1)*GAPY + FOOT;
+  const [c, x] = awCanvas(W, H);
+  paintCardBg(x, W, H, ct, null);
+  // a wash of the accent behind the heading
+  { const R = Math.min(500, H/2 - 40); x.save(); x.translate(W/2, 130); x.scale(1, .5); const gl = x.createRadialGradient(0, 0, 10, 0, 0, R); gl.addColorStop(0, rgba(ac,.20)); gl.addColorStop(1, rgba(ac,0)); x.fillStyle = gl; x.beginPath(); x.arc(0, 0, R, 0, Math.PI*2); x.fill(); x.restore(); }
+  // heading
+  const name = String(P.username||"").toUpperCase(), span = yrs.length>1 ? `${yrs[yrs.length-1].year} – ${yrs[0].year}` : String(yrs[0].year);
+  x.textAlign = "center"; awOverline(x, name ? `${name}’S PICKS` : "MY PICKS", W/2, 84, W-200, "center", INK);
+  x.font = AW_HEAD(66); x.fillStyle = "#fff"; x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = 18; x.fillText("GAME OF THE YEAR", W/2, 154); x.shadowColor = "transparent"; x.shadowBlur = 0;
+  x.font = AW_HEAD(26); const sw = x.measureText(span).width; x.fillStyle = ac; x.fillText(span, W/2, 196);
+  x.fillStyle = rgba(ac,.55); x.fillRect(W/2 - sw/2 - 96, 186, 72, 2); x.fillRect(W/2 + sw/2 + 24, 186, 72, 2);
+  const coverAt = (art, cx, cy, w, h, r, edge)=>{                                    // a cover with a soft shadow; edge = outline colour
+    x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 16; x.shadowOffsetY = 6; x.fillStyle = "#06080e"; x.beginPath(); x.roundRect(cx, cy, w, h, r); x.fill(); x.restore();
+    x.save(); x.beginPath(); x.roundRect(cx, cy, w, h, r); x.clip(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    const sc = Math.max(w/art.width, h/art.height), sw2 = w/sc, sh2 = h/sc; x.drawImage(art, (art.width-sw2)/2, (art.height-sh2)/2, sw2, sh2, cx, cy, w, h); x.restore();
+    x.strokeStyle = edge; x.lineWidth = edge === ac ? 2.5 : 1.2; x.beginPath(); x.roundRect(cx, cy, w, h, r); x.stroke(); x.lineWidth = 1; };
+  const step = (sx, top, w, h, col, num, z)=>{                                        // one block of the podium, with its place on the front
+    const g = x.createLinearGradient(0, top, 0, top+h); g.addColorStop(0, mixHex(ct.panel2, col, .42)); g.addColorStop(1, mixHex(ct.bg, col, .10));
+    x.fillStyle = g; x.beginPath(); x.roundRect(sx, top, w, h, [7,7,0,0]); x.fill();
+    x.fillStyle = rgba(col,.85); x.beginPath(); x.roundRect(sx, top, w, 3, [7,7,0,0]); x.fill();
+    x.textAlign = "center"; x.font = AW_HEAD(z); x.fillStyle = rgba(col,.92); x.fillText(String(num), sx + w/2, top + h/2 + z*.36); };
+  const lastStart = (rows-1)*3, inLast = yrs.length - lastStart;
+  yrs.forEach((e, i)=>{
+    const col = i%3, row = (i/3)|0, n = row===rows-1 ? inLast : 3, rowW = n*cellW + (n-1)*GAPX;
+    const cx = (W-rowW)/2 + col*(cellW+GAPX), cy = TOP + row*(cellH+GAPY), mid = cx + cellW/2, base = cy + POD_Y;
+    const second = e.places.find(p=> p.pl===2), third = e.places.find(p=> p.pl===3);
+    // the year, between two short rules
+    x.textAlign = "center"; x.font = AW_HEAD(40); const yw = x.measureText(String(e.year)).width; x.fillStyle = ac; x.fillText(String(e.year), mid, cy + 36);
+    x.fillStyle = rgba(ac,.35); x.fillRect(mid - yw/2 - 62, cy + 21, 46, 2); x.fillRect(mid + yw/2 + 16, cy + 21, 46, 2);
+    // light on the winner, a shadow on the floor
+    const sp = x.createRadialGradient(mid, base - 140, 10, mid, base - 140, 168); sp.addColorStop(0, rgba(ac,.28)); sp.addColorStop(.6, rgba(ac,.07)); sp.addColorStop(1, rgba(ac,0)); x.fillStyle = sp; x.beginPath(); x.arc(mid, base - 140, 168, 0, Math.PI*2); x.fill();
+    x.save(); x.translate(mid, base + 2); x.scale(1, .07); const fl = x.createRadialGradient(0, 0, 10, 0, 0, 175); fl.addColorStop(0, "rgba(0,0,0,.6)"); fl.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = fl; x.beginPath(); x.arc(0, 0, 175, 0, Math.PI*2); x.fill(); x.restore();
+    // 2nd on the left, 3rd on the right, the winner in the middle and highest
+    if (second){ step(mid - 60 - 96, base - 46, 96, 46, SILVER, 2, 26); coverAt(second.cover, mid - 60 - 96 + 9, base - 46 - 104, 78, 104, 7, rgba(SILVER,.55)); }
+    if (third){ step(mid + 60, base - 30, 96, 30, BRONZE, 3, 20); coverAt(third.cover, mid + 60 + 9, base - 30 - 104, 78, 104, 7, rgba(BRONZE,.55)); }
+    step(mid - 60, base - 66, 120, 66, ac, 1, 36); coverAt(e.cover, mid - 54, base - 66 - 144, 108, 144, 8, ac);
+    // names: the winner, then the runners-up
+    x.textAlign = "center"; const t = awFit(x, e.g.title, cellW - 8, 2, [19, 17, 15], AW_HEAD); x.font = AW_HEAD(t.z); x.fillStyle = "#fff";
+    const ty = base + 30 + (t.l.length===1 ? 10 : 0); t.l.forEach((ln, k)=> x.fillText(ln, mid, ty + k*(t.z+3)));
+    [[second, SILVER, "2"], [third, BRONZE, "3"]].filter(r=> r[0]).forEach(([p, colr, num], k)=>{
+      const ry = base + 80 + k*22; x.font = AW_BODY(14, 700); let s2 = p.g.title; if (x.measureText(s2).width > cellW - 34){ while (s2.length > 4 && x.measureText(s2.trimEnd() + "…").width > cellW - 34) s2 = s2.slice(0, -1); s2 = s2.trimEnd() + "…"; }
+      const tw = x.measureText(s2).width; x.font = AW_HEAD(14); const nw = x.measureText(num).width, left = mid - (nw + 8 + tw)/2;
+      x.textAlign = "left"; x.fillStyle = colr; x.fillText(num, left, ry); x.font = AW_BODY(14, 700); x.fillStyle = "#c7d0e0"; x.fillText(s2, left + nw + 8, ry); });
+  });
+  // footer
+  x.font = AW_BODY(18, 600); x.fillStyle = MUT; x.textAlign = "left"; x.fillText("joystickd.com", 54, H - 44);
+  awWordmark(x, W - 54, H - 42, 24, ac);
+  return c;
+}
 
 // One user's ballot (P.ballot[year]) as an image. Pro users' Image style applies (card color, background, pattern, accent).
 async function saveAwardsImage(P, year, cols = 2){
@@ -4925,7 +5011,7 @@ async function renderAwards(app){
     ${mine ? (open ? `<div class="hint center" id="runnersHint">Only your winner counts toward the community results. 2nd and 3rd place are just for you and your profile.</div>` : "") : `<div class="hint center">Winners are tallied from everyone's ballots.${LIVE ? "" : " (Demo voters included in sample mode.)"}</div>`}`;
   $("#awardYear").onchange = e=>{ awardYear=+e.target.value; awardsExpanded.clear(); render(); };
   $("#commAwardsImg") && ($("#commAwardsImg").onclick = ()=> openAwardsImg(null, awardYear, true));
-  $("#myAwardsImg") && ($("#myAwardsImg").onclick = ()=>{ if (!me) return; openAwardsImg({ id: me.id, username: me.username, ballot: ballots.me }, awardYear); });
+  $("#myAwardsImg") && ($("#myAwardsImg").onclick = ()=>{ if (!me) return; openAwardsImg({ id: me.id, username: me.username, ballot: ballots.me, runners: myRunners }, awardYear); });
   app.querySelectorAll("[data-mode]").forEach(b=> b.onclick = ()=>{ if (b.dataset.mode==="mine" && !requireAuth()) return; awardMode=b.dataset.mode; render(); });
   app.querySelectorAll("[data-awexpand]").forEach(d=> d.onclick = e=>{
     if (e.target.closest("[data-awgame], [data-awsave], [data-awru]")) return;
@@ -6605,6 +6691,8 @@ function wirePwUI(){
   $("#awardOnePodium").onclick = ()=> goAwardOne("podium");
   $("#awardsImgTall").onclick = ()=> goAwardsImg(2);
   $("#awardsImgWide").onclick = ()=> goAwardsImg(3);
+  $("#gotyYearsGo").onclick = async ()=>{ $("#awardsImgWrap").classList.remove("open"); const c = awardsImgCtx; if (!c || !c.P) return;
+    try { await saveGotyYearsImage(c.P); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
   $("#pwSave").onclick = async ()=>{
     const a=$("#pwNew").value, b=$("#pwNew2").value;
     if (a.length<6){ $("#pwErr").textContent="Password needs at least 6 characters."; $("#pwErr").hidden=false; return; }
