@@ -1485,19 +1485,21 @@ async function openProPortal(){ if (!me) return; if (me.proSource==="apple"){ wi
   try { const { data, error } = await sb.functions.invoke("pro-checkout", { body: { action:"portal" } }); if (error || !data?.url) throw error || new Error("no url"); location.href = data.url; } catch(e){ toast("Couldn't open the billing portal \u2014 try again in a moment"); } }
 // ---- Profile look + avatar frames (Pro) --------------------------------------
 const ACCENTS = ["#f0b429","#ff8a1f","#e5484d","#ff5ab0","#b06cf0","#4a8cff","#00c2d1","#2fd37a","#a3e635","#e6ebf4","#9aa8c0","#8a5a10"];
-const PATTERNS = { none:"None", dots:"Dots", grid:"Grid", stripes:"Stripes", rings:"Rings", checks:"Checks", scanlines:"Scanlines", diamonds:"Diamonds", pixels:"Pixels", eightbit:"Charms", blocks:"Blocks", stars:"Stars", shelf:"Trophy shelf", waves:"Waves", space:"Space", skyline:"Skyline", forest:"Forest", cathedral:"Cathedral", graveyard:"Graveyard", underwater:"Underwater", fogtown:"Foggy town", lakeside:"Lakeside", clouds:"Clouds", icebergs:"Icebergs", skyline_detailed:"Skyline (Detailed)", forest_detailed:"Forest (Detailed)", cathedral_detailed:"Cathedral (Detailed)", graveyard_detailed:"Graveyard (Detailed)", fogtown_detailed:"Foggy town (Detailed)", clouds_detailed:"Clouds (Detailed)", lakeside_detailed:"Lakeside (Detailed)", underwater_detailed:"Underwater (Detailed)", icebergs_detailed:"Icebergs (Detailed)", icebergs_below:"Icebergs (Above and below)" };
+const PATTERNS = { none:"None", dots:"Dots", grid:"Grid", stripes:"Stripes", rings:"Rings", checks:"Checks", scanlines:"Scanlines", diamonds:"Diamonds", pixels:"Pixels", eightbit:"Charms", blocks:"Blocks", stars:"Stars", shelf:"Trophy shelf", waves:"Waves", space:"Space", skyline:"Skyline", forest:"Forest", cathedral:"Cathedral", graveyard:"Graveyard", underwater:"Underwater", fogtown:"Foggy town", lakeside:"Lakeside", clouds:"Clouds", icebergs:"Icebergs", skyline_detailed:"Skyline (Detailed)", skyline_moonrise:"Skyline (Moonrise)", forest_detailed:"Forest (Detailed)", cathedral_detailed:"Cathedral (Detailed)", graveyard_detailed:"Graveyard (Detailed)", fogtown_detailed:"Foggy town (Detailed)", clouds_detailed:"Clouds (Detailed)", lakeside_detailed:"Lakeside (Detailed)", underwater_detailed:"Underwater (Detailed)", icebergs_detailed:"Icebergs (Detailed)", icebergs_below:"Icebergs (Above and below)" };
 // A banner can come in more than one version. Each version is a pattern of its own (so a saved look simply names it),
 // but the pickers show one chip per banner and, under the chips, the versions of the banner that is chosen.
 // By convention the first is "Minimal", the second "Detailed", and a third has a name of its own.
-const PATTERN_VERSIONS = { skyline: [["skyline", "Minimal"], ["skyline_detailed", "Detailed"]], forest: [["forest", "Minimal"], ["forest_detailed", "Detailed"]], cathedral: [["cathedral", "Minimal"], ["cathedral_detailed", "Detailed"]], fogtown: [["fogtown", "Minimal"], ["fogtown_detailed", "Detailed"]], clouds: [["clouds", "Minimal"], ["clouds_detailed", "Detailed"]], lakeside: [["lakeside", "Minimal"], ["lakeside_detailed", "Detailed"]], graveyard: [["graveyard", "Minimal"], ["graveyard_detailed", "Detailed"]], underwater: [["underwater", "Minimal"], ["underwater_detailed", "Detailed"]], icebergs: [["icebergs", "Minimal"], ["icebergs_detailed", "Detailed"], ["icebergs_below", "Above and below"]] };
+const PATTERN_VERSIONS = { skyline: [["skyline", "Minimal"], ["skyline_detailed", "Detailed"], ["skyline_moonrise", "Moonrise"]], forest: [["forest", "Minimal"], ["forest_detailed", "Detailed"]], cathedral: [["cathedral", "Minimal"], ["cathedral_detailed", "Detailed"]], fogtown: [["fogtown", "Minimal"], ["fogtown_detailed", "Detailed"]], clouds: [["clouds", "Minimal"], ["clouds_detailed", "Detailed"]], lakeside: [["lakeside", "Minimal"], ["lakeside_detailed", "Detailed"]], graveyard: [["graveyard", "Minimal"], ["graveyard_detailed", "Detailed"]], underwater: [["underwater", "Minimal"], ["underwater_detailed", "Detailed"]], icebergs: [["icebergs", "Minimal"], ["icebergs_detailed", "Detailed"], ["icebergs_below", "Above and below"]] };
 const PATTERN_HEAD = {}; Object.entries(PATTERN_VERSIONS).forEach(([head, vs])=> vs.forEach(([k])=> PATTERN_HEAD[k] = head));
 const patternHead = k => PATTERN_HEAD[k] || k;
 // The chips for a pattern picker: `cur` is the chosen pattern, `attr` the data attribute the picker listens for.
 function patternChips(cur, attr){ const head = patternHead(cur), vs = PATTERN_VERSIONS[head];
   return Object.entries(PATTERNS).filter(([k])=> patternHead(k) === k).map(([k, v])=> `<button class="chip ${head===k?"on":""}" data-${attr}="${k}">${v}${PATTERN_VERSIONS[k] ? `<span class="chip-n" title="${PATTERN_VERSIONS[k].length} versions">${PATTERN_VERSIONS[k].length}</span>` : ""}</button>`).join("")
     + (vs ? `<div class="chip-vers" role="group" aria-label="${PATTERNS[head]} version"><span>${PATTERNS[head]} version</span>${vs.map(([k, v])=> `<button class="chip ${cur===k?"on":""}" data-${attr}="${k}" data-ver aria-pressed="${cur===k}">${v}</button>`).join("")}</div>` : ""); }
-// What a tap on one of those chips chooses: a version chip is exact; a banner's own chip keeps the version already chosen.
-const patternPick = (cur, b, attr) => { const k = b.dataset[attr]; return !b.hasAttribute("data-ver") && patternHead(cur) === k ? cur : k; };
+// What a tap on one of those chips chooses: a version chip is exact; a banner's own chip keeps the version already chosen,
+// and otherwise opens on the banner's Detailed version when it has one.
+const patternDefault = k => { const d = (PATTERN_VERSIONS[k] || []).find(v=> v[1] === "Detailed"); return d ? d[0] : k; };
+const patternPick = (cur, b, attr) => { const k = b.dataset[attr]; return b.hasAttribute("data-ver") ? k : patternHead(cur) === k ? cur : patternDefault(k); };
 // The profile's tab strip scrolls sideways when the tabs don't fit. This keeps it where it was when the page redraws
 // (so tapping a tab near the end doesn't jump the strip back to the start), brings the chosen tab into view, and marks
 // which edges have more tabs beyond them so the fade and arrow show there (see .ptabs::before / ::after).
@@ -2563,6 +2565,112 @@ function detailed(){
 }
 return { detailed };
 })();
+// Skyline "Moonrise": the third Skyline version (Minimal and Detailed are above).
+const SKY3_SCENES = (()=>{
+const { W, f, f2, rng, hard, soft, map, text, at, P, drawing } = SCENE_KIT;
+const H = 116, MOON = [335, 54], MR = 33;
+
+const rect = (x, y, w, h) => hard([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
+// a small rectangle as path text (for windows), repeated across the tile edge
+const R = (x, y, w, h) => [0, W, -W].filter(dx => dx === 0 || (dx > 0 ? x < 0 : x + w > W)).map(dx => `M${f(x + dx)} ${f(y)}h${f(w)}v${f(h)}h${f(-w)}z`).join('');
+const vline = (x, y0, y1) => [0, W, -W].filter(dx => dx === 0 || (dx > 0 ? x < 1 : x > W - 1)).map(dx => `M${f(x + dx)} ${f(y0)}V${f(y1)}`).join('');
+// a grid of windows on a wall, some of them lit (two brightnesses)
+function windows(acc, r, x, w, top, to, [ww, wh, gx, gy], lit, mx = 1.4){ const cols = Math.floor((w - 2 * mx + gx) / (ww + gx)); if (cols < 1) return; const x0 = x + (w - (cols * (ww + gx) - gx)) / 2;
+  for (let y = top; y + wh <= to; y += wh + gy) for (let c = 0; c < cols; c++){ const q = r(); if (q < lit) acc[q < lit * .4 ? 'hi' : 'lo'] += R(x0 + c * (ww + gx), y, ww, wh); } }
+// what stands on a roof; s = how big (far rows are smaller)
+function roof(D, a, kind, x, w, top, s, lines){ const cx = x + w / 2;
+  if (kind === 'box') D.fill(a, rect(x + w * .14, top - 2.4 * s, w * .34, 2.4 * s), 'solid');
+  else if (kind === 'step' || kind === 'step2'){ D.fill(a, rect(x + w * .17, top - 3.2 * s, w * .66, 3.2 * s), 'solid'); if (kind === 'step2'){ D.fill(a, rect(x + w * .33, top - 5.8 * s, w * .34, 2.6 * s), 'solid'); lines.push(vline(cx, top - 5.8 * s, top - 11 * s)); } }
+  else if (kind === 'mast') lines.push(vline(x + w * .68, top, top - 9 * s));
+  else if (kind === 'slant') D.fill(a, hard([[x, top], [x + w, top - 4.4 * s], [x + w, top]]), 'solid');
+  else if (kind === 'slantL') D.fill(a, hard([[x, top - 4.4 * s], [x + w, top], [x, top]]), 'solid');
+  else if (kind === 'spire'){ D.fill(a, hard([[x + w * .26, top], [cx, top - 6.4 * s], [x + w * .74, top]]), 'solid'); lines.push(vline(cx, top - 6.4 * s, top - 12 * s)); }
+  else if (kind === 'dome'){ const pts = []; for (let i = 0; i <= 8; i++){ const t = Math.PI * i / 8; pts.push([cx - Math.cos(t) * w * .4, top - Math.sin(t) * w * .34]); } D.fill(a, hard(pts), 'solid'); lines.push(vline(cx, top - w * .34, top - w * .34 - 4 * s)); }
+  else if (kind === 'tank'){ const tx = x + w * .3; D.fill(a, rect(tx - 2.3 * s, top - 6.8 * s, 4.6 * s, 4.2 * s), 'solid'); D.fill(a, hard([[tx - 2.8 * s, top - 6.8 * s], [tx, top - 9 * s], [tx + 2.8 * s, top - 6.8 * s]]), 'solid'); lines.push(vline(tx - 1.8 * s, top - 2.6 * s, top), vline(tx + 1.8 * s, top - 2.6 * s, top)); } }
+
+function moonrise(){
+  const L = Array.from({ length: 6 }, drawing), [Dk, Dh, Dt, Dm, Dv, Dn] = L;
+  const A = { far: .042, town: .085, mid: .13, rail: .175, near: .2 };
+  const env = x => { const d = ((x - 335 + W * 1.5) % W) - W / 2, e = ((x - 124 + W * 1.5) % W) - W / 2; return Math.exp(-d * d / 5200) + .3 * Math.exp(-e * e / 1500); };     // the skyline builds up to downtown, under the moon
+  // ---- the moon: huge, low, plain (no halo), with its seas ----
+  Dk.dot(.25, MOON, MR, 'solid'); Dk.dot(.075, MOON, MR, 'land');
+  Dk.hole(.075, [soft([[334, 30], [339.6, 27], [346, 29.6], [347.4, 35.6], [343, 39.6], [336.6, 39], [333.4, 35]]), soft([[339.6, 48], [344.6, 46.4], [347.4, 52], [346, 59.6], [341.6, 62.4], [338.4, 57], [338, 51.6]]), soft([[305.6, 46.6], [310, 45], [313, 49], [311.6, 54.6], [307.4, 55.4], [305, 51]]), soft([[350.4, 27.6], [355, 26.4], [357.6, 29.6], [354.4, 32.6], [350.6, 31.4]]), soft([[362.4, 46], [365, 47.6], [365.4, 53], [362.6, 54.6], [361.4, 50]])], 'land');
+  Dk.ring(.06, .5, [344.6, 43.4], 1.4); Dk.ring(.06, .5, [336.4, 44], 1); Dk.dot(.07, [341, 24.6], .9, 'ray');
+  // ---- the far rank: towers in haze, shoulder to shoulder, and the glow of the streets behind everything ----
+  { const r = rng(7), lines = []; let x = 0; while (x < W){ let w = 6 + r() * 7.5; if (x + w > W - 4) w = W - x; let top = 80 - 17 * env(x + w / 2) + (r() - .5) * 11; const tall = r() < .14; if (tall) top -= 9; top = Math.max(40, Math.min(88, top));
+      Dh.fill(A.far, rect(x, top, w, H - top), 'solid'); if ((tall || r() < .12) && (x + w < 298 || x > 372)) roof(Dh, A.far, tall ? 'spire' : 'mast', x, w, top, .55, lines); x += w; }
+    Dh.rawLine(A.far + .02, .5, lines.join('')); [70, 80, 89].forEach(y => Dh.fill(.013, rect(0, y, W, H - y), 'glow' + y)); }
+  // ---- downtown: the towers that stand across the moon, and the rest of their rank ----
+  { const r = rng(19), acc = { hi: '', lo: '' }, lines = [], a = A.town, S = (...q) => Dt.fill(a, rect(...q), 'solid');
+    // the stepped tower with its mast
+    S(315, 77, 22, 39); S(317, 65, 18, 12); S(319.5, 45, 13, 20); S(321.5, 32, 9, 13); S(323.6, 25.5, 4.8, 6.5); Dt.fill(a, hard([[324.2, 25.5], [326, 19.4], [327.8, 25.5]]), 'solid'); lines.push(vline(326, 19.4, 6.4));
+    [[320.7, 47, 63], [323.1, 34, 63], [325.5, 27.6, 63], [327.9, 34, 63], [330.3, 47, 63]].forEach(([x, y0, y1]) => { for (let y = y0; y < y1; y += 2.7) if (r() < .36) acc[r() < .4 ? 'hi' : 'lo'] += R(x, y, 1, 1.5); });
+    windows(acc, r, 317, 18, 67, 76, [1, 1.4, 1.3, 1.5], .3); windows(acc, r, 315, 22, 79, 94, [1, 1.4, 1.3, 1.5], .22);
+    [[313.4, 37.4, 1], [317.6, 32.4, .82], [308.6, 41.6, .9], [304.6, 34.6, .76], [310.6, 30.6, .7]].forEach(([x, y, k]) => Dt.fill(a, hard([[-2.5, -.8], [-1.2, -1.4], [0, -.1], [1.2, -1.4], [2.5, -.8], [1.2, -.6], [0, 1], [-1.2, -.6]].map(q => [x + q[0] * k, y + q[1] * k])), 'solid'));     // birds crossing the moon
+    // the glass slab with a sloping top and two aerials; its floors are lit in strips
+    Dt.fill(a, hard([[348, H], [348, 42], [360, 36], [360, H]]), 'solid'); S(351.05, 31, .7, 10); S(356.45, 25.6, .7, 12.4);
+    for (let y = 44.6; y < 94; y += 2.9){ const q = r(); if (q < .46){ const x0 = 349.4 + (q < .12 ? 3.4 : 0), w = q < .12 ? 5.8 : q < .3 ? 9.2 : 4.6; acc[q < .2 ? 'hi' : 'lo'] += R(x0, y, w, .9); } }
+    // a flat-topped block, a round-topped one, and a low stepped one between the two tall towers
+    S(303.5, 58, 12, 58); S(305.5, 55.2, 4.6, 2.8); S(312.25, 49, .7, 9); windows(acc, r, 303.5, 12, 60.4, 94, [1, 1.3, 1.2, 1.6], .24);
+    S(362, 64, 10.6, 52); roof(Dt, a, 'dome', 362, 10.6, 64, 1, lines); windows(acc, r, 362, 10.6, 66.4, 94, [1, 1.3, 1.2, 1.6], .2);
+    S(334, 72, 13.4, 44); S(336, 69.4, 9.4, 2.6); windows(acc, r, 334, 13.4, 74, 94, [1, 1.3, 1.2, 1.6], .26);
+    // the rest of the rank: lower the further it is from downtown
+    const kinds = ['flat', 'box', 'step', 'step2', 'mast', 'slant', 'slantL', 'spire', 'flat', 'step', 'box']; let x = 3;
+    while (x < W - 8){ const w = 9.5 + r() * 8, top = Math.min(90, 80 - 30 * env(x + w / 2) + (r() - .5) * 16), k = kinds[Math.floor(r() * kinds.length)], gap = -2 + r() * 9, lit = .08 + r() * .24; if (x + w > 291 && x < 378){ x = 378 + r() * 3; continue; } if (x + w > W + 1) break;
+      S(x, top, w, H - top); roof(Dt, a, k, x, w, top, .8, lines); windows(acc, r, x, w, top + 2, 95, [1, 1.3, 1.2, 1.6], lit); x += w + gap; }
+    Dt.raw(.3, acc.hi, 'w1'); Dt.raw(.16, acc.lo, 'w2'); Dt.rawLine(a + .03, .6, lines.join('')); Dt.dot(.6, [326, 6.4], .7, 'beacon'); [1.6, 2.6].forEach((q, i) => Dt.dot(.05, [326, 6.4], q, 'bg' + i)); }
+  // ---- the nearer rank: bigger windows, tanks and huts on the roofs; low, so downtown stands over it ----
+  { const r = rng(43), acc = { hi: '', lo: '' }, lines = [], a = A.mid, kinds = ['flat', 'box', 'tank', 'step', 'mast', 'tank', 'flat', 'box']; let x = -5;
+    while (x < W - 5){ let w = 13 + r() * 12; if (x + w > W - 5 - 9) w = W - 5 - x; const top = 80 + r() * 13 - 3 * env(x + w / 2), k = kinds[Math.floor(r() * kinds.length)];
+      Dm.fill(a, rect(x, top, w, H - top), 'solid'); roof(Dm, a, k, x, w, top, 1, lines); windows(acc, r, x, w, top + 2.6, 98, [1.5, 2, 1.5, 2.1], .12 + r() * .26, 2); x += w; }
+    Dm.raw(.36, acc.hi, 'w1'); Dm.raw(.19, acc.lo, 'w2'); Dm.rawLine(a + .03, .7, lines.join('')); }
+  // ---- the elevated railway, and a train on it ----
+  { const a = A.rail, DK = 97.6; Dv.fill(a, rect(0, DK, W, 3), 'solid'); let br = '', rail = `M0 ${DK - 1.6}H${W}`; for (let i = 0; i < 10; i++){ const x = 20 + i * 43; Dv.fill(a, rect(x - 1.2, DK, 2.4, H - DK), 'solid'); br += `M${x - 5} ${DK + 3}L${x - 1.2} ${DK + 7}M${x + 5} ${DK + 3}L${x + 1.2} ${DK + 7}`; }
+    for (let x = 2.7; x < W; x += 5.375) rail += `M${f(x)} ${DK}v-1.6`; Dv.rawLine(a, .5, rail); Dv.rawLine(a, .9, br);
+    const cars = [[272, 30], [303.4, 30], [334.8, 30], [366.2, 30]]; let win = '', stripe = '';
+    cars.forEach(([x, w], i) => { Dv.fill(a, i ? rect(x, DK - 7, w, 7) : hard([[x + 3.4, DK - 7], [x + w, DK - 7], [x + w, DK], [x, DK], [x, DK - 3.4]]), 'solid'); if (i) Dv.fill(a, rect(x - 1.4, DK - 4.6, 1.4, 2.6), 'solid');
+      for (let k = 0; k < 7; k++){ if (k === 3) continue; const wx = x + (i ? 2.4 : 5) + k * 3.72; if (wx + 2.4 < x + w - 1.6) win += R(wx, DK - 5.6, 2.4, 2.3); } stripe += `M${f(x + (i ? .8 : 1.6))} ${DK - 2}H${f(x + w - .8)}`; });
+    Dv.raw(.5, win, 'lit'); Dv.rawLine(.1, .5, stripe); Dv.dot(.75, [273.2, DK - 2.1], .8, 'lamp'); [1.8, 3, 4.4].forEach((q, i) => Dv.dot(.045, [273.2, DK - 2.1], q, 'lg' + i)); Dv.fill(.045, hard([[272.6, DK - 2.1], [246, DK - 5.4], [246, DK]]), 'beam'); }
+  // ---- the nearest buildings: their top floors and roofs, and what stands on the roofs ----
+  // (the walls are laid over a darker base with the windows left out of them, so unlit windows read as dark openings)
+  { const a = A.near, wall = .07, al = a + wall, r = rng(61), S = q => { Dn.fill(a, q, 'solid'); Dn.fill(wall, q, 'wall'); };
+    const B = [[0, 24, 105, 'plain'], [24, 78, 100, 'arch'], [82, 132, 107, 'plain'], [132, 196, 102.4, 'pair'], [200, 260, 109, 'plain'], [260, 326, 103.6, 'arch'], [326, 386, 106.4, 'plain'], [389, 430, 101.6, 'pair']];
+    let cope = '', band = '', sill = '';
+    B.forEach(([x0, x1, top, kind]) => { S(rect(x0, top + 1.5, x1 - x0, H - top - 1.5)); const c0 = Math.max(0, x0 - .7), c1 = Math.min(W, x1 + .7); S(rect(c0, top, c1 - c0, 1.5)); cope += `M${f(c0)} ${top}H${f(c1)}`; band += `M${x0} ${f(top + 3)}H${x1}`;
+      const ww = kind === 'pair' ? 3.7 : 3.4, wh = kind === 'arch' ? 5.2 : 4.8, gap = 3.1, n = Math.floor((x1 - x0 - 4 + gap) / (ww + gap)), xs = x0 + (x1 - x0 - (n * (ww + gap) - gap)) / 2;
+      for (let y = top + 4.6, row = 0; y < H - 2 && row < 2; y += wh + 3.4, row++) for (let i = 0; i < n; i++){ const x = xs + i * (ww + gap), q = r();
+        const shapes = kind === 'pair' ? [rect(x, y, 1.5, wh), rect(x + 2.2, y, 1.5, wh)] : kind === 'arch' ? [hard([[x, y + wh], [x, y + 1.5], [x + .5, y + .45], [x + ww / 2, y], [x + ww - .5, y + .45], [x + ww, y + 1.5], [x + ww, y + wh]])] : [rect(x, y, ww, wh)];
+        Dn.hole(wall, shapes, 'wall'); if (q < .36) (q < .1 && kind === 'plain' ? [rect(x, y + wh * .45, ww, wh * .55)] : shapes).forEach(sh => Dn.fill(.36, sh, 'lit'));
+        sill += `M${f(x - .6)} ${f(y + wh + .5)}h${f(ww + 1.2)}`; } });
+    Dn.rawLine(.1, .5, cope); Dn.rawLine(.05, .4, band); Dn.rawLine(.07, .5, sill);
+    // water towers
+    const tower = (cx, y, k) => { S(rect(cx - 6.6 * k, y - 28 * k, 13.2 * k, 15 * k)); S(hard([[cx - 7.6 * k, y - 28 * k], [cx, y - 34.6 * k], [cx + 7.6 * k, y - 28 * k]])); S(rect(cx - 7.6 * k, y - 13 * k, 15.2 * k, 1.3 * k));
+      Dn.rawLine(al, .9, `M${f(cx - 6 * k)} ${f(y - 11.7 * k)}L${f(cx - 7 * k)} ${y}M${f(cx + 6 * k)} ${f(y - 11.7 * k)}L${f(cx + 7 * k)} ${y}M${f(cx - 2 * k)} ${f(y - 11.7 * k)}V${y}M${f(cx + 2 * k)} ${f(y - 11.7 * k)}V${y}M${f(cx - 6.6 * k)} ${f(y - 6.4 * k)}H${f(cx + 6.6 * k)}M${f(cx - 6.2 * k)} ${f(y - 10.6 * k)}L${f(cx + 6.8 * k)} ${f(y - 1.4 * k)}M${f(cx + 6.2 * k)} ${f(y - 10.6 * k)}L${f(cx - 6.8 * k)} ${f(y - 1.4 * k)}M${f(cx)} ${f(y - 34.6 * k)}v${f(-2.8 * k)}`);
+      Dn.rawLine(.09, .5, [24, 20, 16].map(q => `M${f(cx - 6.6 * k)} ${f(y - q * k)}H${f(cx + 6.6 * k)}`).join('')); Dn.rawLine(al, .5, `M${f(cx + 8.6 * k)} ${f(y - 26 * k)}V${y}M${f(cx + 10.4 * k)} ${f(y - 26 * k)}V${y}` + [23, 20, 17, 14, 11, 8, 5, 2].map(q => `M${f(cx + 8.6 * k)} ${f(y - q * k)}h${f(1.8 * k)}`).join('')); };
+    tower(42, 100, 1); tower(407, 101.6, .74);
+    // the stair hut with its door open and the light on
+    S(hard([[58, 100], [58, 93.4], [71.4, 91], [71.4, 100]])); Dn.raw(.42, 'M62.4 94.6h3.4v5.4h-3.4z', 'door');
+    // a skylight with the lights on below
+    Dn.fill(.3, hard([[98, 107], [101, 103.8], [111, 103.8], [114, 107]]), 'sky'); Dn.rawLine(al, .5, 'M103.4 103.8L102.2 107M108.6 103.8L109.8 107M106 103.8V107');
+    // aerials, a chimney with a little smoke
+    Dn.rawLine(al, .8, 'M150 102.4V80.6M159.6 102.4V89M146.2 83h7.6M146.8 85.6h6.4M147.4 88.2h5.2M157.4 91h4.4M157.8 93.2h3.6');
+    S(rect(184, 95.8, 6.4, 6.6)); S(rect(183.2, 94.8, 8, 1.2)); S(rect(185, 93, 1.6, 1.8)); S(rect(187.8, 93, 1.6, 1.8));
+    for (let i = 0; i < 9; i++){ const t = i / 8; Dn.dot(.034, [188 + 11 * t * t + 1.4 * Math.sin(t * 7), 91.6 - 17 * t], 1.3 + 2.6 * t, 'smoke'); }
+    // roof plant
+    S(rect(214, 105.8, 8.4, 3.2)); Dn.rawLine(.1, .5, 'M215.4 106.8h5.6M215.4 107.8h5.6'); S(rect(238, 106.6, 4.4, 2.4));
+    // the telescope, set up and pointed at the moon
+    Dn.rawLine(al, .7, 'M348.4 101L345.6 106.4M348.4 101L351.2 106.4M348.4 101V106.4'); S(hard([[350.5, 102.1], [347.3, 93.1], [345.5, 93.7], [348.7, 102.7]])); Dn.rawLine(al, 1, 'M349.6 102.4L350.2 104'); Dn.rawLine(al, .6, 'M356 106.4v-3.2h3.6v3.2M355.4 103.2h4.8'); }
+  // ---- sky: stars on a wide tile ----
+  const St = drawing(), sr = rng(53), SW = 860;
+  for (let i = 0; i < 66; i++){ const x = 3 + sr() * (SW - 6), y = 3 + Math.pow(sr(), 1.4) * 80, rr = .42 + sr() * sr() * .9; St.raw(+(.16 + sr() * .26).toFixed(2), `M${f2(x - rr)} ${f2(y)}a${f2(rr)} ${f2(rr)} 0 1 1 ${f2(2 * rr)} 0a${f2(rr)} ${f2(rr)} 0 1 1 ${f2(-2 * rr)} 0Z`, 'st'); }
+  [[96, 16, 3.2], [250, 30, 2.6], [520, 12, 3.4], [668, 40, 2.6], [790, 20, 3]].forEach(([x, y, q]) => St.raw(.34, `M${x} ${f(y - q)}L${f(x + q * .22)} ${f(y - q * .22)}L${f(x + q)} ${y}L${f(x + q * .22)} ${f(y + q * .22)}L${x} ${f(y + q)}L${f(x - q * .22)} ${f(y + q * .22)}L${f(x - q)} ${y}L${f(x - q * .22)} ${f(y - q * .22)}Z`, 'spark'));
+  [[120, 38, 74], [236, 22, 56], [560, 44, 80], [680, 26, 60]].forEach(([x, y, w]) => { for (let i = 0; i < 3; i++){ const ww = w * (1 - i * .24), hh = 2.6 - i * .5, c = x + i * 5; St.raw(.022, `M${f(c - ww / 2)} ${y}C${f(c - ww / 4)} ${f(y - hh)} ${f(c + ww / 4)} ${f(y - hh)} ${f(c + ww / 2)} ${y}C${f(c + ww / 4)} ${f(y + hh * .7)} ${f(c - ww / 4)} ${f(y + hh * .7)} ${f(c - ww / 2)} ${y}Z`, 'cloud' + i); } });
+  const ops = [], start = []; L.forEach(D => { start.push(ops.length); ops.push(...D.ops()); });
+  const cut = [0, 1, 2, 3, 4].map(k => [start[k], start[k + 1], [1, 2, 3, 4, 5].filter(j => j > k).map(j => start[j])]);
+  return { sky: { w: W, h: H, ops, cut }, moon: null, stars: { w: SW, h: 150, ops: St.ops() }, moonAt: [0, 0], front: start.slice() };   // the moon's disc and every building hide the stars behind them
+}
+return { moonrise };
+})();
 // <<< banner scene builders
 // Soft fog for the scene strips. Only flat shapes can be drawn, so softness is built by stacking: each bank is a lumpy
 // cloud (three overlapping lobes), drawn several times over, each copy a little smaller, so it is thin at the edges and
@@ -2949,7 +3057,7 @@ function below(){ const low = belowArt(false), high = belowArt(true);
 return { detailed, below };
 })();
 const SCENES = { skyline: SKYLINE, forest: FOREST, cathedral: CATHEDRAL, graveyard: GRAVEYARD, underwater: UW_SCENES.minimal(), fogtown: FOGTOWN, lakeside: LAKESIDE, clouds: CLOUDS, icebergs: ICEBERGS };
-[["icebergs_detailed", ICE_SCENES.detailed], ["icebergs_below", ICE_SCENES.below], ["underwater_detailed", UW_SCENES.detailed], ["skyline_detailed", SKY_SCENES.detailed], ["graveyard_detailed", GRAVE_SCENES.detailed], ["forest_detailed", FOREST_SCENES.detailed], ["cathedral_detailed", CATH_SCENES.detailed], ["fogtown_detailed", FOG_SCENES.detailed], ["clouds_detailed", CLOUD_SCENES.detailed], ["lakeside_detailed", LAKE_SCENES.detailed]].forEach(([k, make])=>{ let made; Object.defineProperty(SCENES, k, { enumerable: true, get: ()=> made || (made = make()) }); });
+[["icebergs_detailed", ICE_SCENES.detailed], ["icebergs_below", ICE_SCENES.below], ["underwater_detailed", UW_SCENES.detailed], ["skyline_detailed", SKY_SCENES.detailed], ["skyline_moonrise", SKY3_SCENES.moonrise], ["graveyard_detailed", GRAVE_SCENES.detailed], ["forest_detailed", FOREST_SCENES.detailed], ["cathedral_detailed", CATH_SCENES.detailed], ["fogtown_detailed", FOG_SCENES.detailed], ["clouds_detailed", CLOUD_SCENES.detailed], ["lakeside_detailed", LAKE_SCENES.detailed]].forEach(([k, make])=>{ let made; Object.defineProperty(SCENES, k, { enumerable: true, get: ()=> made || (made = make()) }); });
 const pathArtSvg = (art, accent) => art.cut ? pathArtSvgCut(art, accent) : `<svg xmlns="http://www.w3.org/2000/svg" width="${art.w}" height="${art.h}" viewBox="0 0 ${art.w} ${art.h}">${art.ops.map(([d, f, st, lw, tr, dash])=>
   `<path d="${d}"${tr ? ` transform="translate(${tr[0]} ${tr[1]})${tr[2] ? ` rotate(${tr[2]})` : ""}"` : ""} fill="${f ? accent : "none"}"${f ? ` fill-opacity="${f}"` : ""}${st ? ` stroke="${accent}" stroke-opacity="${st}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash.join(" ")}"` : ""}` : ""}/>`).join("")}</svg>`;
 // A strip may list "cuts": [first op, one past the last op, [ops in front]] - those ops are drawn only where none of the
@@ -3104,7 +3212,7 @@ function paintPattern(x, W, H, pattern, accent, opts){   // opts (placed pattern
                             else { x.moveTo(px+sh[2], py+sh[3]); for (let i=4; i<sh.length; i+=2) x.lineTo(px+sh[i], py+sh[i+1]); x.closePath(); } });
                           x.fill(); }); } break;
     case "space":     paintPathArt(x, W, H, PATH_ARTS[pattern], accent); break;
-    case "skyline": case "skyline_detailed": case "forest": case "forest_detailed": case "cathedral": case "cathedral_detailed": case "graveyard": case "graveyard_detailed": case "underwater": case "underwater_detailed": case "fogtown": case "fogtown_detailed": case "lakeside": case "clouds": case "clouds_detailed": case "lakeside_detailed": case "icebergs": case "icebergs_detailed": case "icebergs_below":
+    case "skyline": case "skyline_detailed": case "skyline_moonrise": case "forest": case "forest_detailed": case "cathedral": case "cathedral_detailed": case "graveyard": case "graveyard_detailed": case "underwater": case "underwater_detailed": case "fogtown": case "fogtown_detailed": case "lakeside": case "clouds": case "clouds_detailed": case "lakeside_detailed": case "icebergs": case "icebergs_detailed": case "icebergs_below":
                       { const S = SCENES[pattern], I = (opts && opts.inset) || 0, fillOnly = !!(opts && opts.part === "fill");
                         // On a banner (opts.banner) a scene with a strip that hangs from the top uses it: opts.rise lifts it so its
                         // waterline clears the name, and the snow stops at the waterline.
@@ -3219,7 +3327,7 @@ function patternCss(t, forImage){ const c = a => rgba(t.accent, a);   // forImag
                         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${v.w}" height="${v.h}"><g fill="${t.accent}">${vectorShapes(v, forImage).map(sh=> sh[0]==="c" ? `<circle cx="${sh[2]}" cy="${sh[3]}" r="${sh[4]}" opacity="${sh[1]}"/>` : `<polygon points="${sh.slice(2).join(" ")}" opacity="${sh[1]}"/>`).join("")}</g></svg>`;
                         return [`url('data:image/svg+xml,${encodeURIComponent(svg)}')`, `${v.w}px ${v.h}px`]; }
     case "space":     { const v = PATH_ARTS[t.pattern]; return [`url('data:image/svg+xml,${encodeURIComponent(pathArtSvg(v, t.accent))}')`, `${v.w}px ${v.h}px`]; }
-    case "skyline": case "skyline_detailed": case "forest": case "forest_detailed": case "cathedral": case "cathedral_detailed": case "graveyard": case "graveyard_detailed": case "underwater": case "underwater_detailed": case "fogtown": case "fogtown_detailed": case "lakeside": case "clouds": case "clouds_detailed": case "lakeside_detailed": case "icebergs": case "icebergs_detailed": case "icebergs_below":
+    case "skyline": case "skyline_detailed": case "skyline_moonrise": case "forest": case "forest_detailed": case "cathedral": case "cathedral_detailed": case "graveyard": case "graveyard_detailed": case "underwater": case "underwater_detailed": case "fogtown": case "fogtown_detailed": case "lakeside": case "clouds": case "clouds_detailed": case "lakeside_detailed": case "icebergs": case "icebergs_detailed": case "icebergs_below":
                       { const u = a => `url('data:image/svg+xml,${encodeURIComponent(pathArtSvg(a, t.accent))}')`, sz = a => `${a.w}px ${a.h}px`, S = SCENES[t.pattern];
                         // layers: buildings along the bottom, one band of stars along the top (kept clear of the buildings, so no stray dots among the windows),
                         // and on the banner a crescent in the corner (left off saved images, where the wordmark sits there)
