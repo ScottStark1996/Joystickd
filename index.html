@@ -1496,10 +1496,8 @@ const patternHead = k => PATTERN_HEAD[k] || k;
 function patternChips(cur, attr){ const head = patternHead(cur), vs = PATTERN_VERSIONS[head];
   return Object.entries(PATTERNS).filter(([k])=> patternHead(k) === k).map(([k, v])=> `<button class="chip ${head===k?"on":""}" data-${attr}="${k}">${v}${PATTERN_VERSIONS[k] ? `<span class="chip-n" title="${PATTERN_VERSIONS[k].length} versions">${PATTERN_VERSIONS[k].length}</span>` : ""}</button>`).join("")
     + (vs ? `<div class="chip-vers" role="group" aria-label="${PATTERNS[head]} version"><span>${PATTERNS[head]} version</span>${vs.map(([k, v])=> `<button class="chip ${cur===k?"on":""}" data-${attr}="${k}" data-ver aria-pressed="${cur===k}">${v}</button>`).join("")}</div>` : ""); }
-// What a tap on one of those chips chooses: a version chip is exact; a banner's own chip keeps the version already chosen,
-// and otherwise opens on the banner's Detailed version when it has one.
-const patternDefault = k => { const d = (PATTERN_VERSIONS[k] || []).find(v=> v[1] === "Detailed"); return d ? d[0] : k; };
-const patternPick = (cur, b, attr) => { const k = b.dataset[attr]; return b.hasAttribute("data-ver") ? k : patternHead(cur) === k ? cur : patternDefault(k); };
+// What a tap on one of those chips chooses: a version chip is exact; a banner's own chip keeps the version already chosen.
+const patternPick = (cur, b, attr) => { const k = b.dataset[attr]; return !b.hasAttribute("data-ver") && patternHead(cur) === k ? cur : k; };
 // The profile's tab strip scrolls sideways when the tabs don't fit. This keeps it where it was when the page redraws
 // (so tapping a tab near the end doesn't jump the strip back to the start), brings the chosen tab into view, and marks
 // which edges have more tabs beyond them so the fade and arrow show there (see .ptabs::before / ::after).
