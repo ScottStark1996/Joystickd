@@ -147,6 +147,7 @@
   .profile-head{display:flex;align-items:center;gap:16px;margin-bottom:14px}
   .avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(160deg,var(--gold),#8a5a10);display:grid;place-items:center;font-family:Outfit;font-weight:800;font-size:28px;color:#1a1200;flex-shrink:0}
   .profile-head h1{font-size:30px;font-weight:800;line-height:1.1}
+  .profile-head .ph-main{min-width:0;flex:0 1 auto}.profile-head h1{overflow-wrap:anywhere;word-break:break-word}   /* a long one-word name wraps inside the banner */
   /* Text outline (Pro): a thin black edge traced around the letters, whatever they are filled with */
   .profile-head{--ol:drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)}
   .profile-head.ol-bio .bio{-webkit-filter:var(--ol);filter:var(--ol);color:#e9eef6}
@@ -1409,6 +1410,15 @@ function notePro(p){ if (p && p.id){ proUntilOf[p.id] = p.pro_until || null; if 
 const proActive = until => !!until && new Date(until).getTime() > Date.now();
 function isPro(P){ if (!P) return false; if (P.id && P.id===me?.id) return proActive(me.proUntil); return proActive(P.proUntil ?? proUntilOf[P.id]); }
 const isProId = uid => proActive(uid===me?.id ? me?.proUntil : proUntilOf[uid]);
+// Feed rows arrive with a writer's name and picture but not their Pro status. wantPro(uid) queues anyone whose status
+// isn't known yet, looks them all up in one request, and redraws once so their PRO tag and frame show without a visit.
+const proWanted = new Set(); let proWantTimer = null;
+function wantPro(uid){ if (!LIVE || !uid || uid===me?.id || uid in proUntilOf || proWanted.has(uid)) return; proWanted.add(uid); clearTimeout(proWantTimer); proWantTimer = setTimeout(fetchWantedPro, 80); }
+async function fetchWantedPro(){ const ids = [...proWanted].slice(0, 200); if (!ids.length) return;
+  try { const { data } = await sb.from("profiles").select("id,pro_until,theme").in("id", ids); ids.forEach(id=>{ proWanted.delete(id); if (!(id in proUntilOf)) proUntilOf[id] = null; }); (data||[]).forEach(notePro);
+    if ((data||[]).some(p=> proActive(p.pro_until)) && !document.querySelector(".sheet-wrap.open")) render(); }
+  catch(e){ ids.forEach(id=> proWanted.delete(id)); console.error(e); }
+  if (proWanted.size) proWantTimer = setTimeout(fetchWantedPro, 80); }
 const proTag = uid => isProId(uid) ? `<span class="protag" title="Joystickd Pro"${badgeStyle(uid)}>Pro</span>` : "";
 // Features (built ones are gated with requirePro(); the rest show as coming soon on the Pro sheet)
 const PRO_FEATURES = [
@@ -3580,7 +3590,7 @@ const friendLogs = {};               // gameId -> logs by people I follow (game_
 const gameReviewsState = {};         // gameId -> { sort, rows, total, local } (paged via game_reviews)
 // Absorb a review/friend row from the server into the per-game caches the renderers read.
 function absorbRow(gid, r){
-  if (r.username){ revNames[r.user_id] = r.username; avatars[r.user_id] = r.avatar_url || null; }
+  if (r.username){ revNames[r.user_id] = r.username; avatars[r.user_id] = r.avatar_url || null; wantPro(r.user_id); }
   if (Array.isArray(r.awards)){ gameBallots[gid] = (gameBallots[gid]||[]).filter(b=> b.user_id!==r.user_id).concat(r.awards.map(a=>({ user_id:r.user_id, year:a.year, category:a.category }))); }
   if (r.like_count!=null){ likesCache[gid] = (likesCache[gid]||[]).filter(k=> k.review_user!==r.user_id)
       .concat(Array.from({length:r.like_count}, (_,i)=>({ user_id: (r.liked_by_me && i===0 && me) ? me.id : "·"+i, review_user:r.user_id }))); }
@@ -4371,7 +4381,7 @@ const onHome = ()=> view.tab==="games" && !view.gameId && !view.query.trim();
 })();
 // One row from latest_reviews() → a feed item (also notes the writer's name/avatar and the review's like count).
 function latestRowToFeed(r){
-  cacheGame(r.game); revNames[r.user_id]=r.username; avatars[r.user_id]=r.avatar_url||null;
+  cacheGame(r.game); revNames[r.user_id]=r.username; avatars[r.user_id]=r.avatar_url||null; wantPro(r.user_id);
   const ballot={}; (r.awards||[]).forEach(a=> ((ballot[a.year] ||= {})[a.category] = r.game_id));
   likesCache[r.game_id] = [...(likesCache[r.game_id]||[]).filter(k=>k.review_user!==r.user_id), ...Array.from({length:r.like_count||0},(_,i)=>({ user_id:(r.liked_by_me && i===0 && me) ? me.id : "·"+i, review_user:r.user_id }))];
   return { user:r.username, userId:r.user_id, gameId:r.game_id, log:rowToLog(r), when:r.created_at || r.updated_at, ballot };
@@ -5088,7 +5098,7 @@ function renderLogs(app, P, isMe){
   paintSame(app, `
     ${(()=>{ const t = themeFor(P.id, P), card = t && (t.tint!=="off" || t.pattern!=="none"); return `<div class="profile-head${card?" themed":""}${outlineClass(t)}" ${headStyle(t)}>`; })()}
       <div class="avatar-wrap${isPro(P)?" haspro":""}">${avatarEl(P.id, P.username, "big")}${badgeButtons(P)}${isPro(P) ? `<span class="prounder" title="Joystickd Pro"${badgeStyle(P.id, P)}>PRO</span>` : ""}${isMe && LIVE ? `<button class="avatar-edit" id="avatarEdit" title="Change picture">✎</button><input type="file" id="avatarFile" accept="image/*" hidden>` : ""}${(!isMe && me?.isAdmin && avatars[P.id]) ? `<button class="avatar-edit danger-btn" id="avatarClear" title="Remove picture (admin)">✕</button>` : ""}</div>
-      <div>
+      <div class="ph-main">
         <h1${headNameStyle(themeFor(P.id, P))}>${esc(P.username)}</h1>
         <div class="statrow">
           <div class="stat"><b>${rated}</b><small>game${rated===1?"":"s"} logged</small></div>
