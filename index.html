@@ -58,6 +58,10 @@
 
   main{max-width:1080px;margin:0 auto;padding:22px 18px 80px}
   .sitefoot{max-width:1080px;margin:-56px auto 0;padding:0 18px 26px;text-align:center;font-size:11.5px;line-height:1.5;color:var(--muted);opacity:.8}
+  /* While the page is still starting up (nothing drawn yet): a spinner where the content will be, and no footer on its own */
+  main:empty{min-height:55vh;display:grid;place-items:center}
+  main:empty::before{content:"";width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+  main:empty + .sitefoot{display:none}
   .search{width:100%;padding:13px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:15px;margin-bottom:20px}
   .search:focus{outline:2px solid var(--gold);outline-offset:1px}
   .smode{display:flex;gap:8px;margin:-8px 0 16px}
@@ -1062,7 +1066,7 @@
       <button class="pro-plan best" data-plan="yearly"><b>$29.99</b><small>per year</small><span class="save">save 58%</span></button>
     </div>
     <div class="pro-status" id="proStatus"></div>
-    <p class="hint" id="proLegal" style="margin-top:8px;text-align:center;font-size:11.5px" hidden>Joystickd Pro renews automatically until cancelled. Monthly plan $5.99/month, yearly plan $29.99/year. Payment is charged to your Apple ID account; cancel any time in your Apple ID settings. <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <a href="#" data-privacy>Privacy Policy</a></p>
+    <p class="hint" id="proLegal" style="margin-top:8px;text-align:center;font-size:11.5px" hidden>Joystickd Pro renews automatically until cancelled. Monthly plan $5.99/month, yearly plan $29.99/year. <span id="proLegalStore">Payment is charged to your Apple ID account; cancel any time in your Apple ID settings.</span> <a id="proLegalTerms" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <a href="#" data-privacy>Privacy Policy</a></p>
     <p class="hint" style="margin-top:12px;text-align:center"><b style="color:var(--text)">Support Joystickd — help keep the community alive!</b><br>Everything you can do today stays free, forever. Pro is extra.</p>
     <div class="actions"><button class="cta ghost" id="proManage" hidden>Manage subscription</button><button class="cta ghost" id="proRestore" hidden>Restore purchase</button><button class="cta ghost" id="proClose">Close</button></div>
   </div>
@@ -1118,9 +1122,10 @@
     <div class="guide">
       <p><b>Who we are:</b> Joystickd is owned and operated by Scott Stark Games LLC.</p>
       <p><b>What Joystickd stores:</b> your email address and password (handled by our database provider, Supabase — we never see your password), your username, optional profile picture and bio, and everything you create here: logs, ratings, reviews, comments, likes, follows, award ballots and wishlist entries.</p>
-      <p><b>Notifications:</b> if you turn them on in the iOS app, we also store your device's push token so Apple can deliver notifications to your phone. Signing out or deleting the app stops them.</p>
+      <p><b>Notifications:</b> if you turn them on in the iOS or Android app, we also store your device's push token so Apple or Google can deliver notifications to your phone. Signing out or deleting the app stops them.</p>
       <p><b>Data sources:</b> game details and artwork come from IGDB; critic scores from OpenCritic.</p>
-      <p><b>What we don't do:</b> no ads, no selling or sharing your data, no tracking beyond what's needed to run the site. Emails are only used for sign-in, confirmation and password resets.</p>
+      <p><b>What we don't do:</b> no ads, no selling or sharing your data, no tracking beyond what's needed to run the site. Emails are used for sign-in, confirmation and password resets, and for occasional Joystickd announcements you can unsubscribe from.</p>
+      <p><b>Payments:</b> Joystickd Pro is paid through Stripe on the website, Apple in the iOS app or Google Play in the Android app. We never see your card details; we only keep whether your Pro membership is active and when it ends.</p>
       <p><b>Who can see what:</b> your profile, logs, reviews and comments are public. Your email is never shown to anyone.</p>
       <p><b>Deleting your account</b> (Settings → Delete my account) permanently removes your account and everything you've posted. This can't be undone.</p>
     </div>
@@ -1393,6 +1398,9 @@
 const SUPABASE_URL      = "https://yctlohkszjmnnvgaspdn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_G1ev-iB1-BWr4k8z_d2GQA_wwJx9j9m";   // your publishable key
 const RC_IOS_API_KEY    = "appl_DRrXTUJqtiUdrIXEGzKGBLLlsHE";   // RevenueCat public SDK key (iOS). Safe to ship: it only identifies the app.
+const RC_ANDROID_API_KEY = "";                                  // RevenueCat public SDK key (Android, starts "goog_"). Empty until the Play Store app exists: Pro can't be bought in the Android app until it is filled in.
+const ANDROID_PUSH_READY = false;                               // true once the Android build ships with Firebase (google-services.json); asking for a push token before that would crash the app
+const ANDROID_APP_URL    = "";                                  // Google Play listing link; empty until the Android app is published
 // Leave both blank and the site runs on a small built-in sample list instead.
 // ============================================================================
 
@@ -1441,9 +1449,10 @@ async function openPro(highlight){
   const pro = me && isPro(me);
   $("#proPlans").hidden = !!pro;
   $("#proLegal").hidden = !!pro || !isNativeApp();   // Apple requires the renewal terms + Terms/Privacy links on the in-app paywall
+  if (isAndroidApp()){ $("#proLegalStore").textContent = "Payment is charged to your Google Play account; cancel any time in Google Play \u2192 Payments & subscriptions."; const t = $("#proLegalTerms"); t.removeAttribute("href"); t.removeAttribute("target"); t.setAttribute("data-guidelines", ""); t.setAttribute("role", "button"); t.style.cursor = "pointer"; t.style.textDecoration = "underline"; t.onclick = ()=> $("#proWrap").classList.remove("open"); }
   $("#proSoon").hidden = !!pro || live;                                   // "Coming soon" until purchases work on this device
   $("#proSoon").querySelector("small").textContent = (!live && isNativeApp()) ? nativeNoPurchaseMsg() : "Subscriptions aren't open yet \u2014 here's a preview of what's included.";
-  $("#proSoon").querySelector("b").textContent = (!live && isNativeApp() && deviceRegionUS()) ? "Available on joystickd.com" : "Coming soon";
+  $("#proSoon").querySelector("b").textContent = (!live && isNativeApp() && !isAndroidApp() && deviceRegionUS()) ? "Available on joystickd.com" : "Coming soon";
   $("#proPlans").classList.toggle("preview", !pro && !live);
   $("#proManage").hidden = !pro || !me?.proSource || !["stripe","apple","google"].includes(me.proSource);
   $("#proManage").textContent = me?.proSource==="stripe" ? "Manage subscription" : me?.proSource==="google" ? "Manage in Google Play" : "Manage in App Store";
@@ -1455,15 +1464,19 @@ async function openPro(highlight){
 // Native app: only once the RevenueCat plugin is in the build. Cached per session.
 let proLiveCache = null;
 const isNativeApp = ()=> !!window.Capacitor?.isNativePlatform?.();
+// Which shell we are in: "ios" or "android" inside the apps, "web" in a browser.
+const nativePlatform = ()=> isNativeApp() ? (window.Capacitor.getPlatform?.() === "android" ? "android" : "ios") : "web";
+const isAndroidApp = ()=> nativePlatform() === "android";
+const rcKey = ()=> isAndroidApp() ? RC_ANDROID_API_KEY : RC_IOS_API_KEY;
 // RevenueCat plugin: the app loads joystickd.com, so the plugin is reached through Capacitor's bridge (like push), not a bundled import.
 const rcPlugin = ()=> (isNativeApp() && (window.Purchases || window.Capacitor?.Plugins?.Purchases)) || null;
 // Apple's US storefront allows telling users about purchases outside the app (3.1.1, since 2025); other storefronts
 // don't. We only know the device region, so the website mention is shown for US-region devices and a neutral line elsewhere.
 const deviceRegionUS = ()=> { try { const l = (navigator.languages||[navigator.language||""]).map(x=>String(x).toUpperCase()); return l.some(x=> /[-_]US\b/.test(x)) || (!l.some(x=>/[-_][A-Z]{2}\b/.test(x)) && (Intl.DateTimeFormat().resolvedOptions().timeZone||"").startsWith("America/")); } catch(e){ return false; } };
-const nativeNoPurchaseMsg = ()=> deviceRegionUS() ? "Right now Pro can only be purchased on joystickd.com \u2014 your membership works in the app too." : "Pro purchases arrive in the next app update.";
+const nativeNoPurchaseMsg = ()=> (deviceRegionUS() && !isAndroidApp()) ? "Right now Pro can only be purchased on joystickd.com \u2014 your membership works in the app too." : "Pro purchases arrive in the next app update.";
 async function proPurchaseLive(){
   if (!LIVE) return false;
-  if (isNativeApp()) return !!(rcPlugin() && RC_IOS_API_KEY);
+  if (isNativeApp()) return !!(rcPlugin() && rcKey());
   if (proLiveCache !== null) return proLiveCache;
   try { const { data } = await sb.functions.invoke("pro-checkout", { body: { action:"status" } }); proLiveCache = !!data?.live; } catch(e){ proLiveCache = false; }
   return proLiveCache;
@@ -1480,7 +1493,7 @@ async function resumeProPurchase(){
 async function startProPurchase(plan){
   if (!me){ rememberProIntent(plan); $("#proWrap").classList.remove("open"); openAuth("signin"); toast("Sign in or create an account to get Pro"); return; }
   if (!(await proPurchaseLive())){ toast(isNativeApp() ? nativeNoPurchaseMsg() : "Pro subscriptions open soon \u2014 you'll be able to subscribe right here"); return; }
-  if (isNativeApp()){                                                        // RevenueCat (iOS): the native build has the plugin
+  if (isNativeApp()){                                                        // RevenueCat (App Store on iOS, Google Play on Android): the native build has the plugin
     try { const RC = rcPlugin(); await rcReady(); const offerings = await RC.getOfferings(); const pkg = (offerings.current || Object.values(offerings.all||{})[0])?.availablePackages?.find(p=> (plan==="yearly" ? /annual|year/i : /month/i).test(p.identifier)); if (!pkg) throw new Error("Plans aren't available yet");
       await RC.purchasePackage({ aPackage: pkg }); await waitForPro(); $("#proWrap").classList.remove("open"); }
     catch(e){ const m = String(e?.message||e||""); if (!/cancel/i.test(m) && !(e && e.userCancelled)) toast("Purchase didn't go through" + (m ? ": " + m.slice(0,80) : "")); }
@@ -1492,7 +1505,7 @@ async function startProPurchase(plan){
 }
 // RevenueCat on the native app: configure once, identify as the Supabase user so webhooks can map purchases.
 let rcConfigured = false;
-async function rcReady(){ const RC = rcPlugin(); if (!RC || !RC_IOS_API_KEY || !me) return; if (!rcConfigured){ await RC.configure({ apiKey: RC_IOS_API_KEY, appUserID: me.id }); rcConfigured = true; } else { await RC.logIn({ appUserID: me.id }); } }
+async function rcReady(){ const RC = rcPlugin(); if (!RC || !rcKey() || !me) return; if (!rcConfigured){ await RC.configure({ apiKey: rcKey(), appUserID: me.id }); rcConfigured = true; } else { await RC.logIn({ appUserID: me.id }); } }
 // After a purchase the webhook flips pro_until a moment later: poll for it (up to ~20s) before declaring victory.
 async function waitForPro(){ toast("Activating Pro\u2026"); for (let i=0;i<10;i++){ await refreshPro(); if (isPro(me)) { toast("Welcome to Pro!"); return true; } await new Promise(r=>setTimeout(r,2000)); } toast("Payment received \u2014 Pro will switch on in a moment"); return false; }
 async function openProPortal(){ if (!me) return; if (me.proSource==="apple"){ window.open("https://apps.apple.com/account/subscriptions", "_blank"); return; } if (me.proSource==="google"){ window.open("https://play.google.com/store/account/subscriptions", "_blank"); return; }
@@ -4733,8 +4746,15 @@ function drawUsers(){
 // The Apple mark is the system's own character, which only Apple devices have; everywhere else a plain phone icon.
 const IOS_APP_URL = "https://apps.apple.com/app/id6808438318";
 const onAppleDevice = (ua = navigator.userAgent) => /iPhone|iPad|iPod|Macintosh/.test(ua);
+const onAndroidDevice = (ua = navigator.userAgent) => /Android/i.test(ua);
 function appBoxHtml(){
   if (isNativeApp()) return "";
+  if (onAndroidDevice()){ if (!ANDROID_APP_URL) return "";       // nothing to offer Android visitors until the Play listing is live
+    return `<a class="appbox" id="heroApp" href="${ANDROID_APP_URL}" target="_blank" rel="noopener" aria-label="Get our app on Google Play">
+      <span class="appbox-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
+      <span class="appbox-t">Download our app<small>Joystickd for Android, on Google Play</small></span>
+      <span class="appbox-go" aria-hidden="true">\u203A</span>
+    </a>`; }
   const ico = onAppleDevice() ? "\uF8FF"
     : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>`;
   return `<a class="appbox" id="heroApp" href="${IOS_APP_URL}" target="_blank" rel="noopener" aria-label="Download our app on the App Store">
@@ -4808,7 +4828,7 @@ function drawGrid(){
     </div>
     ${gridError ? `<div class="empty"><h2>Couldn't reach the game database</h2><code class="err">${esc(gridError)}</code></div>`
       : gridLoading && !gridList.length ? `<div class="empty"><div class="spinner"></div>Loading games…</div>`
-      : list.length ? `<div class="grid">${list.map(card).join("")}</div>${more}`
+      : list.length ? `<div class="grid">${list.map(g=> card(g)).join("")}</div>${more}`
       : `<div class="empty"><h2>No matches</h2>${view.query ? "Try a different title." : "Try a different genre."}</div>`}
     `);
   if (!gridList.length && !gridLoading && !gridError) loadGrid();
@@ -8023,7 +8043,8 @@ function paintAuthBtn(){ $("#authBtn").hidden = !!me; $("#gearBtn").hidden = !me
 function openSettings(){
   $("#setMe").innerHTML = `${avatarEl(me.id, me.username, "big")}<div><b>${esc(me.username)}</b><small>${me.isAdmin ? "Admin" : "Signed in"}</small></div>`;
   $("#setPush").hidden = !pushPlugin();
-  $("#setIosApp").style.display = isNativeApp() ? "none" : "";
+  $("#setIosApp").style.display = (isNativeApp() || (onAndroidDevice() && !ANDROID_APP_URL)) ? "none" : "";
+  if (!isNativeApp() && onAndroidDevice() && ANDROID_APP_URL){ $("#setIosApp").href = ANDROID_APP_URL; $("#setIosApp").firstChild.textContent = "Get the Android app"; }
   $("#setProState").textContent = isPro(me) ? `active${me.proUntil ? " until " + fmtDate(String(me.proUntil).slice(0,10)) : ""}` : "get Pro";
   $("#setGrantPro").hidden = !me.isAdmin;
   $("#setProStats").hidden = !me.isAdmin;
@@ -8133,10 +8154,10 @@ function wireSettingsUI(){
   $("#setWrap").addEventListener("click", e=>{ if(e.target.id==="setWrap") closeSettings(); });
   $("#setProfile").onclick = ()=>{ closeSettings(); view.tab="logs"; view.gameId=null; view.user=null; profileTab="overview"; render(); window.scrollTo(0,0); };
   $("#setPassword").onclick = ()=>{ closeSettings(); openPw(); };
-  $("#setPush").onclick = async ()=>{ closeSettings(); if (await enablePush()) toast("Notifications on"); else toast("Enable notifications in iOS Settings \u2192 Joystickd"); };
+  $("#setPush").onclick = async ()=>{ closeSettings(); if (await enablePush()) toast("Notifications on"); else toast(isAndroidApp() ? (ANDROID_PUSH_READY ? "Enable notifications in Settings \u2192 Apps \u2192 Joystickd" : "Notifications are coming to the Android app soon") : "Enable notifications in iOS Settings \u2192 Joystickd"); };
   $("#setBlocked").onclick = ()=>{ closeSettings(); openBlocked(); };
   $("#setContact").onclick = ()=>{ closeSettings();
-    const who = me ? `${me.username} (${me.id})` : "not signed in", where = isNativeApp() ? "iOS app" : "website";
+    const who = me ? `${me.username} (${me.id})` : "not signed in", where = isAndroidApp() ? "Android app" : isNativeApp() ? "iOS app" : "website";
     $("#contactMail").href = "mailto:joystickdapp@gmail.com?subject=" + encodeURIComponent("Joystickd support") + "&body=" + encodeURIComponent(`\n\n\u2014\nAccount: ${who}\nUsing: ${where}`);
     $("#contactWrap").classList.add("open"); };
   $("#contactClose").onclick = ()=> $("#contactWrap").classList.remove("open");
@@ -8169,7 +8190,7 @@ function wireSettingsUI(){
   $("#proWrap").addEventListener("click", e=>{ if(e.target.id==="proWrap") $("#proWrap").classList.remove("open"); });
   $("#proPlans").querySelectorAll("[data-plan]").forEach(b=> b.onclick = ()=> startProPurchase(b.dataset.plan));
   $("#proManage").onclick = ()=>{ $("#proWrap").classList.remove("open"); openProPortal(); };
-  $("#proRestore").onclick = async ()=>{ if (rcPlugin()){ try { await rcReady(); await rcPlugin().restorePurchases(); await refreshPro(); toast(isPro(me) ? "Pro restored" : "No Pro purchase found for this Apple ID"); } catch(e){ toast("Couldn't restore"); } } else toast("Restore is available in the app"); };
+  $("#proRestore").onclick = async ()=>{ if (rcPlugin()){ try { await rcReady(); await rcPlugin().restorePurchases(); await refreshPro(); toast(isPro(me) ? "Pro restored" : `No Pro purchase found for this ${isAndroidApp() ? "Google account" : "Apple ID"}`); } catch(e){ toast("Couldn't restore"); } } else toast("Restore is available in the app"); };
   // Admin: gift Pro by username (also how you give yourself Pro for testing)
   $("#setProStats").onclick = ()=> openProMembers();
   $("#proMembersClose").onclick = ()=> $("#proMembersWrap").classList.remove("open");
@@ -8526,11 +8547,11 @@ document.addEventListener("visibilitychange", ()=>{
   if (home.loaded && Date.now() - (home.at||0) > 60000){ if (onHome()) refreshHome(); else home.loaded = false; }
 });
 
-// ---- iOS push notifications (native app only) -----------------------------
+// ---- Push notifications (native apps only: APNs on iOS, Firebase on Android) ----
 // Permission is asked after the first saved log or from Settings, never on
 // first launch. The APNs token is stored via the register_device_token RPC;
 // tapping a notification deep-links into the site (?g= / ?u= URLs).
-const pushPlugin = ()=> (window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.PushNotifications) || null;
+const pushPlugin = ()=> (window.Capacitor?.isNativePlatform?.() && (!isAndroidApp() || ANDROID_PUSH_READY) && window.Capacitor.Plugins?.PushNotifications) || null;
 let pushToken = null;
 try { pushToken = localStorage.getItem("pushToken"); } catch(e){}
 
@@ -8539,7 +8560,7 @@ function wirePushListeners(){
   try {
     p.addListener("registration", async ({ value })=>{
       pushToken = value; try { localStorage.setItem("pushToken", value); } catch(e){}
-      if (LIVE && me){ const { error } = await sb.rpc("register_device_token", { tok:value, plat:"ios" }); if (error){ console.warn("push register:", error); toast("Notifications setup failed \u2014 " + (error.message||"database error")); } }
+      if (LIVE && me){ const { error } = await sb.rpc("register_device_token", { tok:value, plat:nativePlatform() }); if (error){ console.warn("push register:", error); toast("Notifications setup failed \u2014 " + (error.message||"database error")); } }
     });
     p.addListener("registrationError", e=>{ console.warn("push registrationError:", JSON.stringify(e)); toast("Notifications setup failed on this device"); });
     p.addListener("pushNotificationActionPerformed", a=>{
@@ -8640,7 +8661,17 @@ document.addEventListener("click", e=>{
   if (ed){ e.preventDefault(); e.stopPropagation(); if (requireAuth()){ const g=getGame(+ed.dataset.editlog); if (g) openSheet(g); } return; }
   const c=e.target.closest("[data-open]"); if(c){ gameRevShown=20; openGame(+c.dataset.open); } });
 
-// Inside the iOS app: when a joystickd.com link opens the app, navigate to it.
+// Android's Back button or gesture: close the sheet on top if there is one, otherwise go back a page, otherwise leave the app.
+function androidBack(canGoBack){
+  const open = [...document.querySelectorAll(".sheet-wrap.open")].filter(w=> !["wallWrap","pwWrap"].includes(w.id));
+  if (open.length){ open[open.length-1].classList.remove("open"); return "sheet"; }
+  if (canGoBack){ history.back(); return "back"; }
+  try { window.Capacitor.Plugins.App.exitApp(); } catch(e){} return "exit";
+}
+if (window.Capacitor?.Plugins?.App?.addListener && window.Capacitor.getPlatform?.() === "android"){
+  try { Capacitor.Plugins.App.addListener("backButton", ({ canGoBack })=> androidBack(!!canGoBack)); } catch(e){}
+}
+// Inside the apps: when a joystickd.com link opens the app, navigate to it.
 if (window.Capacitor?.Plugins?.App?.addListener){
   try { Capacitor.Plugins.App.addListener("appUrlOpen", ({ url })=>{
     try { const u = new URL(url); if (u.hostname.endsWith("joystickd.com")) location.href = url; } catch(e){}
