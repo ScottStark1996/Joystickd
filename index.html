@@ -303,6 +303,12 @@
   .ptabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:22px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
   .ptab{padding:10px 14px;font-size:14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
   .ptab.on{color:var(--text);border-bottom-color:var(--gold)}
+  /* More tabs than fit: the edge they continue past fades out and shows a small arrow (classes set by ptabsSetup).
+     The two markers stick to the strip's edges and take up no room of their own, and taps go straight through them. */
+  .ptabs::before,.ptabs::after{content:"";position:sticky;z-index:1;flex:0 0 34px;align-self:stretch;pointer-events:none;opacity:0;transition:opacity .18s}
+  .ptabs::before{left:0;order:-1;margin-right:-36px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='12' viewBox='0 0 7 12'%3E%3Cpath d='M5.5 1.5L1.5 6L5.5 10.5' fill='none' stroke='%238b98b5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") left 1px center/7px 12px no-repeat,linear-gradient(to right,var(--bg) 40%,transparent)}
+  .ptabs::after{right:0;margin-left:-36px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='12' viewBox='0 0 7 12'%3E%3Cpath d='M1.5 1.5L5.5 6L1.5 10.5' fill='none' stroke='%238b98b5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 1px center/7px 12px no-repeat,linear-gradient(to left,var(--bg) 40%,transparent)}
+  .ptabs.more-l::before,.ptabs.more-r::after{opacity:1}
   .ptab b{color:var(--gold);margin-left:5px;font-size:12px}
   .reviews{display:flex;flex-direction:column;gap:12px}
   .rev-open{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;cursor:pointer}
@@ -517,6 +523,14 @@
   .slock h3{font-size:20px;margin:8px 0 6px}.slock p{color:var(--muted);font-size:14px;max-width:420px;margin:0 auto 16px}
   /* Pro: profile look (accent / pattern / tint) and avatar frames */
   .profile-head.themed{padding:16px 16px 18px;margin:-6px -16px 6px;border-radius:18px;border:1px solid var(--pline);background-color:var(--ptint);background-image:var(--ppat);background-size:var(--ppsz);background-repeat:var(--pprep,repeat);background-position:var(--pppos,0 0)}
+  /* Banners where the scene stands in front of its own sun and snow (Icebergs): those two are drawn on a layer of their
+     own, masked with the outlines of whatever is in front, so the halo passes behind the ice instead of showing through it. */
+  .profile-head.themed[data-back]{position:relative;isolation:isolate}
+  .profile-head.themed[data-back]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+    background-image:var(--pbk);background-size:var(--pbksz);background-repeat:var(--pbkrep);background-position:var(--pbkpos);
+    -webkit-mask-image:var(--pmk),linear-gradient(#000,#000);mask-image:var(--pmk),linear-gradient(#000,#000);
+    -webkit-mask-size:var(--pmksz),100% calc(100% - var(--pmkh) + 1px);mask-size:var(--pmksz),100% calc(100% - var(--pmkh) + 1px);
+    -webkit-mask-repeat:repeat-x,no-repeat;mask-repeat:repeat-x,no-repeat;-webkit-mask-position:var(--pmkpos);mask-position:var(--pmkpos)}
   @media(max-width:640px){.profile-head.themed{margin-left:-12px;margin-right:-12px}}
   .profile-head.themed h1{color:var(--acc)}
   .ptabs.themed .ptab.on{border-bottom-color:var(--acc)}.ptabs.themed .ptab b{color:var(--acc)}
@@ -538,6 +552,9 @@
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{padding:8px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
   .chip.on{color:var(--text);border-color:var(--gold)}
+  .chip-n{display:inline-block;margin-left:7px;min-width:17px;padding:0 5px;border-radius:999px;background:rgba(240,180,41,.16);color:var(--gold);font-size:11px;font-weight:800;line-height:17px;text-align:center;vertical-align:1px}
+  .chip-vers{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px;padding:10px 12px;border:1px dashed var(--line);border-radius:14px}
+  .chip-vers>span{flex-basis:100%;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
   .frames{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
   .framebtn{background:none;border:2px solid transparent;border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
   .framebtn.on{border-color:var(--gold);color:var(--text)}
@@ -1468,7 +1485,31 @@ async function openProPortal(){ if (!me) return; if (me.proSource==="apple"){ wi
   try { const { data, error } = await sb.functions.invoke("pro-checkout", { body: { action:"portal" } }); if (error || !data?.url) throw error || new Error("no url"); location.href = data.url; } catch(e){ toast("Couldn't open the billing portal \u2014 try again in a moment"); } }
 // ---- Profile look + avatar frames (Pro) --------------------------------------
 const ACCENTS = ["#f0b429","#ff8a1f","#e5484d","#ff5ab0","#b06cf0","#4a8cff","#00c2d1","#2fd37a","#a3e635","#e6ebf4","#9aa8c0","#8a5a10"];
-const PATTERNS = { none:"None", dots:"Dots", grid:"Grid", stripes:"Stripes", rings:"Rings", checks:"Checks", scanlines:"Scanlines", diamonds:"Diamonds", pixels:"Pixels", eightbit:"Charms", blocks:"Blocks", stars:"Stars", shelf:"Trophy shelf", waves:"Waves", space:"Space", skyline:"Skyline", forest:"Forest", cathedral:"Cathedral", graveyard:"Graveyard", underwater:"Underwater", fogtown:"Foggy town", lakeside:"Lakeside", clouds:"Clouds", icebergs:"Icebergs" };
+const PATTERNS = { none:"None", dots:"Dots", grid:"Grid", stripes:"Stripes", rings:"Rings", checks:"Checks", scanlines:"Scanlines", diamonds:"Diamonds", pixels:"Pixels", eightbit:"Charms", blocks:"Blocks", stars:"Stars", shelf:"Trophy shelf", waves:"Waves", space:"Space", skyline:"Skyline", forest:"Forest", cathedral:"Cathedral", graveyard:"Graveyard", underwater:"Underwater", fogtown:"Foggy town", lakeside:"Lakeside", clouds:"Clouds", icebergs:"Icebergs", skyline_detailed:"Skyline (Detailed)", forest_detailed:"Forest (Detailed)", cathedral_detailed:"Cathedral (Detailed)", graveyard_detailed:"Graveyard (Detailed)", fogtown_detailed:"Foggy town (Detailed)", clouds_detailed:"Clouds (Detailed)", lakeside_detailed:"Lakeside (Detailed)", underwater_detailed:"Underwater (Detailed)", icebergs_detailed:"Icebergs (Detailed)", icebergs_below:"Icebergs (Above and below)" };
+// A banner can come in more than one version. Each version is a pattern of its own (so a saved look simply names it),
+// but the pickers show one chip per banner and, under the chips, the versions of the banner that is chosen.
+// By convention the first is "Minimal", the second "Detailed", and a third has a name of its own.
+const PATTERN_VERSIONS = { skyline: [["skyline", "Minimal"], ["skyline_detailed", "Detailed"]], forest: [["forest", "Minimal"], ["forest_detailed", "Detailed"]], cathedral: [["cathedral", "Minimal"], ["cathedral_detailed", "Detailed"]], fogtown: [["fogtown", "Minimal"], ["fogtown_detailed", "Detailed"]], clouds: [["clouds", "Minimal"], ["clouds_detailed", "Detailed"]], lakeside: [["lakeside", "Minimal"], ["lakeside_detailed", "Detailed"]], graveyard: [["graveyard", "Minimal"], ["graveyard_detailed", "Detailed"]], underwater: [["underwater", "Minimal"], ["underwater_detailed", "Detailed"]], icebergs: [["icebergs", "Minimal"], ["icebergs_detailed", "Detailed"], ["icebergs_below", "Above and below"]] };
+const PATTERN_HEAD = {}; Object.entries(PATTERN_VERSIONS).forEach(([head, vs])=> vs.forEach(([k])=> PATTERN_HEAD[k] = head));
+const patternHead = k => PATTERN_HEAD[k] || k;
+// The chips for a pattern picker: `cur` is the chosen pattern, `attr` the data attribute the picker listens for.
+function patternChips(cur, attr){ const head = patternHead(cur), vs = PATTERN_VERSIONS[head];
+  return Object.entries(PATTERNS).filter(([k])=> patternHead(k) === k).map(([k, v])=> `<button class="chip ${head===k?"on":""}" data-${attr}="${k}">${v}${PATTERN_VERSIONS[k] ? `<span class="chip-n" title="${PATTERN_VERSIONS[k].length} versions">${PATTERN_VERSIONS[k].length}</span>` : ""}</button>`).join("")
+    + (vs ? `<div class="chip-vers" role="group" aria-label="${PATTERNS[head]} version"><span>${PATTERNS[head]} version</span>${vs.map(([k, v])=> `<button class="chip ${cur===k?"on":""}" data-${attr}="${k}" data-ver aria-pressed="${cur===k}">${v}</button>`).join("")}</div>` : ""); }
+// What a tap on one of those chips chooses: a version chip is exact; a banner's own chip keeps the version already chosen.
+const patternPick = (cur, b, attr) => { const k = b.dataset[attr]; return !b.hasAttribute("data-ver") && patternHead(cur) === k ? cur : k; };
+// The profile's tab strip scrolls sideways when the tabs don't fit. This keeps it where it was when the page redraws
+// (so tapping a tab near the end doesn't jump the strip back to the start), brings the chosen tab into view, and marks
+// which edges have more tabs beyond them so the fade and arrow show there (see .ptabs::before / ::after).
+let ptabsAt = { id: null, x: 0 };
+function ptabsMark(n){ const max = n.scrollWidth - n.clientWidth; n.classList.toggle("more-l", n.scrollLeft > 6); n.classList.toggle("more-r", n.scrollLeft < max - 6); }
+function ptabsSetup(id){ const n = document.querySelector("#app .ptabs"); if (!n) return;
+  if (ptabsAt.id !== id) ptabsAt = { id, x: 0 };
+  n.scrollLeft = ptabsAt.x;
+  const on = n.querySelector(".ptab.on"); if (on){ const a = on.getBoundingClientRect(), b = n.getBoundingClientRect(); if (a.left < b.left + 30) n.scrollLeft += a.left - b.left - 44; else if (a.right > b.right - 30) n.scrollLeft += a.right - b.right + 44; }
+  n.addEventListener("scroll", ()=>{ ptabsAt.x = n.scrollLeft; ptabsMark(n); }, { passive: true });
+  ptabsAt.x = n.scrollLeft; ptabsMark(n); }
+if (typeof window !== "undefined") window.addEventListener("resize", ()=>{ const n = document.querySelector("#app .ptabs"); if (n) ptabsMark(n); });
 // Line-art patterns: a tile is a list of strokes/fills given as SVG path text, so the banner (an SVG background) and
 // saved images (canvas, via Path2D) are drawn from the very same data.
 //   op = [path, fill opacity (0 = none), stroke opacity (0 = none), line width, [x, y, rotation°] or null, dash pattern or null]
@@ -1615,60 +1656,914 @@ const GRAVEYARD = (()=>{
            stars: { w:180, h:70, ops: stars },
            moonAt: [20, 12] };                                                  // crescent and bats: this far in from the right and top edges
 })();
-// Underwater: a placed scene like the others. Tall kelp sways over a seabed of coral (branching coral, sea fans, brain
-// coral, tube sponges) with schools of fish above it and a shark far off in the gloom (repeating sideways only); another
-// shark cruises through the top right corner (the "moon" slot), and bubbles take the place of stars. Fixed seeds.
-const UNDERWATER = (()=>{
-  const W = 430, H = 116, f = n => +(+n).toFixed(1), rng = seed => { let s = seed; return ()=> (s = (s*16807) % 2147483647) / 2147483647; };
-  const hills = (base, amps, ph) => x => base - amps.reduce((t, a, i)=> t + a*Math.sin(2*Math.PI*(i+1)*x/W + ph[i]), 0);   // rolling seabed that repeats exactly every W
-  const ground = g => { let d = `M0 ${H}V${f(g(0))}`; for (let x = 5; x <= W; x += 5) d += `L${x} ${f(g(x))}`; return d + `V${H}Z`; };
-  const ring = (cx, cy, r) => `M${f(cx-r)} ${f(cy)}a${f(r)} ${f(r)} 0 1 0 ${f(2*r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2*r)} 0Z`;
-  // creatures, nose at (x, y): d = 1 faces left, -1 faces right; sc = size
-  const shark = (x, y, sc, d)=>{ const X = v => f(x + v*sc*d), Y = v => f(y + v*sc);
+// >>> banner scene builders (generated by proto/embed_scenes.py from proto/kit.js and the scene files; edit those)
+// The drawing kit the newer banner scenes share: shapes, placing, and a "drawing" that gathers shapes by opacity.
+const SCENE_KIT = (()=>{
+const W = 430;   // every scene strip repeats at this width
+const f = n => +(+n).toFixed(1), f2 = n => +(+n).toFixed(2);
+const rng = seed => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+const hills = (base, amps, ph) => x => base - amps.reduce((t, a, i) => t + a * Math.sin(2 * Math.PI * (i + 1) * x / W + ph[i]), 0);   // rolling seabed that repeats exactly every W
+
+// ---------- shapes ----------
+// A shape is a start point and segments ([end] = straight, [c1, c2, end] = curved), closed or open.
+const hard = (pts, z = true) => ({ s: pts[0], g: pts.slice(1).map(p => [p]), z });
+const soft = (pts, z = true) => { const n = pts.length, at = i => z ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))], g = [];   // a smooth curve through the points
+  for (let i = 0; i < (z ? n : n - 1); i++){ const a = at(i - 1), b = at(i), c = at(i + 1), e = at(i + 2); g.push([[b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6], [c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6], c]); }
+  return { s: pts[0], g, z }; };
+const parse = d => { const out = []; let cur; d.replace(/([MLCZ])([^MLCZ]*)/g, (_, c, a) => { const n = (a.match(/-?\d*\.?\d+/g) || []).map(Number), pts = []; for (let i = 0; i < n.length; i += 2) pts.push([n[i], n[i + 1]]);
+  if (c === 'M'){ cur = { s: pts[0], g: pts.slice(1).map(p => [p]), z: false }; out.push(cur); } else if (c === 'L') pts.forEach(p => cur.g.push([p])); else if (c === 'C') for (let i = 0; i < pts.length; i += 3) cur.g.push(pts.slice(i, i + 3)); else cur.z = true; }); return out; };
+const map = (sub, T) => ({ s: T(sub.s), g: sub.g.map(sg => sg.map(T)), z: sub.z });
+const flat = sub => [sub.s].concat(...sub.g);
+const area = pts => { let a = 0; for (let i = 0; i < pts.length; i++){ const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };   // positive = clockwise on screen
+const rev = sub => { const ends = [sub.s, ...sub.g.map(sg => sg[sg.length - 1])], g = []; for (let i = sub.g.length - 1; i >= 0; i--){ const sg = sub.g[i]; g.push(sg.length === 3 ? [sg[1], sg[0], ends[i]] : [ends[i]]); } return { s: ends[ends.length - 1], g, z: sub.z }; };
+const text = sub => `M${f(sub.s[0])} ${f(sub.s[1])}` + sub.g.map(sg => (sg.length === 3 ? 'C' : 'L') + sg.map(p => f(p[0]) + ' ' + f(p[1])).join(' ')).join('') + (sub.z ? 'Z' : '');
+// where a model lands on the strip: position, size, turn (degrees), flip = -1 mirrors it
+const at = (x, y, s = 1, rot = 0, flip = 1) => { const c = Math.cos(rot * Math.PI / 180), sn = Math.sin(rot * Math.PI / 180), T = p => { const px = p[0] * s * flip, py = p[1] * s; return [x + px * c - py * sn, y + px * sn + py * c]; }; T.s = s; return T; };
+const P = (d, T) => parse(d).map(sub => map(sub, T));
+
+// A drawing gathers shapes by opacity. Everything of one opacity is one shape on the page, so pieces that touch or
+// overlap never show a seam or a brighter patch (all filled outlines are wound the same way for that reason).
+// Anything that hangs over a tile edge is repeated on the far side so the strip joins cleanly.
+function drawing(){ const B = new Map(), put = (k, d) => { B.has(k) || B.set(k, []); B.get(k).push(d); };
+  const span = pts => [Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0]))], mv = (sub, dx) => dx ? map(sub, p => [p[0] + dx, p[1]]) : sub;
+  const wrap = (lo, hi, pad, fn) => { fn(0); if (lo - pad < 0) fn(W); if (hi + pad > W) fn(-W); };
+  const D = {
+    fill(a, subs, tag = ''){ a = +a.toFixed(3); [].concat(subs).forEach(sub => { if (area(flat(sub)) < 0) sub = rev(sub); const [lo, hi] = span(flat(sub)); wrap(lo, hi, 0, dx => put('F|' + a + '|' + tag, text(mv(sub, dx)))); }); return D; },
+    line(a, w, subs, dash = ''){ a = +a.toFixed(3); [].concat(subs).forEach(sub => { const [lo, hi] = span(flat(sub)); wrap(lo, hi, w, dx => put('L|' + a + '|' + w + '|' + dash, text(mv(sub, dx)))); }); return D; },
+    dot(a, c, r, tag = ''){ a = +a.toFixed(3); wrap(c[0] - r, c[0] + r, 0, dx => put('F|' + a + '|' + tag, `M${f2(c[0] + dx - r)} ${f2(c[1])}a${f2(r)} ${f2(r)} 0 1 1 ${f2(2 * r)} 0a${f2(r)} ${f2(r)} 0 1 1 ${f2(-2 * r)} 0Z`)); return D; },
+    ring(a, w, c, r){ wrap(c[0] - r, c[0] + r, w, dx => put('L|' + a + '|' + w + '|', `M${f2(c[0] + dx - r)} ${f2(c[1])}a${f2(r)} ${f2(r)} 0 1 1 ${f2(2 * r)} 0a${f2(r)} ${f2(r)} 0 1 1 ${f2(-2 * r)} 0Z`)); return D; },
+    raw(a, d, tag = ''){ put('F|' + (+a.toFixed(3)) + '|' + tag, d); return D; },
+    rawLine(a, w, d, dash = ''){ put('L|' + (+a.toFixed(3)) + '|' + w + '|' + dash, d); return D; },
+    hole(a, subs, tag = ''){ a = +a.toFixed(3); [].concat(subs).forEach(sub => { if (area(flat(sub)) > 0) sub = rev(sub); put('F|' + a + '|' + tag, text(sub)); }); return D; },
+    ops(){ return [...B].map(([k, ds]) => { const q = k.split('|'); return q[0] === 'F' ? [ds.join(''), +q[1], 0, 0, null] : [ds.join(''), 0, +q[1], +q[2], null, q[3] ? q[3].split(',').map(Number) : null]; }); } };
+  return D; }
+return { W, f, f2, rng, hills, hard, soft, parse, map, flat, area, rev, text, at, P, drawing };
+})();
+// Underwater, two versions under one chip. "Minimal" is the original scene thinned out and tidied: kelp, four kinds of
+// coral, one school of fish, a shark in the top right corner (the "moon" slot) and bubbles for stars. "Detailed" adds a
+// shipwreck, a turtle, a rock spire and more. Each is built the first time it is needed. Fixed seeds.
+const UW_SCENES = (()=>{
+const { W, f, f2, rng, hills, hard, soft, parse, map, flat, area, rev, text, at, P, drawing } = SCENE_KIT;
+const H = 116;
+
+// ---------- sea life (nose at 0,0, facing left; x runs back along the body) ----------
+function fish(D, T, a, eye){ D.fill(a, P('M0 0C3 -3.6 8.6 -3.6 12 -.6L15.6 -3.8L14.6 0L15.6 3.8L12 .6C8.6 3.6 3 3.6 0 0ZM4.6 -2.4L8.4 -4.7L9.8 -1.8Z', T)); if (eye) D.dot(eye, T([2.7, -.7]), .55 * T.s); }
+function angelfish(D, T, a, eye){ D.fill(a, P('M0 0C2 -5 5 -7 7 -11C9 -6 11 -3 13 -.6L17 -4.6L17 4.6L13 .6C11 3 9 6 7 11C5 7 2 5 0 0Z', T));
+  if (eye){ D.dot(eye, T([2.6, -1]), .6 * T.s); D.line(.2, .8, P('M5 -5.6L5.2 5.6M8.8 -6.4L9 6.4', T)); } }
+function shark(D, T, a, fine){
+  D.fill(a, [map(soft([[0, 0], [7, -4.8], [19, -7.6], [31, -7.4], [42, -6], [51, -4], [58.5, -1.9], [58.5, 1.7], [51, 3.6], [42, 5.4], [31, 6.6], [20, 6.2], [9, 4.4], [2.5, 2]]), T),
+    ...P('M28 -7L36.6 -17.8L38.2 -17.2L39.4 -11L42.6 -5.8ZM56.5 -2.4L66.6 -12.8L67.8 -12.2L64 -.8L67 7L66 7.6L57 2.2ZM20.5 5.4L27 14.6L28.4 14.2L27.6 9L31.4 6.2ZM42 5L47.6 9L47.8 5.6L46 4.4ZM48.5 -4.2L52.6 -7.2L52.8 -3.4ZM50 3.4L53.8 6.2L54.2 2.8Z', T)]);
+  if (!fine) return;
+  D.fill(.07, map(soft([[3, 1.6], [12, 2.6], [30, 3.7], [46, 2.7], [57, 1.2], [51, 3.6], [42, 5.4], [31, 6.6], [20, 6.2], [9, 4.4]]), T), 'belly');       // pale belly
+  D.line(.22, .55, P('M14.4 -2.4C14 -.4 14.4 1.6 15.2 3M16.6 -2.6C16.2 -.4 16.6 1.8 17.4 3.4M18.8 -2.8C18.4 -.4 18.8 2 19.6 3.8M2.4 1.9C3.8 2.8 5.2 3.2 6.8 3.2', T));   // gills, mouth
+  D.dot(.4, T([5.2, -1.8]), .75 * T.s); }
+function turtle(D, T, a){
+  D.fill(a, [map(soft([[-13, 1], [-10.5, -4.6], [-3, -7.6], [5, -7], [11, -3.8], [14, .4], [10, 2.6], [2, 3.4], [-7, 3.2]]), T), map(soft([[-12, -1.6], [-16.5, -3.6], [-20.6, -3.2], [-22.4, -.8], [-20.6, 1.4], [-16, 1.6], [-12, 1.8]]), T),
+    ...P('M-8.5 2C-11 7 -8.5 13 -2.5 19.5C-3 14 -3.6 9 -1.5 3ZM-7.4 -7.6C-10 -11 -13.5 -13 -18.5 -13.4C-15 -10 -11 -7.6 -3 -6.2ZM9 2.2C12 5 15 7 19 7.8C17 5 15.5 3 13.5 .8ZM13.6 -.4L17.4 .4L13.8 1.4Z', T)]);
+  D.line(.3, .55, [map(soft([[-11, -1.4], [-4, -3.4], [4, -3.2], [11.6, -1.2]], false), T), ...P('M-6 -6.6L-7 -2.7L-5.6 3M-.5 -7.4L-1 -3.5L0 3.3M5 -6.9L4.6 -3.2L5.4 3.1M9.6 -4.6L9.4 -1.9L10.4 2.4', T)]);
+  D.dot(.4, T([-19.8, -1.4]), .6 * T.s); }
+function manta(D, T, a){ D.fill(a, P('M-9 -1.6L-13.6 -3.2L-10.2 -.2L-13.6 2.8L-9.2 1.8C-5 3.4 0 6.4 4.6 10.6C5.4 6.6 7.4 3.4 11 1.7L38 3.6L11 .3C9 -3 8.4 -9 9.6 -16.5C3 -11.5 -3 -5.6 -9 -1.6Z', T)); }
+function jelly(D, T, a){ D.fill(a, P('M-6 0C-6 -5 -3.4 -8 0 -8C3.4 -8 6 -5 6 0C4.6 1.2 3.2 1.2 2 0C.8 1.2 -.8 1.2 -2 0C-3.2 1.2 -4.6 1.2 -6 0Z', T));
+  D.line(a, .55, [-4.2, -1.4, 1.4, 4.2].map((x, i) => map(soft([[x, .8], [x + 1, 5], [x - .8, 9.5], [x + .9, 14], [x - .3, 17 + (i % 2) * 3]], false), T)));
+  D.line(a, 1.1, [-1, 1].map(s => map(soft([[s, .8], [s * 2, 4], [s * .5, 7], [s * 1.6, 10.5]], false), T)));
+  D.line(.16, .6, P('M-3.6 -2.6C-3 -5 -1.6 -6.2 0 -6.4', T)); }
+function crab(D, T, a){ D.fill(a, P('M-3.4 0C-3.4 -2.6 3.4 -2.6 3.4 0C3.4 1.8 -3.4 1.8 -3.4 0Z', T)); D.dot(a, T([-5.6, -4.2]), 1.1 * T.s); D.dot(a, T([5.6, -4.2]), 1.1 * T.s);
+  D.line(a, .7, P('M-3 -.6L-5.4 -1.6L-5.6 -3.4M3 -.6L5.4 -1.6L5.6 -3.4M-3 .6L-5.6 1L-6.6 2.6M3 .6L5.6 1L6.6 2.6M-2.2 1.2L-4 2.4L-4.4 3.6M2.2 1.2L4 2.4L4.4 3.6M-1.2 -2L-1.4 -3.4M1.2 -2L1.4 -3.4', T)); }
+
+// ---------- what grows on the seabed (standing on 0,0; up is -y) ----------
+// giant kelp: a swaying stalk with a blade and a float at every bend, all one filled shape
+function kelp(D, T, a, h, seed, sway = 1){ const r = rng(seed), n = Math.max(3, Math.round(h / 8.5)), ph = r() * 6, pt = t => [sway * h * .13 * t * t + 2.2 * (.3 + .7 * t) * Math.sin(t * n * 1.15 + ph), -h * t], L = [], R = [], subs = [];
+  for (let j = 0; j <= n; j++){ const [x, y] = pt(j / n), w = .9 - .45 * j / n; L.push([x - w, y]); R.unshift([x + w, y]); }
+  subs.push(map(soft(L.concat(R)), T));
+  for (let j = 1; j <= n; j++){ const t = j / n, [x, y] = pt(t), sd = j === n ? sway || 1 : (j % 2 ? 1 : -1), up = j === n ? 80 : 34 + r() * 16, len = (11.5 - 5 * t) * (.85 + r() * .3), wd = 2.3 - .7 * t;
+    const u = [sd * Math.cos(up * Math.PI / 180), -Math.sin(up * Math.PI / 180)], nn = [-u[1], u[0]], b = [x + sd * 1.7, y - .8], q = (k, m, dr = 0) => [b[0] + u[0] * len * k + nn[0] * wd * m, b[1] + u[1] * len * k + nn[1] * wd * m + dr];
+    subs.push(map({ s: b, g: [[q(.3, 1), q(.72, .9), q(1, 0, 1.2)], [q(.72, -.7, .8), q(.3, -.9), b]], z: true }, T));
+    if (j < n) D.dot(a, T([x + sd * 1.1, y - .4]), 1.15 * T.s); }
+  D.fill(a, subs); }
+// a far-off kelp frond: one tapering ribbon
+function ribbon(D, T, a, h, w, ph, sway = 1){ const L = [], R = [], m = 5; for (let j = 0; j <= m; j++){ const t = j / m, x = sway * h * .12 * t * t + 2.4 * Math.sqrt(t) * Math.sin(t * 5.2 + ph), hw = w / 2 * (1 - .8 * t * t) + .25; L.push([x - hw, -h * t]); R.unshift([x + hw, -h * t]); } D.fill(a, map(soft(L.concat(R)), T)); }
+// staghorn coral: blunt branches that fork twice
+function staghorn(D, T, a, h, seed){ const r = rng(seed), thick = [], thin = [];
+  const br = (x, y, ang, len, depth) => { const e = [x + len * Math.sin(ang), y - len * Math.cos(ang)]; (depth > 0 ? thick : thin).push(map(hard([[x, y], e], false), T));
+    if (depth > 0){ const sp = .38 + r() * .3; br(e[0], e[1], ang - sp, len * (.62 + r() * .2), depth - 1); br(e[0], e[1], ang + sp * (.7 + r() * .5), len * (.62 + r() * .2), depth - 1); } };
+  [[-.5, .95], [.06, 1.1], [.58, .85]].forEach(([ang, k], i) => br((i - 1) * 1.2, 1.5, ang + (r() - .5) * .16, h * .4 * k, 2));
+  D.line(a, f(2 * T.s), thick.concat(thin)); }
+// sea fan: a scalloped membrane on a short stem, ribs out to the rim and two growth rings
+function fan(D, T, a){ const R = 20, n = 7, ang = i => (-62 + 124 * i / (n - 1)) * Math.PI / 180, pt = (an, q) => [R * q * Math.sin(an), 1 - R * q * Math.cos(an)], rim = [[1.3, 1.5], [-1.3, 1.5]];
+  for (let i = 0; i < n; i++){ rim.push(pt(ang(i), 1)); if (i < n - 1) rim.push(pt((ang(i) + ang(i + 1)) / 2, .93)); }
+  D.fill(a * .6, map(soft(rim), T), 'fan');
+  D.line(a + .06, .7, Array.from({ length: n }, (_, i) => map(hard([[0, 1], pt(ang(i), .96)], false), T)).concat([.5, .76].map(q => map(soft(Array.from({ length: n }, (_, i) => pt(ang(i), q)), false), T)))); }
+// brain coral: a dome with wandering grooves
+function brain(D, T, a, rx, ry, seed){ const r = rng(seed); D.fill(a, P(`M${-rx} 2L${-rx} 0C${-rx} ${-ry * 1.33} ${rx} ${-ry * 1.33} ${rx} 0L${rx} 2Z`, T));
+  D.line(.2, .7, [.34, .62, .86].map(q => { const pts = []; for (let i = 0; i <= 8; i++){ const an = Math.PI * (1.12 + .76 * i / 8) + (r() - .5) * .08; pts.push([rx * q * Math.cos(an), ry * q * Math.sin(an) * .97 + (i % 2 ? .7 : -.7)]); } return map(soft(pts, false), T); })); }
+// tube sponges: a clump of chimneys with pale rims
+function tubes(D, T, a, list){ list.forEach(([x, h, w]) => { D.fill(a, P(`M${x - w * .38} 2L${x - w * .5} ${-h}C${x - w * .5} ${-h - 1.5} ${x + w * .5} ${-h - 1.5} ${x + w * .5} ${-h}L${x + w * .38} 2Z`, T));
+  D.fill(.13, P(`M${x - w * .34} ${-h}C${x - w * .34} ${-h - .9} ${x + w * .34} ${-h - .9} ${x + w * .34} ${-h}C${x + w * .34} ${-h + .9} ${x - w * .34} ${-h + .9} ${x - w * .34} ${-h}Z`, T), 'rim'); }); }
+// table coral: flat plates on a short stalk
+function table(D, T, a){ D.fill(a, P('M-2 2L-3 -6L3 -6L2 2ZM-13 -7.4C-9 -10.2 9 -10.2 13 -7.4C9 -5.6 -9 -5.6 -13 -7.4ZM1 -10.6C5 -13.6 15 -13.4 18.4 -11C14 -9.4 5 -9.4 1 -10.6Z', T)); D.line(.18, .6, P('M-10.4 -8.2C-5 -9.3 5 -9.3 10.4 -8.2M3.6 -11.5C7 -12.6 13 -12.5 16 -11.5', T)); }
+// anemone: a mound of waving arms
+function anemone(D, T, a, seed){ const r = rng(seed), arms = []; D.fill(a, P('M-6 2L-6 -1C-6 -4.6 6 -4.6 6 -1L6 2Z', T));
+  for (let i = 0; i < 9; i++){ const x = -5 + i * 1.25, k = (i - 4) / 4, e = [x + k * 7.5 + (r() - .5) * 1.5, -12.5 + Math.abs(k) * 4 - r() * 1.5]; arms.push(map(soft([[x, -3], [x + k * 2.4 - 1.2, -7.4], e], false), T)); D.dot(a, T(e), 1 * T.s); }
+  D.line(a, f(1.3 * T.s), arms); }
+function grass(D, T, a, n, h, seed, lean = 1){ const r = rng(seed), bl = []; for (let i = 0; i < n; i++){ const x = (i - (n - 1) / 2) * 1.7, hh = h * (.55 + r() * .45), l = lean * (.25 + r() * .5); bl.push(map(soft([[x, 1.5], [x + l * hh * .25, -hh * .55], [x + l * hh * .85, -hh]], false), T)); } D.line(a, 1.1, bl); }
+function starfish(D, T, a){ const pts = []; for (let i = 0; i < 10; i++){ const an = Math.PI * (i / 5) - 1.3, rr = i % 2 ? 1.5 : 4.2; pts.push([rr * Math.cos(an), rr * Math.sin(an) * .62]); } D.fill(a, map(soft(pts), T), 'star'); }
+function urchin(D, T, a){ D.dot(a, T([0, -1.6]), 2.1 * T.s); const sp = []; for (let i = 0; i < 9; i++){ const an = Math.PI * (1 + i / 8); sp.push(map(hard([[2 * Math.cos(an), -1.6 + 2 * Math.sin(an)], [5 * Math.cos(an), -1.6 + 5 * Math.sin(an)]], false), T)); } D.line(a, .6, sp); }
+function chest(D, T, a){ D.fill(a, P('M-8.5 2L-8.5 -7C-8.5 -14 8.5 -14 8.5 -7L8.5 2Z', T));
+  D.line(.3, .7, P('M-8.5 -6.6L8.5 -6.6M-5 1L-5 -6.6C-5 -9.6 -4.6 -11 -4 -11.8M5 1L5 -6.6C5 -9.6 4.6 -11 4 -11.8', T)); D.dot(.4, T([0, -5.2]), 1.05 * T.s); }
+
+// rocks: an outline, the faces the light catches, and the creases between them (x right, y up from the foot)
+const ROCKS = {
+  spire: { out: [[-34, -4], [-31, 9], [-25, 13], [-23, 25], [-15, 30], [-13, 43], [-5, 49], [1, 58], [8, 53], [12, 43], [21, 39], [23, 27], [30, 23], [32, 9], [37, -4]],
+    faces: [[[[1, 58], [-5, 49], [-13, 43], [-15, 30], [-9, 31], [-1, 40]], .11], [[[-15, 30], [-23, 25], [-25, 13], [-12, 12], [3, 24], [-1, 40], [-9, 31]], .065], [[[-25, 13], [-31, 9], [-34, -4], [2, -4], [0, 8], [3, 24], [-12, 12]], .03]],
+    lines: [[[1, 58], [-1, 40], [3, 24], [0, 8], [2, -4]], [[-9, 31], [-1, 40]], [[-12, 12], [3, 24]], [[12, 43], [8, 30], [3, 24]], [[8, 30], [17, 26], [23, 27]], [[17, 26], [15, 10], [0, 8]], [[32, 9], [15, 10]], [[-25, 13], [-12, 12]]] },
+  boulder: { out: [[-17, -3], [-15, 7], [-9, 9], [-6, 16], [3, 18], [9, 12], [15, 10], [18, -3]],
+    faces: [[[[-15, 7], [-9, 9], [-6, 16], [3, 18], [1, 8], [-6, 3]], .08], [[[-17, -3], [-15, 7], [-6, 3], [1, 8], [2, -3]], .035]],
+    lines: [[[3, 18], [1, 8], [2, -3]], [[-6, 3], [1, 8]], [[9, 12], [1, 8]], [[-15, 7], [-6, 3]]] } };
+function rock(D, name, x, y, s, a, flip = 1){ const M = ROCKS[name], T = at(x, y, s, 0, flip), up = pts => pts.map(([px, py]) => T([px, -py]));
+  D.fill(a, hard(up(M.out))); M.faces.forEach(([pts, lift], i) => D.fill(lift, hard(up(pts)), 'face' + i)); D.line(.2, .7, M.lines.map(pts => hard(up(pts), false)));
+  return up(M.out); }
+
+// a galleon on the seabed, far off: stern left, bow right, the planking gone amidships so the ribs show
+function wreck(D, T, a){
+  D.fill(a, P('M-46 -4C-48 -10 -49 -20 -47 -29L-30 -28L-29 -19L-12 -19L-10 -12L-13 -6L-9 0L-38 0C-42 0 -45 -2 -46 -4ZM6 0L4 -7L8 -13L6 -18L16 -18L17 -23L34 -24C39 -25 44 -27.5 49 -31.5C47 -22 43 -11 33 -3L20 0ZM-23 -58L-17 -58L-18 -54L-22 -54ZM-30.5 -50L-9.5 -49L-12 -42L-16 -44.5L-19 -38L-23 -43.5L-27 -40Z', T));
+  D.line(a, 1.3, P('M-9 -.6L6 -.6M-20 -19L-20 -62M24 -23L25 -40M25 -39.4L42 -33.6', T));
+  D.line(a, .9, P('M-31 -50L-9 -49M46 -29.4L62 -37M-6 -1C-7.6 -7 -7.4 -13 -5.6 -18.4M-1 -1C-2.2 -7 -2 -13 -.6 -18.4M3.4 -1C2.6 -7 2.8 -13 4 -18', T));
+  D.line(a * .7, .5, P('M-20 -62L-47 -28M-20 -62L25 -40M-12 -19L6 -18', T));
+  [-42.5, -37.5, -32.5].forEach(x => D.dot(.07, T([x, -22.4]), 1.1 * T.s, 'port')); }
+
+const ground = g => { const pts = [[0, H], [0, g(0)]]; for (let x = 8; x < W; x += 8) pts.push([x, g(x)]); pts.push([W, g(W)], [W, H]); return hard(pts); };
+const ringPath = (cx, cy, r) => `M${f2(cx - r)} ${f2(cy)}a${f2(r)} ${f2(r)} 0 1 0 ${f2(2 * r)} 0a${f2(r)} ${f2(r)} 0 1 0 ${f2(-2 * r)} 0Z`;
+
+// ====================== DETAILED ======================
+function detailed(){
+  const D = drawing(), r = rng(7), g1 = hills(93, [4, 2], [2.2, .6]), g2 = hills(106, [2.4, 1.4], [.4, 2.2]), NEAR = .24, FAR = .085, CRE = .34;
+  // light coming down through the water: each shaft is stacked a few times, shorter each time, so it fades in and out
+  [[26, 20], [118, 34], [214, 15], [292, 38], [384, 22]].forEach(([x, w]) => { for (let i = 0; i < 7; i++){ const y0 = i * 6, y1 = 98 - i * 7, q = y => .44 * y, e = y => 7 * y / 96;
+    D.fill(.0075, hard([[x + q(y0) - e(y0), y0], [x + w + q(y0) + e(y0), y0], [x + w + q(y1) + e(y1), y1], [x + q(y1) - e(y1), y1]]), 'ray' + i); } });
+  // the far seabed, and what lies out there in the gloom
+  D.fill(.075, ground(g1), 'g1');
+  wreck(D, at(150, g1(150) + 4, .86, -5), FAR);
+  [[396, 24, 2.6, 1.4], [403, 33, 3, 3.4], [411, 20, 2.4, .2], [419, 30, 3, 4.4], [427, 23, 2.6, 2.4]].forEach(([x, h, w, ph]) => ribbon(D, at(x, g1(x) + 2), FAR, h, w, ph));
+  manta(D, at(176, 36, .9, 6), .1);
+  [[100, 30], [112, 23], [117, 35], [128, 28], [134, 39], [144, 32], [107, 41]].forEach(([x, y], i) => fish(D, at(x, y, .5 + (i % 3) * .06, -4), .15));
+  // the near seabed: sand with ripples and pebbles
+  D.fill(NEAR, ground(g2));
+  for (let i = 0; i < 16; i++){ const x = (i + r()) * W / 16, y = g2(x) + 3.2 + r() * 4.5, l = 5 + r() * 8; D.line(.1, .7, { s: [x, y], g: [[[x + l * .3, y - 1], [x + l * .7, y - 1], [x + l, y]]], z: false }); }
+  for (let i = 0; i < 12; i++){ const x = (i + .2 + r() * .6) * W / 12; D.dot(NEAR, [x, g2(x) - .2], .8 + r() * .9); }
+  // the reef (right): a rock spire with kelp behind its shoulder, coral on its ledges and at its foot
+  const hx = 352, hy = g2(hx) + 2, hs = .85;
+  kelp(D, at(hx + 24 * hs, hy - 22 * hs), NEAR, 64, 11, -1);
+  rock(D, 'spire', hx, hy, hs, NEAR);
+  tubes(D, at(hx - 28.6 * hs, hy - 10.4 * hs, .62), NEAR, [[-2.6, 8, 3.6], [1.8, 12, 4]]);
+  brain(D, at(302, g2(302), 1), NEAR, 8, 6, 4); anemone(D, at(274, g2(274), 1), NEAR, 9);
+  fish(D, at(265, g2(274) - 18, .56, 8), CRE, .4); fish(D, at(280, g2(274) - 22, .5, -6, -1), CRE, .4);
+  // open water beside it: a turtle, with a few fish ahead of it
+  turtle(D, at(316, 62, 1.15, -9), CRE);
+  [[262, 62, .95], [274, 71, .82], [251, 72, .78]].forEach(([x, y, s]) => fish(D, at(x, y, s, -6), CRE - .04, .42));
+  // the middle of the reef: a sea fan and table coral, a chest someone lost, a crab that found it
+  fan(D, at(240, g2(240), .9, 4), NEAR);
+  chest(D, at(207, g2(207) + 1.5, 1, -7), NEAR); D.dot(.2, [217.5, g2(218) - .6], 1.1, 'coin'); D.dot(.2, [220.5, g2(220) - 1.2], 1, 'coin'); D.dot(.2, [215, g2(215) + 1.6], .9, 'coin');
+  [[206, 84, 1.3], [208.5, 76, 1], [205, 67, 1.6], [208, 57, 1.1], [206, 46, 1.4]].forEach(([x, y, rr]) => D.ring(.3, .8, [x, y], rr));
+  crab(D, at(190, g2(190) - 3.4, 1), CRE - .04);
+  starfish(D, at(150, g2(150) + 4.5, 1, 0), .2); urchin(D, at(172, g2(172)), .26); grass(D, at(122, g2(122)), .26, 4, 10, 2); starfish(D, at(326, g2(326) + 5.5, .8, 0, -1), .2);
+  // the left of the reef: kelp at the edge, sponges, a boulder, brain coral, staghorn
+  kelp(D, at(7, g2(7) + 1), NEAR, 80, 23, 1);
+  tubes(D, at(22, g2(22), 1), NEAR, [[-4.6, 11, 4.2], [.4, 16, 4.8], [5.4, 8, 3.8]]); rock(D, 'boulder', 45, g2(45) + 2, 1, NEAR);
+  table(D, at(73, g2(73), .9), NEAR); staghorn(D, at(99, g2(99), 1), .26, 18, 5);
+  angelfish(D, at(70, 76, .8, 0, -1), CRE - .04, .42); angelfish(D, at(56, 68, .62, 0, -1), CRE - .04, .42);
+  // jellyfish drifting off to the right
+  jelly(D, at(404, 22, 1, 8), .17); jelly(D, at(417, 42, .7, -6), .15);
+  // the corner shark, with two pilot fish under its chin
+  const M = drawing(); shark(M, at(96, 22, 1.15, 0, -1), .17, true); fish(M, at(66, 37, .5, 0, -1), .2); fish(M, at(78, 42, .42, 0, -1), .2);
+  // bubbles and drifting specks along the top
+  const br = rng(21), stars = []; let rings = '', specks = '';
+  [[14, 12, 1.6], [52, 40, 1.1], [88, 8, 2], [121, 30, 1.2], [150, 54, 1.5], [171, 16, 1]].forEach(([x, y, rr]) => rings += ringPath(x, y, rr));
+  for (let i = 0; i < 14; i++) specks += ringPath(4 + br() * 172, 4 + br() * 62, .45 + br() * .3);
+  stars.push([rings, 0, .26, .9, null], [specks, .16, 0, 0, null]);
+  return { sky: { w: W, h: H, ops: D.ops() }, moon: { w: 104, h: 48, ops: M.ops() }, stars: { w: 180, h: 70, ops: stars }, moonAt: [16, 12] };
+}
+
+// ====================== MINIMAL ======================
+// The scene the site has had (kelp, four kinds of coral, fish, a shark in the corner, bubbles), with the same shapes and
+// seabed but far fewer of them, each placed by hand so nothing sits on top of anything else.
+function minimal(){
+  const ring = (cx, cy, r) => `M${f(cx - r)} ${f(cy)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
+  const gnd = g => { let d = `M0 ${H}V${f(g(0))}`; for (let x = 5; x <= W; x += 5) d += `L${x} ${f(g(x))}`; return d + `V${H}Z`; };
+  const shark = (x, y, sc, d) => { const X = v => f(x + v * sc * d), Y = v => f(y + v * sc);
     return `M${X(0)} ${Y(0)}C${X(8)} ${Y(-6)} ${X(20)} ${Y(-8)} ${X(30)} ${Y(-7)}L${X(37)} ${Y(-17)}L${X(41)} ${Y(-6.5)}C${X(48)} ${Y(-5)} ${X(54)} ${Y(-3)} ${X(58)} ${Y(-2)}L${X(67)} ${Y(-11)}L${X(63.5)} ${Y(-.5)}L${X(67)} ${Y(6.5)}L${X(58)} ${Y(2)}C${X(54)} ${Y(3.2)} ${X(50)} ${Y(4.4)} ${X(46)} ${Y(5)}L${X(47)} ${Y(8.5)}L${X(42)} ${Y(5.6)}C${X(38)} ${Y(6.2)} ${X(34)} ${Y(6.6)} ${X(30)} ${Y(6.6)}L${X(26)} ${Y(14)}L${X(21)} ${Y(6.2)}C${X(14)} ${Y(5.4)} ${X(6)} ${Y(3.4)} ${X(0)} ${Y(0)}Z`; };
-  const fish = (x, y, sc, d, tall)=>{ const X = v => f(x + v*sc*d), Y = v => f(y + v*sc);
+  const fishD = (x, y, sc, d, tall) => { const X = v => f(x + v * sc * d), Y = v => f(y + v * sc);
     return tall ? `M${X(0)} ${Y(0)}C${X(2)} ${Y(-5)} ${X(5)} ${Y(-7)} ${X(7)} ${Y(-11)}C${X(9)} ${Y(-6)} ${X(11)} ${Y(-3)} ${X(13)} ${Y(-.6)}L${X(17)} ${Y(-4.6)}V${Y(4.6)}L${X(13)} ${Y(.6)}C${X(11)} ${Y(3)} ${X(9)} ${Y(6)} ${X(7)} ${Y(11)}C${X(5)} ${Y(7)} ${X(2)} ${Y(5)} ${X(0)} ${Y(0)}Z`
                 : `M${X(0)} ${Y(0)}C${X(3)} ${Y(-4)} ${X(9)} ${Y(-4)} ${X(12)} ${Y(0)}L${X(16)} ${Y(-3.6)}V${Y(3.6)}L${X(12)} ${Y(0)}C${X(9)} ${Y(4)} ${X(3)} ${Y(4)} ${X(0)} ${Y(0)}Z`; };
-  const school = list => list.map(([x, y, sc, d, tall])=> fish(x, y, sc, d, tall)).join("");
-  // reef pieces, standing on (x, y) and sunk 2 below it
   const PIECE = {
-    branch: (x, y, k)=>{ const X = v => f(x + v*k), Y = v => f(y + v*k); return `M${X(0)} ${f(y+2)}V${Y(-11)}M${X(0)} ${Y(-5)}L${X(-6)} ${Y(-11)}V${Y(-17)}M${X(0)} ${Y(-8)}L${X(6)} ${Y(-13)}V${Y(-21)}M${X(-6)} ${Y(-12)}L${X(-10.5)} ${Y(-15)}V${Y(-19)}M${X(6)} ${Y(-14)}L${X(10.5)} ${Y(-16.5)}V${Y(-21)}`; },
-    fan:    (x, y, k)=> `M${f(x-10*k)} ${f(y-5*k)}A${f(10*k)} ${f(10*k)} 0 0 1 ${f(x+10*k)} ${f(y-5*k)}L${f(x+1.3*k)} ${f(y+2)}H${f(x-1.3*k)}Z`,
-    ribs:   (x, y, k)=> [[-7,-11.5],[-2.6,-14],[2.6,-14],[7,-11.5]].map(([a, b])=> `M${f(x)} ${f(y)}L${f(x+a*k)} ${f(y+b*k)}`).join(""),
-    dome:   (x, y, k)=> `M${f(x-9*k)} ${f(y+2)}V${f(y)}A${f(9*k)} ${f(7*k)} 0 0 1 ${f(x+9*k)} ${f(y)}V${f(y+2)}Z`,
-    dots:   (x, y, k)=> ring(x-4*k, y-2.6*k, .9*k) + ring(x, y-4.4*k, .9*k) + ring(x+4*k, y-2.6*k, .9*k) + ring(x-1.6*k, y-1.2*k, .7*k) + ring(x+2.4*k, y-1*k, .7*k),
-    tubes:  (x, y, k)=> [[-6,12,4.4],[-1,18,5],[4.6,9,4]].map(([a, h, w])=> `M${f(x+a*k)} ${f(y+2)}V${f(y-h*k)}a${f(w*k/2)} ${f(w*k/2)} 0 0 1 ${f(w*k)} 0V${f(y+2)}Z`).join("") };
-  const kelp = (x, y, k, n, lean)=>{ let stem = `M${f(x)} ${f(y+2)}`, leaves = "", yy = y;                         // a swaying stem with a leaf on each bend
-    for (let i = 0; i < n; i++){ const q = (i % 2 ? -1 : 1)*lean; stem += `C${f(x+5*k*q)} ${f(yy-3*k)} ${f(x+5*k*q)} ${f(yy-7*k)} ${f(x)} ${f(yy-10*k)}`;
-      leaves += `M${f(x+3.6*k*q)} ${f(yy-5*k)}q${f(6*k*q)} ${f(-3*k)} ${f(8*k*q)} ${f(-8*k)}q${f(-6*k*q)} ${f(k)} ${f(-8*k*q)} ${f(8*k)}Z`; yy -= 10*k; }
+    branch: (x, y, k) => { const X = v => f(x + v * k), Y = v => f(y + v * k); return `M${X(0)} ${f(y + 2)}V${Y(-11)}M${X(0)} ${Y(-5)}L${X(-6)} ${Y(-11)}V${Y(-17)}M${X(0)} ${Y(-8)}L${X(6)} ${Y(-13)}V${Y(-21)}M${X(-6)} ${Y(-12)}L${X(-10.5)} ${Y(-15)}V${Y(-19)}M${X(6)} ${Y(-14)}L${X(10.5)} ${Y(-16.5)}V${Y(-21)}`; },
+    fan:    (x, y, k) => `M${f(x - 10 * k)} ${f(y - 5 * k)}A${f(10 * k)} ${f(10 * k)} 0 0 1 ${f(x + 10 * k)} ${f(y - 5 * k)}L${f(x + 1.3 * k)} ${f(y + 2)}H${f(x - 1.3 * k)}Z`,
+    ribs:   (x, y, k) => [[-7, -11.5], [-2.6, -14], [2.6, -14], [7, -11.5]].map(([a, b]) => `M${f(x)} ${f(y)}L${f(x + a * k)} ${f(y + b * k)}`).join(''),
+    dome:   (x, y, k) => `M${f(x - 9 * k)} ${f(y + 2)}V${f(y)}A${f(9 * k)} ${f(7 * k)} 0 0 1 ${f(x + 9 * k)} ${f(y)}V${f(y + 2)}Z`,
+    dots:   (x, y, k) => ring(x - 4 * k, y - 2.6 * k, .9 * k) + ring(x, y - 4.4 * k, .9 * k) + ring(x + 4 * k, y - 2.6 * k, .9 * k) + ring(x - 1.6 * k, y - 1.2 * k, .7 * k) + ring(x + 2.4 * k, y - 1 * k, .7 * k),
+    tubes:  (x, y, k) => [[-6, 12, 4.4], [-1, 18, 5], [4.6, 9, 4]].map(([a, h, w]) => `M${f(x + a * k)} ${f(y + 2)}V${f(y - h * k)}a${f(w * k / 2)} ${f(w * k / 2)} 0 0 1 ${f(w * k)} 0V${f(y + 2)}Z`).join('') };
+  const kelpD = (x, y, k, n, lean) => { let stem = `M${f(x)} ${f(y + 2)}`, leaves = '', yy = y;
+    for (let i = 0; i < n; i++){ const q = (i % 2 ? -1 : 1) * lean; stem += `C${f(x + 5 * k * q)} ${f(yy - 3 * k)} ${f(x + 5 * k * q)} ${f(yy - 7 * k)} ${f(x)} ${f(yy - 10 * k)}`;
+      leaves += `M${f(x + 3.6 * k * q)} ${f(yy - 5 * k)}q${f(6 * k * q)} ${f(-3 * k)} ${f(8 * k * q)} ${f(-8 * k)}q${f(-6 * k * q)} ${f(k)} ${f(-8 * k * q)} ${f(8 * k)}Z`; yy -= 10 * k; }
     return { stem, leaves }; };
-  // a stretch of reef along the seabed g; pieces that hang over a tile edge are repeated on the far side so the strip joins cleanly
-  const reef = (g, seed, n, kMin, kMax, skip)=>{ const r = rng(seed), o = { solid:"", branch:"", fan:"", ribs:"", dots:"" };
-    for (let i = 0; i < n; i++){ const x0 = (i + .15 + r()*.7)*W/n, kind = r(), k = kMin + r()*(kMax - kMin); if (skip.some(([a, b])=> x0 > a && x0 < b)) continue;
-      const xs = [x0]; if (x0 < 12*k) xs.push(x0 + W); if (x0 > W - 12*k) xs.push(x0 - W);
-      xs.forEach(x=>{ const y = g(x0);
-        if (kind < .3) o.branch += PIECE.branch(x, y, k);
-        else if (kind < .52){ o.fan += PIECE.fan(x, y, k); o.ribs += PIECE.ribs(x, y, k); }
-        else if (kind < .77){ o.solid += PIECE.dome(x, y, k); o.dots += PIECE.dots(x, y, k); }
-        else o.solid += PIECE.tubes(x, y, k); }); }
-    return o; };
   const g1 = hills(92, [6, 3], [2, .4]), g2 = hills(106, [3, 2], [.4, 2.2]);
-  const stand = (g, list, k)=>{ const o = { stem:"", leaves:"" }; list.forEach(([x, n, lean])=>{ const q = kelp(x, g(x), k, n, lean); o.stem += q.stem; o.leaves += q.leaves; }); return o; };
-  const kelpFar = stand(g1, [[34,5,1],[52,6,-1],[206,6,1],[224,4,-1],[388,5,-1]], 1), kelpNear = stand(g2, [[126,6,1],[140,4,-1],[310,7,-1],[326,5,1]], 1.35);
-  const far = reef(g1, 33, 14, .7, 1, [[26,58],[198,230],[380,396]]), near = reef(g2, 47, 15, 1, 1.5, [[118,148],[302,334]]);
-  const fishes = school([[150,52,1.2,1],[170,43,1.05,1],[177,61,1.15,1],[197,50,1,1],[205,37,.95,1],[217,63,1.25,1,true],[236,47,.9,1],[190,72,.9,1],[244,60,1.05,1,true]])
-               + school([[60,72,1.05,-1],[44,62,.95,-1],[30,76,.9,-1],[70,58,.9,-1],[18,66,.8,-1]]);
-  const trail = ring(262, 84, 1.6) + ring(265, 76, 1.1) + ring(260, 69, 2) + ring(264, 59, 1.3) + ring(261, 48, 1.7);
-  const br = rng(21), bubbles = []; for (let i = 0; i < 9; i++) bubbles.push([ring(5 + br()*170, 5 + br()*60, +(1 + br()*1.6).toFixed(2)), 0, +(.2 + br()*.2).toFixed(2), .9, null]);
-  return { sky:   { w:W, h:H, ops:[[shark(300, 22, .75, -1), .10, 0, 0, null], [ground(g1), .08, 0, 0, null], [kelpFar.stem, 0, .10, 1.8, null], [kelpFar.leaves, .08, 0, 0, null],
+  // one layer of reef: [kind, x, size]; a piece that hangs over a tile edge is repeated on the far side
+  const reef = (g, list) => { const o = { solid: '', branch: '', fan: '', ribs: '', dots: '' };
+    list.forEach(([kind, x0, k]) => { const xs = [x0]; if (x0 < 12 * k) xs.push(x0 + W); if (x0 > W - 12 * k) xs.push(x0 - W);
+      xs.forEach(x => { const y = g(x0); if (kind === 'branch') o.branch += PIECE.branch(x, y, k); else if (kind === 'fan'){ o.fan += PIECE.fan(x, y, k); o.ribs += PIECE.ribs(x, y, k); } else if (kind === 'dome'){ o.solid += PIECE.dome(x, y, k); o.dots += PIECE.dots(x, y, k); } else o.solid += PIECE.tubes(x, y, k); }); });
+    return o; };
+  const stand = (g, list, k) => { const o = { stem: '', leaves: '' }; list.forEach(([x, n, lean]) => { const q = kelpD(x, g(x), k, n, lean); o.stem += q.stem; o.leaves += q.leaves; }); return o; };
+  const kelpFar = stand(g1, [[84, 4, 1], [98, 3, -1]], 1), kelpNear = stand(g2, [[344, 4, 1], [366, 5, 1]], 1.3);
+  const far = reef(g1, [['branch', 186, .85], ['fan', 250, .85], ['dome', 274, .9]]);
+  const near = reef(g2, [['dome', 22, 1.25], ['branch', 52, 1.15], ['tubes', 126, 1.15], ['fan', 158, 1.2], ['dome', 216, 1.05], ['branch', 296, 1.2], ['dome', 404, 1.2]]);
+  const fishes = [[258, 70, 1.15, 1], [275, 60, 1.05, 1], [279, 78, 1.1, 1], [295, 67, 1, 1, true], [301, 52, .95, 1], [311, 80, .95, 1], [320, 64, .85, 1]].map(a => fishD(...a)).join('');
+  const trail = ring(216, 84, 1.6) + ring(219, 75, 1.1) + ring(214, 66, 2) + ring(218, 55, 1.3);
+  const bubbles = [[14, 14, 1.8], [50, 44, 1.2], [84, 10, 2.2], [118, 34, 1.3], [146, 56, 1.7], [168, 20, 1.1]].map(([x, y, r], i) => [ring(x, y, r), 0, [.3, .24, .34, .26, .3, .22][i], .9, null]);
+  return { sky: { w: W, h: H, ops: [[gnd(g1), .08, 0, 0, null], [kelpFar.stem, 0, .10, 1.8, null], [kelpFar.leaves, .08, 0, 0, null],
                                    [far.solid, .10, 0, 0, null], [far.branch, 0, .10, 2.2, null], [far.fan, .06, 0, 0, null], [far.ribs, 0, .12, 1, null], [far.dots, .13, 0, 0, null],
                                    [fishes, .28, 0, 0, null], [trail, 0, .32, .9, null],
-                                   [ground(g2) + near.solid, .24, 0, 0, null], [kelpNear.stem, 0, .24, 2.4, null], [kelpNear.leaves, .18, 0, 0, null],
+                                   [gnd(g2) + near.solid, .24, 0, 0, null], [kelpNear.stem, 0, .24, 2.4, null], [kelpNear.leaves, .18, 0, 0, null],
                                    [near.branch, 0, .25, 3.2, null], [near.fan, .15, 0, 0, null], [near.ribs, 0, .30, 1, null], [near.dots, .32, 0, 0, null]] },
-           moon:  { w:100, h:44, ops:[[shark(92, 24, 1.15, -1), .16, 0, 0, null]] },
-           stars: { w:180, h:70, ops: bubbles },
-           moonAt: [18, 12] };                                                  // the corner shark: this far in from the right and top edges
+           moon: { w: 100, h: 44, ops: [[shark(92, 24, 1.15, -1), .16, 0, 0, null]] },
+           stars: { w: 180, h: 70, ops: bubbles }, moonAt: [18, 12] };
+}
+return { minimal, detailed };
 })();
+// Skyline "Detailed": a harbour city at night (the original Skyline above stays as "Minimal").
+const SKY_SCENES = (()=>{
+const { W, f, f2, rng, hard, soft, map, text, at, P, drawing } = SCENE_KIT;
+const H = 116, Q = 103, SHORE = 96.5, BAY = [96, 256];     // Q = the quay in front of the city; SHORE = the far side of the bay
+
+// ---------- rooflines ----------
+// A row of buildings is described by its roofline only: every building is solid from its roof to the ground, so a row
+// is a list of roof pieces (points left to right) and its outline is the highest roof at every x. That makes it exact
+// and cheap to work out which part of a far row shows above the rows in front, so nothing shows through anything.
+const cuts = (...Ps) => { const xs = new Set([0, W]); Ps.forEach(p => p.forEach(s => { xs.add(s[0]); xs.add(s[2]); })); return [...xs].sort((a, b) => a - b); };
+const segAt = (p, m) => p.find(s => s[0] < m && m < s[2]) || null;
+const yAt = (s, x) => s ? s[1] + (s[3] - s[1]) * (x - s[0]) / (s[2] - s[0]) : Q;
+function higher(A, B){ const xs = cuts(A, B), out = [];                                   // the taller of two rooflines at every x
+  for (let i = 0; i + 1 < xs.length; i++){ const u = xs[i], v = xs[i + 1], m = (u + v) / 2, a = segAt(A, m), b = segAt(B, m); if (!a && !b) continue;
+    const au = yAt(a, u), av = yAt(a, v), bu = yAt(b, u), bv = yAt(b, v);
+    if ((au - bu) * (av - bv) < -1e-9){ const t = (au - bu) / ((au - bu) - (av - bv)), xc = u + (v - u) * t, yc = au + (av - au) * t; out.push([u, Math.min(au, bu), xc, yc], [xc, yc, v, Math.min(av, bv)]); }
+    else out.push([u, Math.min(au, bu), v, Math.min(av, bv)]); }
+  return out; }
+const row = pieces => pieces.reduce((p, pl) => { const segs = []; for (let i = 0; i + 1 < pl.length; i++) if (pl[i + 1][0] > pl[i][0] + 1e-6) segs.push([pl[i][0], pl[i][1], pl[i + 1][0], pl[i + 1][1]]); return higher(p, segs); }, []);
+const roofAt = (p, x) => yAt(segAt(p, x), x);
+const tidy = pts => { const o = []; pts.forEach(p => { const l = o[o.length - 1]; if (!l || Math.abs(l[0] - p[0]) > 1e-6 || Math.abs(l[1] - p[1]) > 1e-6) o.push(p); });
+  for (let i = 0; i < o.length && o.length > 3;){ const a = o[(i + o.length - 1) % o.length], b = o[i], c = o[(i + 1) % o.length]; if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-6) o.splice(i, 1); else i++; } return o; };
+// the part of row L that stands above the cover C (the rows in front): outlines running clockwise
+function visible(L, C){ const xs = cuts(L, C), polys = [], E = 1e-6; let up = null, lo = null;
+  const flush = () => { if (up){ const p = tidy(up.concat(lo.reverse())); if (p.length > 2) polys.push(p); up = lo = null; } };
+  for (let i = 0; i + 1 < xs.length; i++){ const u = xs[i], v = xs[i + 1], m = (u + v) / 2, l = segAt(L, m); if (!l){ flush(); continue; }
+    const c = segAt(C, m), lu = yAt(l, u), lv = yAt(l, v), cu = yAt(c, u), cv = yAt(c, v), du = cu - lu, dv = cv - lv;
+    if (du <= E && dv <= E){ flush(); continue; }
+    let a = u, b = v, la = lu, lb = lv, ca = cu, cb = cv;
+    if (du < -E){ const t = du / (du - dv); a = u + (v - u) * t; la = ca = lu + (lv - lu) * t; flush(); }
+    if (dv < -E){ const t = du / (du - dv); b = u + (v - u) * t; lb = cb = lu + (lv - lu) * t; }
+    if (!up){ up = []; lo = []; }
+    up.push([a, la], [b, lb]); lo.push([a, ca], [b, cb]);
+    if (dv < -E) flush(); }
+  flush(); return polys; }
+// roof pieces
+const flat = (x0, x1, t) => [[x0, t], [x1, t]];
+const pitch = (x0, x1, t, rise) => [[x0, t + rise], [(x0 + x1) / 2, t], [x1, t + rise]];
+const dome = (x0, x1, t) => { const rx = (x1 - x0) / 2, ry = rx * .9, pts = []; for (let i = 0; i <= 10; i++){ const an = Math.PI * (1 - i / 10); pts.push([x0 + rx + rx * Math.cos(an), t + ry - ry * Math.sin(an)]); } return pts; };
+const spike = (x, t, w = 1) => flat(x - w / 2, x + w / 2, t);
+
+// tiny 3x5 letters for the rooftop sign
+const FONT = { A: '.#.#.#####.##.#', R: '##.#.###.#.##.#', C: '.###..#..#...##', D: '##.#.##.##.###.', E: '####..##.#..###' };
+const word = (s, x, y, px) => { let d = ''; [...s].forEach((ch, i) => { const g = FONT[ch]; for (let rr = 0; rr < 5; rr++) for (let c = 0; c < 3; c++) if (g[rr * 3 + c] === '#') d += `M${f(x + (i * 4 + c) * px)} ${f(y + rr * px)}h${px}v${px}h${-px}z`; }); return d; };
+
+function detailed(){
+  const D = drawing(), r = rng(41), circle = (cx, cy, rr, n = 28) => Array.from({ length: n }, (_, i) => [cx + rr * Math.cos(2 * Math.PI * i / n), cy + rr * Math.sin(2 * Math.PI * i / n)]);
+  // ---- the four rows, back to front ----
+  const fr = rng(5), far = []; for (let x = 0; x < W;){ let w = 8 + fr() * 13; if (x + w > W - 7) w = W - x; const m = x + w / 2, bay = m > BAY[0] + 3 && m < BAY[1] - 3, t = bay ? 89.5 + fr() * 5 : 38 + fr() * 34;
+    far.push(flat(x, x + w, t)); if (!bay && fr() < .24) far.push(spike(m, t - 5 - fr() * 8, .9)); x += w; }
+  const mid = [flat(286, 297, 66), spike(291.5, 58, .9),
+    flat(364, 382, 62), spike(369, 51, .9), spike(377, 51, .9),                                  // braced tower with twin masts
+    pitch(384, 398, 50, 8), spike(391, 44, .9),                                                  // clock tower
+    flat(400, 418, 67), flat(403, 415, 62), flat(406, 412, 58), spike(409, 49, .9),              // stepped
+    flat(419, 430, 72), flat(0, 10, 72),
+    flat(12, 30, 64),                                                                            // still being built: open frame and a crane above this
+    flat(33, 50, 66), flat(36, 47, 61), flat(52, 68, 58), spike(60, 47, .9)];
+  const hero = [[[297, 47], [314, 36]], spike(311.5, 27, .9),                                    // glass tower with a slanted top
+    flat(316, 344, 62), flat(316, 318.2, 59), flat(341.8, 344, 59), flat(319, 341, 40), flat(319, 320.8, 37.4), flat(339.2, 341, 37.4), flat(322, 338, 26), flat(324.5, 335.5, 20), flat(326.5, 333.5, 15), pitch(327.6, 332.4, 8, 7), spike(330, 1.6, 1.1),   // the deco spire
+    dome(346, 362, 52), spike(354, 45, .9)];                                                     // round tower
+  const NEAR = [[288, 300, 13], [301, 331, 17, 'arcade'], [333, 347, 25, 'tank'], [348, 365, 12, 'pitch'], [367, 383, 22, 'board'], [385, 401, 15], [403, 417, 27, 'tank'], [419, 430, 13],
+    [0, 7, 13], [9, 25, 21, 'mast'], [27, 45, 12, 'step'], [47, 61, 26, 'tank'], [63, 79, 14, 'pitch'], [80, 96, 17], [256, 262, 12]];
+  const near = []; NEAR.forEach(([x0, x1, h, kind]) => { const t = Q - h;
+    if (kind === 'pitch') near.push(pitch(x0, x1, t - 5, 5)); else near.push(flat(x0, x1, t));
+    if (kind === 'tank') near.push(flat(x0 + 3, x0 + 8, t - 5.5), pitch(x0 + 3, x0 + 8, t - 8, 2.5));
+    if (kind === 'arcade') near.push(flat(x0 + 3, x1 - 3, t - 7));
+    if (kind === 'board') near.push(flat(x0 + 2.5, x1 - 2.5, t - 8));
+    if (kind === 'step') near.push(flat(x0 + 4, x1 - 4, t - 5));
+    if (kind === 'mast') near.push(spike(x0 + 11, t - 11, .9), flat(x0 + 2, x0 + 7, t - 3)); });
+  const Far = row(far), Mid = row(mid), Hero = row(hero), Near = row(near), Bay = [[BAY[0], SHORE, BAY[1], SHORE]];
+  const overMid = higher(Hero, Near), City = higher(Mid, overMid);
+  // glow of the city on the sky, brightest low down
+  for (let i = 0; i < 10; i++) D.fill(.0055, hard([[0, 40 + i * 5.6], [W, 40 + i * 5.6], [W, Q], [BAY[1], Q], [BAY[1], SHORE], [BAY[0], SHORE], [BAY[0], Q], [0, Q]]), 'glow' + i);
+  visible(Far, higher(City, Bay)).forEach(p => D.fill(.065, hard(p), 'far'));
+  visible(Mid, overMid).forEach(p => D.fill(.15, hard(p), 'mid'));
+  visible(Hero, Near).forEach(p => D.fill(.21, hard(p), 'hero'));
+  visible(Near, []).forEach(p => D.fill(.27, hard(p), 'near'));
+  // the needle tower at the edge of the bay (its pod overhangs, so it is drawn on its own)
+  const needle = [hard([[83.9, 50], [86.1, 50], [86.1, 86], [83.9, 86]]), hard([[79.4, 50.4], [81, 47.4], [89, 47.4], [90.6, 50.4], [88.6, 52], [81.4, 52]]), hard([[84.3, 47.4], [84.6, 33], [85.4, 33], [85.7, 47.4]])];
+  D.fill(.15, needle, 'mid'); D.dot(.6, [85, 32.6], .7, 'beacon'); D.rawLine(.4, .5, 'M81.4 49.6H88.6');
+  // ---- windows: only where the wall they sit on can be seen ----
+  const win = (x0, x1, y0, cover, o) => { const { dx = 5, dy = 6, w = 2, h = 3, lit = .4, aLit = .6, aUn = 0, mx = 2.5, top = 4 } = o, cols = Math.floor((x1 - x0 - 2 * mx - w) / dx) + 1; if (cols < 1) return;
+    const sx = x0 + (x1 - x0 - ((cols - 1) * dx + w)) / 2;
+    for (let y = y0 + top; y + h < Q - 2; y += dy) for (let c = 0; c < cols; c++){ const x = sx + c * dx, on = r() < lit; if (y + h > Math.min(roofAt(cover, x), roofAt(cover, x + w)) - 1.2) continue;
+      if (on) D.raw(aLit, `M${f(x)} ${f(y)}h${w}v${h}h${-w}z`, 'lit'); else if (aUn) D.raw(aUn, `M${f(x)} ${f(y)}h${w}v${h}h${-w}z`, 'unlit'); } };
+  NEAR.forEach(([x0, x1, h, kind]) => { if (x1 - x0 < 8) return; win(x0, x1, Q - h + (kind === 'pitch' ? 1 : 0), [], { lit: .44, aLit: .62, aUn: .11 }); });
+  const MW = { dx: 4.5, dy: 6, w: 1.6, h: 2.6, lit: .2, aLit: .3, mx: 2, top: 4 }, HW = { dx: 4, dy: 5, w: 1.6, h: 2.6, lit: .4, aLit: .5, mx: 2.2, top: 3.4 };
+  [[286, 297, 66], [400, 418, 67], [419, 430, 72], [0, 10, 72], [33, 50, 66], [52, 68, 58], [384, 398, 60]].forEach(([x0, x1, t]) => win(x0, x1, t, overMid, MW));
+  win(316, 344, 62, Near, HW); win(319, 341, 40, hero.length ? row([flat(316, 344, 60.5)]) : [], HW); win(322, 338, 26, row([flat(319, 341, 38.5)]), HW); win(346, 362, 59, Near, HW);
+  // ---- what the buildings carry ----
+  // the spire: fluting, a lit crown, a beacon
+  D.rawLine(.1, .6, [323, 337].map(x => `M${x} 63V${f(Q - 26)}`).join('') + [326, 334].map(x => `M${x} 27V39`).join('') + 'M330 16V25');
+  D.fill(.12, [hard([[326.5, 15], [333.5, 15], [333.5, 20], [326.5, 20]]), hard([[327.6, 15], [330, 8], [332.4, 15]])], 'crown'); D.dot(.75, [330, 1.4], .8, 'beacon');
+  D.rawLine(.2, .6, 'M316 62H344M319 40H341M322 26H338M324.5 20H335.5');
+  // the slanted glass tower: floor lines, a lit top edge
+  { let d = ''; for (let y = 52; y < Q - 18; y += 4.5) d += `M298 ${f(y)}H313`; D.rawLine(.1, .5, d); D.rawLine(.3, .7, 'M297 47L314 36'); }
+  // the round tower: ribs and a bright band under the dome
+  D.rawLine(.1, .5, [350, 354, 358].map(x => `M${x} 60V${f(Q - 14)}`).join('')); D.rawLine(.34, .8, 'M346.6 59.4H361.4');
+  // the braced tower: crosses down its face
+  { let d = ''; for (let y = 62; y + 9 < roofAt(Near, 373) + 1; y += 9) d += `M364 ${y}L382 ${y + 9}M382 ${y}L364 ${y + 9}`; D.rawLine(.11, .55, d); D.dot(.6, [369, 50.6], .6, 'beacon'); D.dot(.6, [377, 50.6], .6, 'beacon'); }
+  // the clock tower
+  D.ring(.5, .7, [391, 64.5], 2.8); D.fill(.16, hard(circle(391, 64.5, 2.8, 14)), 'clock'); D.rawLine(.6, .55, 'M391 64.5V62.5M391 64.5L392.6 65.4');
+  // the building going up: open floors and a tower crane
+  { let d = ''; for (let x = 14.25; x < 30; x += 4.5) d += `M${x} 64V54`; for (let y = 54; y < 64; y += 3.4) d += `M12 ${f(y)}H30`; D.rawLine(.17, .6, d);
+    D.rawLine(.24, .9, 'M26 54V37.5M16.5 40H45'); D.rawLine(.2, .5, 'M26 36.2L18 40M26 36.2L42 40M39.5 40V48M24.2 54L27.8 49.5M27.8 54L24.2 49.5M24.2 49.5L27.8 45M27.8 49.5L24.2 45M24.2 45L27.8 40.5M27.8 45L24.2 40.5');
+    D.raw(.3, 'M24.6 40h2.8v2.4h-2.8zM16.5 39.2h3v2.4h-3zM38.9 48h1.2v1.4h-1.2z', 'cab'); D.dot(.6, [26, 36], .6, 'beacon'); }
+  // rooftop sign, billboard, tank bands
+  D.raw(.78, word('ARCADE', 304.6, 80, 1), 'sign'); D.rawLine(.3, .5, 'M304 79.2H328');
+  D.fill(.1, hard([[370.5, 74.2], [379.5, 74.2], [379.5, 80], [370.5, 80]]), 'board'); D.raw(.7, 'M373.4 78.6h3.2v.9h-3.2zM374.6 76.2h.8v2.4h-.8z', 'sign'); D.dot(.7, [375, 75.9], .95, 'sign');
+  D.rawLine(.18, .5, [[336, 72.5], [406, 70.5], [50, 71.5]].map(([x, y]) => `M${x} ${y + 1.6}h5M${x} ${y + 3.6}h5`).join(''));
+  // ---- the bay: far shore, the bridge, a boat ----
+  D.rawLine(.16, .6, `M${BAY[0]} ${SHORE}H${BAY[1]}`);
+  { const TX = [134, 218], top = 60, deck = 93, main = x => 90 - 30 * Math.pow((x - 176) / 42, 2), side = (x, a, b) => { const t = Math.abs(x - a) / Math.abs(b - a); return top + (deck - .6 - top) * (1 - Math.pow(1 - t, 1.7)); };
+    const cable = x => x < TX[0] ? side(x, TX[0], BAY[0]) : x > TX[1] ? side(x, TX[1], BAY[1]) : main(x);
+    let c = `M${BAY[0]} ${f(cable(BAY[0]))}`, hang = '', lamps = []; for (let x = BAY[0] + 2; x <= BAY[1]; x += 2) c += `L${x} ${f(cable(x))}`;
+    for (let x = BAY[0] + 5.5; x < BAY[1] - 3; x += 4.25){ if (Math.abs(x - TX[0]) < 2.4 || Math.abs(x - TX[1]) < 2.4) continue; if (deck - cable(x) > 1.6) hang += `M${f(x)} ${f(cable(x))}V${deck}`; }
+    D.rawLine(.24, .8, c); D.rawLine(.11, .45, hang); D.rawLine(.3, 1.4, `M${BAY[0]} ${deck}H${BAY[1]}`); D.rawLine(.14, .5, `M${BAY[0]} ${deck + 1.7}H${BAY[1]}`);
+    TX.forEach(x => { D.rawLine(.27, 1.3, `M${x - 1.7} ${top}V99.4M${x + 1.7} ${top}V99.4`); D.rawLine(.27, .8, `M${x - 1.7} ${top + 3}H${x + 1.7}M${x - 1.7} ${top + 13}H${x + 1.7}M${x - 1.7} ${top + 24}H${x + 1.7}`); D.raw(.27, `M${x - 3.4} 98.4h6.8v2.2h-6.8z`, 'pier'); D.dot(.7, [x, top - .9], .65, 'beacon'); });
+    for (let x = BAY[0] + 6; x < BAY[1] - 2; x += 8.4) lamps.push(x); lamps.forEach(x => D.dot(.6, [x, deck - 1], .55, 'lamp'));
+    // their light on the water
+    D.rawLine(.22, .6, lamps.map((x, i) => `M${f(x)} ${f(100.6 + (i % 2) * .5)}v${f(1.6 + (i % 3) * .5)}`).join(''));
+    TX.forEach(x => D.raw(.12, [[101.8, 5.4], [104, 4.2], [106.4, 4.8], [108.8, 3], [111.4, 3.4]].map(([y, w], i) => `M${f(x - w / 2 + (i % 2 ? .6 : -.5))} ${y}h${w}v.8h${-w}z`).join(''), 'refl')); }
+  // a sailing boat with a lamp at the masthead
+  D.fill(.24, [hard([[170.6, 106.2], [181.4, 106.2], [179.6, 108.4], [172.2, 108.4]]), hard([[176.4, 96.4], [180.6, 105.2], [176.4, 105.2]]), hard([[175.4, 98.4], [175.4, 105.2], [172, 105.2]])], 'boat'); D.rawLine(.3, .5, 'M175.9 95.4V106.2'); D.dot(.7, [175.9, 95.2], .55, 'beacon');
+  D.raw(.14, 'M172.6 109.6h6.4v.7h-6.4zM173.8 111.4h4.2v.7h-4.2z', 'refl');
+  // ---- the big wheel on the waterfront ----
+  { const cx = 272, cy = 87.2, R = 13; D.ring(.3, .9, [cx, cy], R); D.ring(.16, .5, [cx, cy], R - 2.3); let sp = '';
+    for (let i = 0; i < 12; i++){ const an = Math.PI * 2 * i / 12 + .13; sp += `M${cx} ${cy}L${f(cx + (R - .4) * Math.cos(an))} ${f(cy + (R - .4) * Math.sin(an))}`; D.dot(.58, [cx + (R + .2) * Math.cos(an), cy + (R + .2) * Math.sin(an)], 1.05, 'lamp'); }
+    D.rawLine(.15, .45, sp); D.rawLine(.3, 1.1, `M${cx} ${cy}L${cx - 6.4} ${Q}M${cx} ${cy}L${cx + 6.4} ${Q}`); D.dot(.5, [cx, cy], 1.5, 'hub'); D.raw(.27, `M${cx - 9} ${Q - 1.6}h18v1.6h-18z`, 'near');
+    D.raw(.13, [[104.6, 15], [106.8, 12], [109.2, 9], [111.6, 6]].map(([y, w], i) => `M${f(cx - w / 2 + (i % 2 ? .8 : -.6))} ${y}h${f(w * .42)}v.8h${f(-w * .42)}zM${f(cx + w * .08)} ${y}h${f(w * .42)}v.8h${f(-w * .42)}z`).join(''), 'refl'); }
+  // ---- water: the quay, the city mirrored as broken bars (tall towers reach deepest), stray glints ----
+  D.fill(.055, hard([[0, Q], [BAY[0], Q], [BAY[0], SHORE], [BAY[1], SHORE], [BAY[1], Q], [W, Q], [W, H], [0, H]]), 'water');
+  D.rawLine(.34, .9, `M0 ${Q}H${BAY[0]}V${Q - 1}M${BAY[1]} ${Q - 1}V${Q}H${W}`);
+  { const rr = rng(88), SQ = .15; let bars = '';
+    [1.7, 3.9, 6.2, 8.6, 11].forEach((d, k) => { const need = Q - d / SQ; let run = null;
+      const end = x => { if (run !== null && x - run > 2.5){ let a = run; while (a < x - 1.5){ const len = Math.min(x - a, 4 + rr() * (11 - k)); if (len > 1.6) bars += `M${f(a)} ${f(Q + d)}h${f(len)}v${f(1 - k * .07)}h${f(-len)}z`; a += len + 1.2 + rr() * (2 + k * 1.6); } } run = null; };
+      for (let x = 0; x <= W; x += 1){ const inBay = x > BAY[0] && x < BAY[1], hit = !inBay && roofAt(City, Math.min(W - .01, x + .01)) <= need; if (hit && run === null) run = x; if (!hit) end(x); } end(W); });
+    D.raw(.1, bars, 'refl');
+    let gl = '', rip = ''; for (let i = 0; i < 26; i++){ const x = rr() * W, inBay = x > BAY[0] && x < BAY[1]; if (inBay) continue; const w = f(1.2 + rr() * 1.6); gl += `M${f(x)} ${f(Q + 1.6 + rr() * 5)}h${w}v.8h${-w}z`; }
+    for (let i = 0; i < 30; i++){ const x = rr() * W, inBay = x > BAY[0] + 4 && x < BAY[1] - 10, y = (inBay ? SHORE + 1.5 : Q + 2) + rr() * (inBay ? 17 : 10.5); rip += `M${f(x)} ${f(y)}h${f(3 + rr() * 7)}`; }
+    D.raw(.36, gl, 'glint'); D.rawLine(.09, .6, rip); }
+  // ---- sky: stars on a wide tile (so the shooting star shows once), thin cloud, the moon ----
+  const S = drawing(), sr = rng(11), SW = 860, SH = 150;
+  for (let i = 0; i < 64; i++){ const x = 3 + sr() * (SW - 6), y = 3 + Math.pow(sr(), 1.5) * 78, rr = .45 + sr() * sr() * .95; S.raw(+(.16 + sr() * .26).toFixed(2), `M${f2(x - rr)} ${f2(y)}a${f2(rr)} ${f2(rr)} 0 1 1 ${f2(2 * rr)} 0a${f2(rr)} ${f2(rr)} 0 1 1 ${f2(-2 * rr)} 0Z`, 'st'); }
+  [[72, 20, 3.4], [300, 12, 2.8], [486, 34, 3.2], [700, 16, 3.6], [806, 44, 2.6]].forEach(([x, y, q]) => S.raw(.34, `M${x} ${f(y - q)}L${f(x + q * .22)} ${f(y - q * .22)}L${f(x + q)} ${y}L${f(x + q * .22)} ${f(y + q * .22)}L${x} ${f(y + q)}L${f(x - q * .22)} ${f(y + q * .22)}L${f(x - q)} ${y}L${f(x - q * .22)} ${f(y - q * .22)}Z`, 'spark'));
+  S.raw(.3, 'M604 14L630.4 22.9L630 24.1Z', 'shoot'); S.raw(.5, 'M629.2 23.5a1 1 0 1 1 2 0a1 1 0 1 1 -2 0Z', 'shoot2');
+  [[150, 30, 62], [346, 46, 78], [560, 50, 80], [770, 26, 54]].forEach(([x, y, w]) => { for (let i = 0; i < 3; i++){ const ww = w * (1 - i * .24), hh = 2.6 - i * .5, cx = x + i * 5; S.raw(.022, `M${f(cx - ww / 2)} ${y}C${f(cx - ww / 4)} ${f(y - hh)} ${f(cx + ww / 4)} ${f(y - hh)} ${f(cx + ww / 2)} ${y}C${f(cx + ww / 4)} ${f(y + hh * .7)} ${f(cx - ww / 4)} ${f(y + hh * .7)} ${f(cx - ww / 2)} ${y}Z`, 'cloud' + i); } });
+  // (a plain full moon: no halo, so the tile is just the disc with a pixel to spare)
+  const M = drawing(), mc = [16, 16], mo = ([x, y]) => [x - 13, y - 13];
+  M.dot(.2, mc, 15, 'disc'); M.dot(.14, mc, 15, 'land');
+  M.hole(.14, [soft([[19, 23], [23, 18.5], [29, 19], [31, 24], [27, 28.5], [21.5, 28]].map(mo)), soft([[31, 30.5], [36, 28], [39.5, 31.5], [37.5, 36.5], [32.5, 36]].map(mo)), soft([[20.5, 33], [25, 32], [27, 36], [23.5, 39.5], [20, 37.5]].map(mo))], 'land');
+  M.ring(.12, .5, mo([35.5, 21.5]), 1.7); M.ring(.12, .5, mo([26.5, 40]), 1.3); M.dot(.16, mo([34, 39.5]), 1, 'ray');
+  const front = visible(higher(Far, City), []).map(p => text(hard(p))).join('') + needle.map(text).join('');
+  return { sky: { w: W, h: H, ops: D.ops() }, moon: { w: 32, h: 32, ops: M.ops() }, stars: { w: SW, h: SH, ops: S.ops() }, moonAt: [23, 19], front };
+}
+return { detailed };
+})();
+// Graveyard "Detailed" (the original Graveyard above stays as "Minimal").
+const GRAVE_SCENES = (()=>{
+const { W, f, f2, rng, hills, hard, soft, map, area, text, at, P, drawing } = SCENE_KIT;
+const H = 116;
+
+// the part of an outline inside a convex shape (Sutherland-Hodgman)
+function clipConvex(subject, clip){ const cw = area(clip) > 0 ? 1 : -1; let out = subject.slice();
+  for (let i = 0; i < clip.length && out.length; i++){ const A = clip[i], B = clip[(i + 1) % clip.length], side = p => cw * ((B[0] - A[0]) * (p[1] - A[1]) - (B[1] - A[1]) * (p[0] - A[0])), inp = out; out = [];
+    for (let j = 0; j < inp.length; j++){ const p = inp[j], q = inp[(j + 1) % inp.length], dp = side(p), dq = side(q), cut = () => { const t = dp / (dp - dq); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
+      if (dp >= 0){ out.push(p); if (dq < 0) out.push(cut()); } else if (dq >= 0) out.push(cut()); } }
+  return out; }
+const ext = pts => ({ pts, x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), top: Math.min(...pts.map(p => p[1])) });
+// A strip of ground between two ground lines with whatever stands in front of it cut out, so nothing shows through.
+// Stretches with nothing in front are one outline; the rest is cut into slices that each take their own holes.
+function band(D, a, tag, gt, gb, holes){ const step = 8, bot = x => Math.max(gt(x), gb(x)); let run = null;
+  const flush = x1 => { if (run === null) return; const xs = []; for (let x = run; x < x1 - 1e-6; x += step) xs.push(x); xs.push(x1); D.raw(a, text(hard(xs.map(x => [x, gt(x)]).concat(xs.reverse().map(x => [x, bot(x)])))), tag); run = null; };
+  for (let x0 = 0; x0 < W; x0 += step){ const x1 = Math.min(W, x0 + step), q = [[x0, gt(x0)], [x1, gt(x1)], [x1, bot(x1)], [x0, bot(x0)]], hs = holes.filter(h => h.x1 > x0 && h.x0 < x1);
+    if (!hs.length){ if (run === null) run = x0; continue; }
+    flush(x0); let d = text(hard(q)); hs.forEach(h => { let c = clipConvex(h.pts, q); if (c.length > 2 && Math.abs(area(c)) > .15){ if (area(c) > 0) c = c.reverse(); d += text(hard(c)); } }); D.raw(a, d, tag); }
+  flush(W); }
+
+// ---------- models (standing on 0,0; up is -y) ----------
+const arch = (hw, y0, n = 6) => { const pts = []; for (let i = 0; i <= n; i++){ const an = Math.PI * (1 - i / n); pts.push([hw * Math.cos(an), y0 - hw * Math.sin(an)]); } return pts; };
+const STONES = {
+  round:   [[-4, 2], ...arch(4, -8), [4, 2]],
+  pointed: [[-3.8, 2], [-3.8, -8], [0, -12.5], [3.8, -8], [3.8, 2]],
+  square:  [[-4.6, 2], [-4.6, -8], [-3, -8], [-3, -10.4], [3, -10.4], [3, -8], [4.6, -8], [4.6, 2]],
+  cross:   [[-1.3, 2], [-1.3, -8.6], [-4.6, -8.6], [-4.6, -11], [-1.3, -11], [-1.3, -14.6], [1.3, -14.6], [1.3, -11], [4.6, -11], [4.6, -8.6], [1.3, -8.6], [1.3, 2]],
+  obelisk: [[-4, 2], [-4, -2], [-2.4, -2], [-1.7, -15], [0, -18], [1.7, -15], [2.4, -2], [4, -2], [4, 2]],
+  broken:  [[-4, 2], [-4, -7.4], [-1.6, -5.2], [.8, -9.2], [4, -4.6], [4, 2]],
+  tomb:    [[-8, 2], [-8, -5], [-9.4, -5], [-9.4, -7.4], [9.4, -7.4], [9.4, -5], [8, -5], [8, 2]],
+  celtic:  [[-3.4, 2], [-3.4, -2.4], [-1.4, -2.4], [-1.4, -11.2], [-5, -11.2], [-5, -13.6], [-1.4, -13.6], [-1.4, -18.6], [1.4, -18.6], [1.4, -13.6], [5, -13.6], [5, -11.2], [1.4, -11.2], [1.4, -2.4], [3.4, -2.4], [3.4, 2]],
+  big:     [[-10, 2], [-10, -15], [-9, -18.6], [-6.4, -21.4], [-3, -22.8], [3, -22.8], [6.4, -21.4], [9, -18.6], [10, -15], [10, 2]] };
+const KINDS = ['round', 'pointed', 'square', 'cross', 'obelisk', 'round', 'broken', 'pointed'];
+const mirror = half => half.concat(half.slice().reverse().map(([x, y]) => [-x, y]));
+const ANGEL = mirror([[-5.4, 0], [-5.4, -4.6], [-4.2, -4.6], [-4.2, -7], [-3.3, -7], [-3, -10], [-2.7, -13], [-4.4, -10.4], [-6.8, -14], [-7.9, -19.5], [-7.2, -24.6], [-4.8, -23.2], [-2.6, -19.8], [-1.2, -20.6], [-1.9, -22], [-1.7, -23.8], [-.8, -24.8]]);
+const CAT = [[-3.2, 0], [-2.8, -1.6], [-2.6, -4], [-2.2, -6], [-2.6, -7.2], [-2.1, -8.4], [-1.8, -10], [-1, -8.9], [-.2, -8.9], [.6, -10], [.8, -8.4], [1.2, -7], [2.6, -5.6], [3.2, -3.4], [3.6, -1.4], [4.4, -2.4], [5, -3.6], [5.4, -2], [4.6, -.6], [3.4, 0]];
+const CROW = [[-3.7, -3.3], [-2.4, -3.9], [-1.6, -4.7], [-.4, -4.3], [1.6, -3.1], [4.8, -1.4], [4.3, -.7], [1.8, -1.2], [.5, -.6], [.5, 0], [0, 0], [0, -.7], [-.7, -.9], [-.7, 0], [-1.2, 0], [-1.2, -1.3], [-2.2, -2.5], [-2.5, -3.1]];
+const HAND = [[-1.3, .6], [-1.5, -3], [-2.2, -4.2], [-3.1, -5], [-2.7, -5.7], [-1.9, -4.9], [-2, -7.2], [-1.4, -7.4], [-1.2, -5.5], [-.7, -8], [-.1, -8], [0, -5.6], [.6, -7.5], [1.2, -7.4], [1, -5.3], [1.7, -6.4], [2.2, -6.2], [1.7, -4.4], [1.6, -3], [1.3, .6]];
+const BAT = 'M0 0C2 -3 5 -3 7 -1L8 -3L9 -1.2L10 -3L11 -1C13 -3 16 -3 18 0C16 -1 14.5 0 14 2C13 .5 11.5 .5 11 2C10 .8 8 .8 7 2C6.5 .5 5 .5 4 2C3.5 0 2 -1 0 0Z';
+const FONT = { G: '.###..#.##.#.##', A: '.#.#.#####.##.#', M: '#.#########.##.#', E: '####..##.#..###', O: '####.##.##.####', V: '#.##.##.##.#.#.', R: '##.#.###.#.##.#' };
+FONT.M = '#.#####.##.##.#';
+const word = (s, x, y, px) => { let d = ''; [...s].forEach((ch, i) => { const g = FONT[ch]; for (let rr = 0; rr < 5; rr++) for (let c = 0; c < 3; c++) if (g[rr * 3 + c] === '#') d += `M${f(x + (i * 4 + c) * px)} ${f(y + rr * px)}h${px}v${px}h${-px}z`; }); return d; };
+// a tapering limb along a line of points
+function limb(pts, w0, w1){ const L = [], R = [], n = pts.length; for (let i = 0; i < n; i++){ const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * i / (n - 1)) / 2; L.push([pts[i][0] - dy / l * w, pts[i][1] + dx / l * w]); R.unshift([pts[i][0] + dy / l * w, pts[i][1] - dx / l * w]); } return L.concat(R); }
+
+function detailed(){
+  const D = drawing(), Fr = drawing(), r = rng(13), FAR = .075, MID = .14, NEAR = .27;
+  const gF = hills(70, [4, 2], [1, 2.6]), gM = hills(88, [3, 1.6], [3.3, .8]), gN = hills(103, [2.2, 1.2], [.6, 2.9]);
+  const put = (model, T) => model.map(T), nearObjs = [], midObjs = [];
+  const solid = pts => { const o = ext(pts); if (o.top < gF((o.x0 + o.x1) / 2) - 1) Fr.fill(1, hard(pts)); };              // only what rises above the far hill can hide moon or stars
+  const near = pts => { D.fill(NEAR, hard(pts), 'near'); solid(pts); nearObjs.push(ext(pts)); return pts; };
+  const mid = (pts, a = MID) => { D.fill(a, hard(pts), 'mid'); solid(pts); midObjs.push(ext(pts)); return pts; };
+  const hits = (o, list, g) => list.some(q => q.x1 > o.x0 - 1 && q.x0 < o.x1 + 1 && q.top < g((Math.max(q.x0, o.x0) + Math.min(q.x1, o.x1)) / 2) + 2.2);
+
+  // ---- up close (on the near ground) ----
+  const stone = (kind, x, s, rot, g = gN) => put(STONES[kind], at(x, g(x), s, rot));
+  [['pointed', 8, 1.25, -6], ['cross', 27, 1.35, 4], ['round', 84, 1.2, 8], ['square', 106, 1.05, -3], ['round', 127, 1.05, -7], ['cross', 146, .88, 4],
+   ['obelisk', 222, .7, 2], ['round', 241, 1.1, 6], ['tomb', 262, .95, 0], ['pointed', 279, .95, -6], ['celtic', 354, 1.15, -4], ['round', 402, 1.3, 6], ['broken', 421, 1.3, -3]].forEach(([k, x, s, rot]) => near(stone(k, x, s, rot)));
+  // the angel
+  const ax = 296, ay = gN(296) + 2, AT = at(ax, ay, 1.12); near(put(ANGEL, AT));
+  D.line(.16, .55, P('M-3.6 -13.2L-6.6 -18M-3.2 -16L-6 -21.6M3.6 -13.2L6.6 -18M3.2 -16L6 -21.6M-1.2 -8L-1.6 -17M1.2 -8L1.6 -17M-5.4 -4.6L5.4 -4.6', AT));
+  // the big headstone, its inscription, and the cat keeping watch on top of it
+  const bx = 320, by = gN(320), big = near(put(STONES.big, at(bx, by, 1))), bigTop = by - 22.8;
+  D.raw(.5, word('GAME', bx - 7.5, bigTop + 5.2, 1) + word('OVER', bx - 7.5, bigTop + 11.8, 1), 'carve'); D.rawLine(.14, .55, `M${f(bx - 8)} ${f(bigTop + 19.6)}h16`);
+  const CT = at(bx + 2.5, bigTop, 1.12); near(put(CAT, CT)); [[-1.55, -7.5], [-.35, -7.5]].forEach(p => D.dot(.85, CT(p), .42, 'eye'));
+  // fresh earth, and a hand
+  near([[331.6, gN(331.6) + 1], [334, gN(334) - 1.5], [337.6, gN(337.6) - 2.5], [341.6, gN(341.6) - 1.7], [344.4, gN(344.4) + 1]]); near(put(HAND, at(337.8, gN(337.8) - 1.9, 1.1, 9)));
+  // the tree: a trunk with a twist in it, three boughs, and branches that fork until they are twigs
+  const tx = 377, ty = gN(377) + 2, trunkLine = [[0, 0], [-1.6, -9], [-.4, -19], [-3.4, -30], [-2.6, -40], [-4.4, -47]].map(([x, y]) => [tx + x, ty + y]), tr = rng(29), limbs = [], nodes = [];
+  const trunk = limb(trunkLine, 9.6, 5); trunk.splice(0, 1, [tx + 7.6, ty], [tx + 5, ty - 3.4]); trunk.splice(trunk.length - 1, 1, [tx - 5, ty - 3.4], [tx - 7.4, ty]); near(trunk);
+  const grow = (p, ang, len, w, depth) => { const k1 = ang + (tr() - .5) * .7, m = [p[0] + Math.sin(k1) * len * .5, p[1] - Math.cos(k1) * len * .5], k2 = ang + (tr() - .5) * .9, e = [m[0] + Math.sin(k2) * len * .5, m[1] - Math.cos(k2) * len * .5], w1 = Math.max(.35, w * .58);
+    limbs.push(limb([p, m, e], w, w1)); nodes.push(m, e); if (depth <= 0 || w1 < .5) return;
+    const sp = .42 + tr() * .34; grow(e, k2 - sp, len * (.66 + tr() * .16), w1, depth - 1); grow(e, k2 + sp * (.7 + tr() * .5), len * (.62 + tr() * .18), w1, depth - 1);
+    if (depth > 1 && tr() < .6) grow(m, k1 + (tr() < .5 ? -1 : 1) * (.7 + tr() * .4), len * .5, w1 * .8, depth - 2); };
+  const top = trunkLine[trunkLine.length - 1]; [[-1.0, 25, 4.4], [-.16, 17.5, 4.6], [.74, 23, 4.2]].forEach(([a, l, w]) => grow([top[0], top[1] + 1.5], a, l, w, 3)); grow(trunkLine[3], 1.15, 15, 2.6, 1);
+  if (Math.min(...limbs.flat().map(q => q[1])) < 3) throw new Error('the tree must stay inside the strip: ' + Math.min(...limbs.flat().map(q => q[1])));
+  limbs.forEach(l => { D.fill(NEAR, hard(l), 'near'); solid(l); });
+  D.rawLine(.13, .6, `M${f(tx - 1.6)} ${f(ty - 4)}C${f(tx - 3)} ${f(ty - 12)} ${f(tx + .4)} ${f(ty - 20)} ${f(tx - 2.4)} ${f(ty - 31)}M${f(tx + 1.6)} ${f(ty - 6)}C${f(tx + 1)} ${f(ty - 12)} ${f(tx + 2.4)} ${f(ty - 16)} ${f(tx + 1)} ${f(ty - 24)}M${f(tx - 2.2)} ${f(ty - 15)}a1.5 2 0 1 0 2.4 .6`);
+  // ---- the middle ground: a mausoleum, and a row of worn stones wherever nothing up close stands in the way ----
+  { const mx = 58, my = gM(58) + 2, T = at(mx, my, 1), R4 = (x0, y0, x1, y1) => [[x0, -y0], [x0, -y1], [x1, -y1], [x1, -y0]].map(T);
+    const out = [[-16, 0], [-16, -2], [-14.5, -2], [-14.5, -3.6], [-13, -3.6], [-13, -17], [-14.5, -17], [-14.5, -19.4], [-15.5, -19.4], [0, -27], [15.5, -19.4], [14.5, -19.4], [14.5, -17], [13, -17], [13, -3.6], [14.5, -3.6], [14.5, -2], [16, -2], [16, 0]].map(T);
+    [R4(-16, 0, 16, 2), R4(-14.5, 2, 14.5, 3.6), R4(-13, 3.6, -4, 17), R4(4, 3.6, 13, 17), R4(-4, 13, 4, 17), R4(-14.5, 17, 14.5, 19.4), [[-15.5, -19.4], [0, -27], [15.5, -19.4]].map(T)].forEach(p => D.fill(.19, hard(p), 'tombhouse'));
+    solid(out); midObjs.push(ext(out)); D.fill(.19, [hard(R4(-.7, 27, .7, 32)), hard(R4(-2.2, 29.4, 2.2, 30.6))], 'tombhouse'); solid(R4(-.7, 27, .7, 32));
+    D.rawLine(.2, .6, [-11.4, -9.6, -7.4, -5.6, 5.6, 7.4, 9.6, 11.4].map(x => `M${f(mx + x)} ${f(my - 3.8)}V${f(my - 16.8)}`).join('') + `M${f(mx - 14.5)} ${f(my - 17)}h29M${f(mx - 4)} ${f(my - 13)}h8`); D.ring(.24, .6, [mx, my - 22], 1.5);
+    D.raw(.7, `M${f(mx - .4)} ${f(my - 5.6)}h.8v2h-.8z`, 'flame'); D.dot(.8, [mx, my - 6.3], .55, 'flame'); D.dot(.03, [mx, my - 6], 3.2, 'lamp0'); }
+  const mr = rng(9); for (let i = 0; i < 19; i++){ const x = (i + .2 + mr() * .6) * W / 19, kind = KINDS[Math.floor(mr() * KINDS.length)], s = .72 + mr() * .34, pts = put(STONES[kind], at(x, gM(x), s, Math.round((mr() - .5) * 24))), o = ext(pts);
+    if (hits(o, nearObjs, gM) || midObjs.some(q => q.x1 > o.x0 - 1.5 && q.x0 < o.x1 + 1.5) || (o.x1 > 158 && o.x0 < 204) || o.x0 < 1 || o.x1 > W - 1) continue; mid(pts); }
+  // ---- the far hill: chapel, fence and gateway, a few small stones, bare trees ----
+  const chx = 299, chy = gF(299) + 3, CH = at(chx, chy, 1.16), chapel = [[[-16, 0], [-16, -15], [-4, -27], [8, -15], [8, 0]], [[8, 0], [8, -31], [13, -45], [18, -31], [18, 0]], [[-21, 0], [-21, -8], [-16, -11.5], [-16, 0]], [[12.4, -44], [12.4, -52], [13.6, -52], [13.6, -44]], [[10.4, -48.4], [10.4, -49.6], [15.6, -49.6], [15.6, -48.4]], [[-17.6, 0], [-17.6, -11], [-16, -12.6], [-16, 0]], [[8, 0], [8, -12], [9.8, -10], [9.8, 0]]].map(p => p.map(CH));
+  chapel.forEach(p => { D.fill(.17, hard(p), 'chapel'); solid(p); }); const farObjs = [ext(chapel.flat())];
+  D.fill(.6, P('M-12.6 -4L-12.6 -9C-12.6 -11.4 -10.4 -11.4 -10.4 -9L-10.4 -4ZM2.4 -4L2.4 -9C2.4 -11.4 4.6 -11.4 4.6 -9L4.6 -4ZM11.9 -22L11.9 -27C11.9 -29.6 14.1 -29.6 14.1 -27L14.1 -22Z', CH), 'lit');
+  D.fill(.6, P('M-4.6 -13.6L-4.6 -21.2L-3.4 -21.2L-3.4 -13.6ZM-6.5 -17.9L-6.5 -19.1L-1.5 -19.1L-1.5 -17.9Z', CH), 'lit');     // a cross-shaped window over the door
+  D.line(.2, .55, P('M-5.6 0L-5.6 -6C-5.6 -8.4 -2.4 -8.4 -2.4 -6L-2.4 0M-16 -15L8 -15M8 -31L18 -31', CH));
+  const fr = rng(41); for (let i = 0; i < 15; i++){ const x = (i + .15 + fr() * .7) * W / 15, pts = put(STONES[KINDS[Math.floor(fr() * KINDS.length)]], at(x, gF(x), .5 + fr() * .22, Math.round((fr() - .5) * 20))), o = ext(pts);
+    if (hits(o, nearObjs, gF) || hits(o, midObjs, gF) || farObjs.some(q => q.x1 > o.x0 - 2 && q.x0 < o.x1 + 2) || (o.x1 > 160 && o.x0 < 192) || o.x0 < 1 || o.x1 > W - 1) continue; D.fill(.11, hard(pts), 'farstone'); solid(pts); }
+  // fence: spear-topped bars and two rails, broken wherever something stands in front; stone pillars; an arched gateway
+  { const FH = 9.5, blocked = x => nearObjs.concat(midObjs).some(q => x > q.x0 - .8 && x < q.x1 + .8 && q.top < gF(x) + 2.5) || limbs.some(l => { const o = ext(l); return x > o.x0 && x < o.x1 && o.top < gF(x) - FH && Math.max(...l.map(p => p[1])) > gF(x) - FH; }) || farObjs.some(q => x > q.x0 - .5 && x < q.x1 + .5) || (x > 167.5 && x < 184.5);
+    let bars = '', rails = '', on = false; const n = 62;
+    for (let i = 0; i < n; i++){ const x = (i + .5) * W / n, y = gF(x); if (blocked(x)) continue; const lean = (x > 226 && x < 252) ? (x - 239) * .12 : 0;   // one stretch has started to go over
+      bars += `M${f(x)} ${f(y + 1.5)}L${f(x + lean)} ${f(y - FH)}M${f(x + lean - 1.3)} ${f(y - FH + 2.4)}L${f(x + lean)} ${f(y - FH - 1.2)}L${f(x + lean + 1.3)} ${f(y - FH + 2.4)}`; }
+    [.72, .22].forEach(k => { on = false; for (let x = 0; x <= W; x += 2.5){ if (blocked(x)){ on = false; continue; } rails += `${on ? 'L' : 'M'}${f(x)} ${f(gF(x) - FH * k)}`; on = true; } });
+    D.rawLine(.17, 1.05, bars + rails);
+    [36, 98, 232, 262, 352, 410].concat([166, 186]).forEach(x => { if (blocked(x) && x !== 166 && x !== 186) return; const y = gF(x) + 2, gate = x === 166 || x === 186, h = gate ? 16 : 12.4, p = [[x - 1.7, y], [x - 1.7, y - h], [x - 2.5, y - h], [x - 2.5, y - h - 1.4], [x + 2.5, y - h - 1.4], [x + 2.5, y - h], [x + 1.7, y - h], [x + 1.7, y]]; D.fill(.15, hard(p), 'pillar'); solid(p); if (gate){ D.dot(.15, [x, y - h - 2.6], 1.5, 'pillar'); } });
+    const gy = gF(176) + 2 - 16; D.rawLine(.2, .9, `M167.6 ${f(gy + 1)}C168.4 ${f(gy - 10.4)} 183.6 ${f(gy - 10.4)} 184.4 ${f(gy + 1)}M169.6 ${f(gy + 1.4)}C170.6 ${f(gy - 6.6)} 181.4 ${f(gy - 6.6)} 182.4 ${f(gy + 1.4)}`); D.rawLine(.2, .6, `M176 ${f(gy - 7.4)}V${f(gy - 12.6)}M174.3 ${f(gy - 10.8)}h3.4M172 ${f(gy - 5.2)}L171 ${f(gy - 8)}M180 ${f(gy - 5.2)}L181 ${f(gy - 8)}`); }
+  // bare trees along the far hill
+  { const br = rng(7), twigs = []; const tw = (p, ang, len, d) => { const e = [p[0] + Math.sin(ang) * len, p[1] - Math.cos(ang) * len]; twigs.push(`M${f(p[0])} ${f(p[1])}L${f(e[0])} ${f(e[1])}`); if (d > 0){ tw(e, ang - .4 - br() * .3, len * .7, d - 1); tw(e, ang + .35 + br() * .35, len * .72, d - 1); } };
+    [[20, 13], [116, 10], [140, 14], [212, 11]].forEach(([x, l]) => { if (!nearObjs.concat(midObjs).some(q => x > q.x0 - 6 && x < q.x1 + 6 && q.top < gF(x))) tw([x, gF(x) + 1], (br() - .5) * .2, l, 3); }); D.rawLine(.1, .8, twigs.join('')); }
+  // ---- the ground itself, back to front, each strip cut around what stands in front of it ----
+  band(D, FAR, 'far', gF, gM, midObjs.concat(nearObjs)); band(D, MID, 'mid', gM, gN, nearObjs); band(D, NEAR, 'near', gN, () => H, []);
+  { const up = []; for (let x = 0; x <= W; x += 5) up.push([x, gF(x)]); solid(up.concat([[W, H], [0, H]])); }
+  // the path from the gateway down to the front, grass along the near edge, a little light
+  D.fill(.03, soft([[173.4, gF(173) + 1.5], [168, 79], [163, 91], [156, H + 2], [210, H + 2], [196, 91], [185, 79], [178.6, gF(179) + 1.5]]), 'path');
+  { let g = ''; for (let i = 0; i < 26; i++){ const x = (i + r()) * W / 26; if (nearObjs.some(q => x > q.x0 - 1 && x < q.x1 + 1) || (x > 160 && x < 208)) continue; const y = gN(x) + .6, l = (r() - .5) * 2; g += `M${f(x - 1.1)} ${f(y)}L${f(x - 1.5 + l)} ${f(y - 2.4 - r())}M${f(x)} ${f(y)}L${f(x + l * .6)} ${f(y - 3.4 - r() * 1.4)}M${f(x + 1.1)} ${f(y)}L${f(x + 1.6 + l)} ${f(y - 2.2 - r())}`; } D.rawLine(.2, .6, g); }
+  [[127, 1.05], [241, 1.1], [405, 1.3]].forEach(([x, s], i) => { const cx = x + 5.6 * s, cy = gN(cx); D.raw(.6, `M${f(cx - .4)} ${f(cy - 2.2)}h.8v2.4h-.8z`, 'flame'); D.dot(.8, [cx, cy - 3], .55, 'flame'); D.dot(.03, [cx, cy - 2.8], 3.2, 'lamp0'); });
+  // a lantern hung in the tree, a crow on the old cross and one on a bough, a ghost that would rather not be seen
+  const nearest = (x, y) => nodes.reduce((b, q) => Math.hypot(q[0] - x, q[1] - y) < Math.hypot(b[0] - x, b[1] - y) ? q : b);
+  { const n = nearest(346, 50), lx = f(n[0]), ly = f(n[1] + 6.5); D.rawLine(.27, .5, `M${lx} ${f(n[1])}V${ly}`); D.raw(NEAR, `M${f(lx - 1.5)} ${ly}h3v.9h-3zM${f(lx - 1.2)} ${f(ly + 4)}h2.4v.8h-2.4z`, 'near'); D.rawLine(.27, .5, `M${f(lx - 1.2)} ${f(ly + .9)}v3.1M${f(lx + 1.2)} ${f(ly + .9)}v3.1`); D.dot(.85, [lx, ly + 2.6], .8, 'flame'); [3, 5, 7.4].forEach((q, i) => D.dot(.022, [lx, ly + 2.4], q, 'lamp' + i)); }
+  const crow = (x, y, s, flip) => { const p = put(CROW, at(x, y, s, 0, flip)); D.fill(NEAR, hard(p), 'near'); Fr.fill(1, hard(p)); };
+  crow(354, gN(354) - 18.6 * 1.15 - .1, 1.15, 1); { const n = nearest(352, 26); crow(n[0], n[1] - .5, 1.05, -1); }
+  { const gx = 200, gy = 86, T = at(gx, gy, 1.05, -8); D.fill(.12, P('M-4 0C-4.4 -7 -2.8 -11.4 0 -11.4C2.8 -11.4 4.4 -7 4 0L2.7 -1.7L1.3 0L0 -1.7L-1.3 0L-2.7 -1.7Z', T), 'ghost'); [[-1.4, -7.4], [1.4, -7.4]].forEach(p => { const c = T(p), q = .85; D.raw(.12, `M${f2(c[0] - q)} ${f2(c[1])}a${q} ${f2(q * 1.2)} 0 1 0 ${f2(2 * q)} 0a${q} ${f2(q * 1.2)} 0 1 0 ${f2(-2 * q)} 0Z`, 'ghost'); }); }
+  // ---- mist: a haze that thickens toward the ground, and banks of fog lying between the rows ----
+  for (let y = 30; y < H; y += 11) D.fill(.008, hard([[0, y], [W, y], [W, H], [0, H]]), 'haze' + y);
+  [[46, 86, 46, 4.4], [150, 91.5, 64, 5], [262, 87, 52, 4.6], [398, 90, 50, 4.6], [96, 103.5, 58, 4.2], [236, 106, 72, 4.8], [352, 103, 46, 4]].forEach(([cx, cy, rx, ry], k) => { for (let i = 0; i < 6; i++){ const q = 1 - i * .14, a = rx * q, b = ry * q, sk = (k % 2 ? 1 : -1) * a * .12;
+    D.fill(.0085, { s: [cx - a, cy], g: [[[cx - a * .5 + sk, cy - b * 1.5], [cx + a * .5 + sk, cy - b * 1.5], [cx + a, cy]], [[cx + a * .5, cy + b * 1.1], [cx - a * .5, cy + b * 1.1], [cx - a, cy]]], z: true }, 'fog' + i); } });
+  // ---- sky: a few stars, and in the corner the moon with cloud drawn across it and bats out hunting ----
+  const S = drawing(), sr = rng(11); for (let i = 0; i < 26; i++){ const x = 3 + sr() * 424, y = 3 + Math.pow(sr(), 1.4) * 70, rr = .45 + sr() * sr() * .85; S.raw(+(.15 + sr() * .22).toFixed(2), `M${f2(x - rr)} ${f2(y)}a${f2(rr)} ${f2(rr)} 0 1 1 ${f2(2 * rr)} 0a${f2(rr)} ${f2(rr)} 0 1 1 ${f2(-2 * rr)} 0Z`, 'st'); }
+  // (a plain full moon: no halo and no cloud across it; the branches and the crow do the crossing)
+  const M = drawing(), mc = [78, 24], MR = 16, mo = ([x, y]) => [x - 22, y];
+  M.dot(.34, mc, MR, 'disc'); M.dot(.12, mc, MR, 'land');
+  M.hole(.12, [soft([[90, 16], [94, 11.5], [100, 12.4], [101.5, 15.6], [96, 16.4]].map(mo)), soft([[101, 22.5], [107, 21.5], [110.5, 25], [108, 28.5], [102.5, 27.6]].map(mo)), soft([[90.5, 23.4], [95, 22.6], [97, 26.6], [93.5, 28.4], [90, 27]].map(mo)), soft([[98, 32], [102, 31.4], [103.4, 34.4], [100, 36.2], [97, 34.6]].map(mo))], 'land');
+  M.ring(.1, .5, [84.5, 17.6], 1.5); M.dot(.12, [72.4, 33.6], .9, 'ray');
+  [[22, 15, .8, -8, .34], [40, 5, .56, 8, .3], [42, 31, .66, -4, .32], [4, 36, .44, 6, .24]].forEach(([x, y, s, rot, a]) => M.fill(a, P(BAT, at(x, y, s, rot)), 'bat' + x));
+  const front = Fr.ops()[0][0];
+  return { sky: { w: W, h: H, ops: D.ops() }, moon: { w: 96, h: 44, ops: M.ops() }, stars: { w: W, h: 150, ops: S.ops() }, moonAt: [22, 10], front };
+}
+return { detailed };
+})();
+// Forest "Detailed" (the original Forest above stays as "Minimal").
+const FOREST_SCENES = (()=>{
+const { W, f, f2, rng, hard, soft, map, text, at, P, drawing } = SCENE_KIT;
+const H = 116;
+
+// a smooth ground line through points given left to right (first at x = 0, last at x = W with the same height, so it repeats)
+const line = pts => x => { x = ((x % W) + W) % W; let i = 0; while (i < pts.length - 2 && x > pts[i + 1][0]) i++; const n = pts.length - 1, a = pts[i], b = pts[i + 1], p = pts[i === 0 ? n - 1 : i - 1], q = pts[i + 1 === n ? 1 : i + 2];
+  const t = (x - a[0]) / (b[0] - a[0]), m0 = (b[1] - p[1]) / ((b[0] - (i === 0 ? p[0] - W : p[0])) || 1) * (b[0] - a[0]), m1 = (q[1] - a[1]) / (((i + 1 === n ? q[0] + W : q[0]) - a[0]) || 1) * (b[0] - a[0]), t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * a[1] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * b[1] + (t3 - t2) * m1; };
+const under = (g, step = 6) => { const pts = [[0, H], [0, g(0)]]; for (let x = step; x < W; x += step) pts.push([x, g(x)]); pts.push([W, g(W - .001)], [W, H]); return pts; };
+// a pine: drooping tiers that widen towards the ground, a little uneven, on a short trunk
+function pine(x, base, h, w, tiers, seed, fine){ const r = rng(seed), top = base - h, tr = h * .09, th = (h - tr) / tiers, R = [], L = [], tips = [];
+  for (let i = 1; i <= tiers; i++){ const y = top + th * i, k = Math.pow(i / tiers, .82), hr = (w / 2) * k * (.86 + r() * .28), hl = (w / 2) * k * (.86 + r() * .28), dr = th * (.1 + r() * .14), dl = th * (.1 + r() * .14);
+    R.push([x + hr, y + dr]); tips.push([[x + hr * .4, y - th * .5], [x + hr, y + dr]]); if (fine) R.push([x + hr * .74, y - th * .04], [x + hr * .62, y + dr * .7]); if (i < tiers) R.push([x + hr * .42, y - th * .16]);
+    L.unshift([x - hl, y + dl]); if (fine) L.unshift([x - hl * .62, y + dl * .7], [x - hl * .74, y - th * .04]); if (i < tiers) L.unshift([x - hl * .42, y - th * .16]); }
+  const tw = Math.max(1, w * .06);
+  return { pts: [[x, top], ...R, [x + tw, base - tr + 1], [x + tw, base + 4], [x - tw, base + 4], [x - tw, base - tr + 1], ...L], tips }; }
+const spike = (x, y, h, w) => [[x - w / 2, y], [x - w * .17, y - h * .52], [x - w * .33, y - h * .5], [x, y - h], [x + w * .33, y - h * .5], [x + w * .17, y - h * .52], [x + w / 2, y]];   // a far-off pine
+const STAG = [[8.6, 0], [9.4, 0], [9.6, -4.2], [10.4, -7.6], [10.2, -10.4], [10.9, -11.2], [10.2, -11.6], [6, -11.4], [2.4, -11.9], [.4, -14.2], [-.6, -16.4], [.3, -17.7], [-.5, -17.3], [-1.6, -17], [-3.4, -16.4], [-5.4, -15.2], [-5.6, -14.5], [-3.6, -14.3], [-2.4, -13.9], [-1.6, -12], [-.9, -9.4], [-.3, -7.4], [-.1, -4], [-.5, 0], [.3, 0], [.9, -4], [1.5, -6.6], [5, -6.4], [7.4, -6.9], [7.9, -4]];
+const STAG_FAR = [[[1.9, -6.8], [2.2, -3], [1.8, 0], [2.6, 0], [3.1, -3.4], [3.2, -6.6]], [[6.4, -6.8], [6.7, -3.6], [6.4, 0], [7.2, 0], [7.6, -3.9], [7.6, -6.8]]];
+
+function detailed(){
+  const L = Array.from({ length: 7 }, drawing), [Dm, Da, Db, Dv, Dc, Dn, Do] = L, r = rng(17);
+  const A = [.055, .08, .115, .145, .19, .27];
+  // ---- the land, back to front ----
+  const gA = line([[0, 60], [60, 55], [130, 62], [200, 70], [250, 71], [300, 65], [360, 57], [430, 60]]);          // far wooded hills
+  const gB = line([[0, 68], [70, 73], [140, 80], [205, 87], [250, 86], [300, 76], [370, 66], [430, 68]]);          // a ridge falling in from the right
+  const gV = line([[0, 91], [120, 90], [200, 88.6], [260, 88], [330, 89], [430, 91]]);                            // the valley floor
+  const gC = line([[0, 77], [50, 80], [110, 87], [160, 96], [200, 106], [250, 112], [320, 108], [380, 88], [430, 77]]);  // a nearer ridge falling in from the left
+  // up close: a hill whose top is on the right, with a rock face where it drops into the valley, and a long slope the other way
+  const TOP = [[306, 61], [318, 59.5], [332, 60.4], [350, 62], [372, 65], [398, 70], [430, 84]], SLOPE = [[0, 84], [40, 90.5], [90, 100], [130, 105.5], [200, 108.5], [280, 107], [298, 105.5]], CLIFF = [[303, 96], [299.6, 86], [305.6, 77.4], [303, 69.6], [309.4, 65]];
+  const gN = x => { x = ((x % W) + W) % W; const P2 = x >= 306 ? TOP : SLOPE; if (x > 298 && x < 306) return 105.5; let i = 0; while (i < P2.length - 2 && x > P2[i + 1][0]) i++; const a = P2[i], b = P2[i + 1]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
+  // mountains with faces the moon catches and snow on the high ones
+  const RANGE = [[0, H], [0, 58], [30, 46], [52, 52], [84, 36], [104, 47], [128, 29], [150, 44], [170, 50], [196, 34], [232, 19], [262, 40], [284, 47], [312, 30], [336, 24], [362, 44], [388, 50], [410, 41], [430, 58], [430, H]];
+  Dm.fill(A[0], hard(RANGE), 'solid');
+  [[[232, 19], [262, 40], [284, 47], [276, 70], [244, 70], [238, 44]], [[128, 29], [150, 44], [170, 50], [160, 70], [136, 70], [132, 46]], [[336, 24], [362, 44], [388, 50], [376, 70], [344, 70], [340, 44]], [[84, 36], [104, 47], [98, 70], [88, 70], [87, 50]], [[30, 46], [52, 52], [46, 70], [34, 70]], [[410, 41], [430, 58], [430, 70], [414, 70]]].forEach(p => Dm.fill(.03, hard(p), 'lit'));
+  [[[232, 19], [240.6, 25], [237, 27.6], [233.6, 25.4], [230, 29.4], [226.4, 26.6], [222.6, 28.6], [226, 23]], [[128, 29], [134.6, 33.5], [131.4, 35.6], [128.6, 33.8], [125, 36.6], [121.4, 34.8], [124, 31.8]], [[336, 24], [344.4, 30.4], [340.4, 32.6], [337, 30.6], [333.4, 34], [329, 31.6], [324.6, 33.2], [330, 27]], [[84, 36], [89.4, 39], [86.6, 41], [83.6, 39.6], [80.6, 42], [78, 40.4]]].forEach(p => Dm.fill(.09, hard(p), 'snow'));
+  // woods: trees come in stands, thick in places and thin in others, taller in the middle of a stand
+  const stand = (D, a, g, seed, o) => { const q = rng(seed); D.fill(a, hard(under(g)), 'solid');
+    for (let x = q() * o.gap; x < W;){ const n = .5 + .5 * Math.sin(x * o.f1 + o.p1) * Math.cos(x * o.f2 + o.p2), dense = n > o.thin;
+      if (o.skip && x > o.skip[0] && x < o.skip[1]){ x += o.gap; continue; }
+      if (dense || q() < .16){ const h = (o.h0 + (o.h1 - o.h0) * (dense ? .35 + .65 * q() : .2 * q())) * (dense && q() < .14 ? 1.3 : 1), w = h * (o.wide + q() * .1), y = g(x) + 1.5;
+        D.fill(a, hard(o.tiers ? pine(x, y, h, w, h > o.h0 * 1.6 ? o.tiers + 1 : o.tiers, seed * 7 + Math.round(x)).pts : spike(x, y, h, w)), 'solid'); }
+      x += o.gap * (dense ? .5 + q() * .6 : 1 + q() * 1.6); } };
+  stand(Da, A[1], gA, 5, { gap: 6.5, h0: 7, h1: 16, wide: .44, f1: .031, p1: 1, f2: .011, p2: .4, thin: .3 });
+  stand(Db, A[2], gB, 23, { gap: 8, h0: 9, h1: 24, wide: .42, f1: .034, p1: 2.2, f2: .013, p2: 1.3, thin: .46, tiers: 3 });
+  // the valley floor: the river catching the light as it winds away, and the cabin on its bank
+  Dv.fill(A[3], hard(under(gV)), 'solid');
+  { const C = [[298, 88.4, .7], [272, 89.2, 1.3], [246, 90.6, 2.1], [224, 93, 3.2], [228, 96.4, 4.4], [248, 99.4, 5.8], [252, 103.2, 7.6], [228, 108, 11], [196, 115, 15]], up = [], lo = [];
+    C.forEach(([x, y, w], i) => { const a = C[Math.max(0, i - 1)], b = C[Math.min(C.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); up.push([x + dy / l * w / 2, y - dx / l * w / 2]); lo.unshift([x - dy / l * w / 2, y + dx / l * w / 2]); });
+    Dv.fill(.24, soft(up.concat(lo)), 'river'); Dv.rawLine(.3, .5, 'M252 90.4h6M240 91.5h5M226 95h6M243 100h8M250 102.6h5M232 106h12'); }
+  { const cx = 278, cy = 101.4, T = at(cx, cy, .7); Dv.fill(A[4], [hard([[-10, 0], [-10, -9], [10, -9], [10, 0]].map(T)), hard([[-12.4, -8.4], [0, -17], [12.4, -8.4]].map(T)), hard([[5, -11], [5, -18.6], [8, -18.6], [8, -11]].map(T))], 'cabin'); Dv.fill(.07, hard([[-12.4, -8.4], [0, -17], [12.4, -8.4], [10.6, -8.4], [0, -15.2], [-10.6, -8.4]].map(T)), 'roof');
+    Dv.raw(.85, `M${f(cx - 4)} ${f(cy - 4.2)}h2.4v2.4h-2.4z`, 'lit'); [2.6, 4.2, 6].forEach((q, i) => Dv.dot(.02, [cx - 2.8, cy - 3], q, 'glow' + i)); Dv.raw(.4, `M${f(cx - 11)} ${f(cy + 2.6)}h6v.7h-6z`, 'shine');
+    [[290.5, 100.6, 16, 7.4], [296.4, 102.4, 11, 5.4], [264, 95, 9, 4.4]].forEach(([x, y, h, w], i) => Dv.fill(A[4], hard(pine(x, y, h, w, 3, 70 + i).pts), 'cabin')); }
+  stand(Dc, A[4], gC, 41, { gap: 10, h0: 13, h1: 33, wide: .4, f1: .03, p1: .3, f2: .009, p2: 2.1, thin: .4, tiers: 4, skip: [192, 372] });
+  // ---- up close: the outcrop and the slope, one mass, with the pines that stand on it ----
+  Dn.fill(A[5], hard([[0, H], ...SLOPE, ...CLIFF, ...TOP, [W, H]]), 'solid');
+  let edges = ''; [[360, 58, 28, 8, 11], [374, 42, 20, 6, 14], [401, 53, 25, 7, 19], [416, 33, 17, 5, 23], [428, 46, 22, 6, 27], [10, 60, 29, 8, 3], [25, 38, 19, 5, 5], [55, 58, 28, 8, 8], [68, 33, 17, 5, 12], [99, 27, 15, 4, 16], [131, 14, 8.6, 3, 21]].forEach(([x, h, w, n, sd]) => { const t = pine(x, gN(x) + 1.5, h, w, n, sd, true); Dn.fill(A[5], hard(t.pts), 'solid'); t.tips.forEach(([a, b]) => { edges += `M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`; }); });
+  // the rock: its lit top edge, the planes of its face, cracks
+  Dn.fill(.07, [hard([[306, 61], [318, 59.5], [332, 60.4], [350, 62], [346, 64.4], [330, 63], [318, 62.4], [309.4, 65]]), hard([[309.4, 65], [318, 62.4], [321, 74], [313, 82], [305.6, 77.4], [303, 69.6]])], 'face1');
+  Dn.fill(.035, [hard([[321, 74], [330, 63], [346, 64.4], [342, 80], [330, 90], [313, 82]]), hard([[299.6, 86], [305.6, 77.4], [313, 82], [311, 96], [303, 96]])], 'face2');
+  Dn.rawLine(.15, .6, 'M318 62.4L321 74L313 82L311 96L306 105M321 74L330 90L326 106M330 63L321 74M313 82L305.6 77.4M330 90L342 80L346 64.4M342 80L352 96');
+  // the stag at the edge
+  { const T = at(319.5, gN(319.5) + .5, 1.04); Dn.fill(A[5], [hard(STAG.map(T)), ...STAG_FAR.map(p => hard(p.map(T)))], 'solid');
+    Dn.line(A[5] + .03, .75, P('M-1 -17.2C-1.6 -19.4 -.6 -21.4 1.2 -22.8M-.9 -19.2L-2.6 -21.2M-.2 -20.8L-1.6 -23.2M1.2 -22.8L.4 -24.8M1.2 -22.8L2.8 -24M-.2 -17.4C.6 -19 2 -20.2 3.8 -21M1.2 -19.4L1.2 -21.6M3.8 -21L3.6 -23M3.8 -21L5.4 -21.6', T)); }
+  // grass along the near edge, thicker towards the corners; a couple of stones
+  { let d = ''; [[4, 3], [44, 2], [84, 3], [118, 4], [146, 3], [166, 2], [262, 3], [290, 3], [316, 2], [338, 3], [352, 2], [388, 3]].forEach(([x0, m]) => { for (let j = 0; j < m; j++){ const x = x0 + j * 4.4 + (r() - .5) * 2, y = gN(x) + .8, n = 3 + Math.floor(r() * 2); for (let k = 0; k < n; k++){ const a = (k - (n - 1) / 2) * .5 + (r() - .5) * .2, l = 2.4 + r() * 3.4; d += `M${f(x)} ${f(y)}Q${f(x + Math.sin(a) * l * .5)} ${f(y - l * .8)} ${f(x + Math.sin(a) * l * 1.3)} ${f(y - Math.cos(a) * l)}`; } } }); Dn.rawLine(.22, .7, d); }
+  [[152, 1], [268, .8]].forEach(([x, s]) => { const y = gN(x) + 1; Dn.fill(A[5], hard([[-6, 1], [-5, -3], [-1.6, -5.2], [3, -4.4], [6, -1.4], [6.6, 1]].map(at(x, y, s))), 'solid'); Dn.fill(.06, hard([[-5, -3], [-1.6, -5.2], [3, -4.4], [.4, -1.6]].map(at(x, y, s))), 'face1'); });
+  // ---- over everything: smoke, mist lying in the valley, fireflies in the grass ----
+  { const sx = 282.6, sy = 101.4 - 13.4; [[0, -2, 1.5], [1.2, -6, 2.1], [-.4, -10.6, 2.7], [1.8, -15.6, 3.3]].forEach(([dx, dy, q], i) => L[3].fill(.05 - i * .009, soft([[sx + dx - q, sy + dy], [sx + dx - q * .3, sy + dy - q * .8], [sx + dx + q, sy + dy - q * .2], [sx + dx + q * .5, sy + dy + q * .7], [sx + dx - q * .5, sy + dy + q * .6]]), 'smoke' + i)); }
+  for (let y = 30; y < H; y += 11) Do.fill(.008, hard([[0, y], [W, y], [W, H], [0, H]]), 'haze' + y);
+  const fog = (D, list) => list.forEach(([cx, cy, rx, ry], k) => { for (let i = 0; i < 6; i++){ const q = 1 - i * .14, a = rx * q, b = ry * q, sk = (k % 2 ? 1 : -1) * a * .12; D.fill(.0095, { s: [cx - a, cy], g: [[[cx - a * .5 + sk, cy - b * 1.5], [cx + a * .5 + sk, cy - b * 1.5], [cx + a, cy]], [[cx + a * .5, cy + b * 1.1], [cx - a * .5, cy + b * 1.1], [cx - a, cy]]], z: true }, 'fog' + i); } });
+  fog(Db, [[120, 76, 70, 4.6], [330, 70, 60, 4]]); fog(Dv, [[226, 87.6, 70, 3.6]]); fog(Dc, [[96, 93, 44, 3.2]]);   // each bank lies in front of its own ridge and behind the next
+  { const q = rng(61); for (let i = 0; i < 10; i++){ const x = 110 + q() * 80, y = gN(x) - 2 - q() * 8; Do.dot(+(.45 + q() * .35).toFixed(1), [x, y], .5, 'fly'); } }
+  // ---- sky: plenty of stars on a wide tile (one shooting star), the crescent in the corner ----
+  const S = drawing(), sr = rng(11), SW = 860; for (let i = 0; i < 84; i++){ const x = 3 + sr() * (SW - 6), y = 3 + Math.pow(sr(), 1.4) * 80, rr = .42 + sr() * sr() * .95; S.raw(+(.16 + sr() * .28).toFixed(2), `M${f2(x - rr)} ${f2(y)}a${f2(rr)} ${f2(rr)} 0 1 1 ${f2(2 * rr)} 0a${f2(rr)} ${f2(rr)} 0 1 1 ${f2(-2 * rr)} 0Z`, 'st'); }
+  [[64, 18, 3.2], [250, 10, 2.6], [470, 30, 3], [690, 14, 3.4]].forEach(([x, y, q]) => S.raw(.34, `M${x} ${f(y - q)}L${f(x + q * .22)} ${f(y - q * .22)}L${f(x + q)} ${y}L${f(x + q * .22)} ${f(y + q * .22)}L${x} ${f(y + q)}L${f(x - q * .22)} ${f(y + q * .22)}L${f(x - q)} ${y}L${f(x - q * .22)} ${f(y - q * .22)}Z`, 'spark'));
+  S.raw(.3, 'M560 12L586.4 20.9L586 22.1Z', 'shoot'); S.raw(.5, 'M585.2 21.5a1 1 0 1 1 2 0a1 1 0 1 1 -2 0Z', 'shoot2');
+  // one strip, back to front; each row's first shape is its solid outline, and each row is cut by the solid outlines in front of it
+  const ops = [], start = []; L.forEach(D => { start.push(ops.length); ops.push(...D.ops()); });
+  const cut = [0, 1, 2, 3, 4].map(k => [start[k], start[k + 1], [1, 2, 3, 4, 5].filter(j => j > k).map(j => start[j])]);
+  return { sky: { w: W, h: H, ops, cut }, moon: { w: 34, h: 34, ops: [['M22 4A13 13 0 1 0 30 24A10.5 10.5 0 0 1 22 4Z', .34, 0, 0, null]] }, stars: { w: SW, h: 150, ops: S.ops() }, moonAt: [22, 12], front: [0, 1, 2, 3, 4, 5].map(k => start[k]) };
+}
+return { detailed };
+})();
+// Cathedral "Detailed" (the original Cathedral above stays as "Minimal").
+const CATH_SCENES = (()=>{
+const { W, f, f2, rng, hard, soft, map, text, at, P, drawing } = SCENE_KIT;
+const H = 116;
+
+const line = pts => x => { x = ((x % W) + W) % W; let i = 0; while (i < pts.length - 2 && x > pts[i + 1][0]) i++; const n = pts.length - 1, a = pts[i], b = pts[i + 1], p = pts[i === 0 ? n - 1 : i - 1], q = pts[i + 1 === n ? 1 : i + 2];
+  const t = (x - a[0]) / (b[0] - a[0]), m0 = (b[1] - p[1]) / ((b[0] - (i === 0 ? p[0] - W : p[0])) || 1) * (b[0] - a[0]), m1 = (q[1] - a[1]) / (((i + 1 === n ? q[0] + W : q[0]) - a[0]) || 1) * (b[0] - a[0]), t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * a[1] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * b[1] + (t3 - t2) * m1; };
+const under = (g, step = 6) => { const pts = [[0, H], [0, g(0)]]; for (let x = step; x < W; x += step) pts.push([x, g(x)]); pts.push([W, g(W - .001)], [W, H]); return pts; };
+const R4 = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const lancet = (x, y, w, h) => `M${f(x)} ${f(y)}v${f(-h)}q${f(w / 2)} ${f(-w * 1.3)} ${f(w)} 0v${f(h)}z`;                      // a pointed window standing on (x, y)
+const arch = (x0, x1, base, spring, apex) => `M${f(x0)} ${f(base)}V${f(spring)}Q${f(x0)} ${f((spring + apex) / 2 - 1)} ${f((x0 + x1) / 2)} ${f(apex)}Q${f(x1)} ${f((spring + apex) / 2 - 1)} ${f(x1)} ${f(spring)}V${f(base)}Z`;
+const spikeUp = (x, base, top, w) => [[x - w / 2, base], [x - w / 2, top + w * 1.4], [x, top], [x + w / 2, top + w * 1.4], [x + w / 2, base]];
+
+function detailed(){
+  const L = Array.from({ length: 8 }, drawing), [Dk, Dh, Db, Dm, Dn, Df, Dx, Do] = L, r = rng(29), A = [.055, .1, .145, .195, .23, .275];
+  // ---- the land ----
+  const gH = line([[0, 62], [70, 56], [112, 60], [170, 70], [240, 74], [310, 66], [380, 60], [430, 62]]);              // far hills
+  const gB = line([[0, 74], [60, 70], [108, 66], [150, 73], [205, 84], [250, 88], [320, 84], [380, 78], [430, 74]]);   // the far side of town
+  const gM = line([[0, 86], [70, 82], [125, 81], [175, 88], [230, 95], [290, 98], [360, 94], [430, 86]]);              // the middle of town
+  const gF = line([[0, 100], [70, 96], [120, 95.5], [180, 100], [236, 104.5], [290, 107], [350, 108], [430, 100]]);    // the near roofs
+  const gX = x => { x = ((x % W) + W) % W; return x >= 300 || x <= 58 ? 104 : x < 70 ? 104 + (x - 58) * .5 : x > 290 ? 110 - (x - 290) * .6 : 110; };   // the cathedral's terrace, and the street below it
+  // far hills with a little castle on the nearer one
+  Dh.fill(A[0], hard(under(gH)), 'solid');
+  { const x = 108, y = gH(108) + 1; Dh.fill(A[0], [R4(x - 9, y - 9, x + 9, y), R4(x - 12, y - 13, x - 7, y), R4(x + 5, y - 17, x + 10.4, y), [[x + 4.4, y - 17], [x + 7.7, y - 23.4], [x + 11, y - 17]], R4(x - 3, y - 12.6, x + 2, y)].map(p => hard(p)), 'solid');
+    Dh.raw(A[0], [-12, -10.2, -8.4].map(q => `M${f(x + q)} ${f(y - 14.4)}h1.1v1.6h-1.1z`).join('') + [-9, -6.4, -3.8, 2.6].map(q => `M${f(x + q)} ${f(y - 10.3)}h1.3v1.5h-1.3z`).join(''), 'solid'); Dh.raw(.4, `M${f(x + 7.1)} ${f(y - 12.6)}h1.2v1.8h-1.2z`, 'lit'); }
+  // ---- the town: steep roofs in rows that overlap, each house a little different ----
+  const town = (D, a, g, seed, x0, x1, o) => { const q = rng(seed); D.fill(a, hard(under(g)), 'solid'); let roofs = [], lit = '', dark = '', lines = '';
+    for (let x = x0; x < x1;){ const w = o.w0 + q() * (o.w1 - o.w0), wall = o.h0 + q() * (o.h1 - o.h0), base = g(x + w / 2) + 2, kind = q(), top = base - wall;
+      if (kind < .12 && o.towers){ const tw = w * .56, th = wall * 1.9; D.fill(a, [hard(R4(x, base - th, x + tw, base)), hard([[x - 1, base - th], [x + tw / 2, base - th - tw * 1.5], [x + tw + 1, base - th]])], 'solid'); roofs.push([[x + tw / 2, base - th - tw * 1.5], [x + tw + 1, base - th], [x + tw / 2, base - th]]);
+        if (q() < .7) lit += `M${f(x + tw / 2 - .7)} ${f(base - th + 3)}h1.4v2.2h-1.4z`; x += tw * .9; continue; }
+      if (kind < .56){ const rh = w * (.62 + q() * .3); D.fill(a, [hard(R4(x, top, x + w, base)), hard([[x - .8, top], [x + w / 2, top - rh], [x + w + .8, top]])], 'solid'); roofs.push([[x + w / 2, top - rh], [x + w + .8, top], [x + w / 2, top]]);   // gable towards us
+        if (o.fine) lines += `M${f(x + w / 2)} ${f(top - rh + 1.6)}V${f(top - 1)}`; }
+      else { const rh = wall * (.55 + q() * .3), sk = 1.6 + q() * 1.4; D.fill(a, [hard(R4(x, top, x + w, base)), hard([[x - .8, top], [x + sk, top - rh], [x + w - sk, top - rh], [x + w + .8, top]])], 'solid'); roofs.push([[x - .8, top], [x + sk, top - rh], [x + w - sk, top - rh], [x + w + .8, top]]);    // roof side-on
+        if (o.fine && q() < .6){ const dx = x + w * (.3 + q() * .4); D.fill(a, hard([[dx - 1.5, top - rh * .3], [dx, top - rh * .3 - 2.4], [dx + 1.5, top - rh * .3]]), 'solid'); } }
+      if (q() < .5){ const cx2 = x + w * (.2 + q() * .6); D.fill(a, hard(R4(cx2, top - wall * .9 - 2, cx2 + 1.5, top)), 'solid'); }
+      const n = Math.max(1, Math.floor((w - 3) / 3.6)), sx = x + (w - (n * 3.6 - 1.8)) / 2; for (let i = 0; i < n; i++) for (let ry = top + 2.2; ry + 2 < base - 1.5; ry += 4.2){ const d = `M${f(sx + i * 3.6)} ${f(ry)}h1.8v2.2h-1.8z`; if (q() < o.lit) lit += d; else if (o.fine) dark += d; }
+      x += w * (.78 + q() * .34); }
+    roofs.forEach(p => D.fill(.035, hard(p), 'roof')); if (lit) D.raw(o.glow, lit, 'lit'); if (dark) D.raw(.07, dark, 'dark'); if (lines) D.rawLine(.1, .5, lines); };
+  town(Db, A[1], gB, 5, 60, 262, { w0: 6, w1: 10, h0: 4, h1: 8, lit: .1, glow: .34, towers: true });
+  town(Dm, A[2], gM, 17, 40, 250, { w0: 8, w1: 13, h0: 6, h1: 11, lit: .13, glow: .46, towers: true, fine: true });
+  // ---- the nave, running away from us to the left behind the west front ----
+  { const S = (a, pts) => Dn.fill(a, hard(pts), 'solid');
+    S(A[3], [[318, 57], [240, 63.6], [232, 68], [227, 76], [227, 99], [318, 106]]);                                    // roof, walls and the round east end as one mass
+    S(A[3], [[261, 100], [261, 67], [271.5, 54], [282, 67], [282, 102]]);                                               // the transept, gable towards us
+    S(A[3], [[269, 62], [271.5, 27], [274, 62]]); S(A[3], R4(271, 24.6, 272, 28.6)); S(A[3], R4(270, 25.8, 273, 26.8));  // the spire over the crossing
+    [[304, 0], [293, .6], [252.5, 2.6], [243.6, 3.2], [235, 3.8]].forEach(([x, d]) => { S(A[3], spikeUp(x, 100, 76 + d, 2.2)); Dn.rawLine(.2, .6, `M${f(x)} ${f(81 + d)}Q${f(x + 2.6)} ${f(74.5 + d)} ${f(x + 6)} ${f(72.6 + d * .8)}`); });   // buttress piers and the arches that fly from them
+    [[260.4, 66], [282.6, 66]].forEach(([x, y]) => S(A[3], spikeUp(x, y + 6, y - 6, 1.8)));
+    Dn.fill(.045, [hard([[318, 57], [240, 63.6], [232, 68], [233, 73], [318, 69]])], 'roof');                           // the roof catches the moon
+    Dn.rawLine(.16, .55, 'M318 69L233 73M318 84L228 86M318 88.6L228 89.6M271.5 54V62M261 67H282');
+    Dn.raw(.36, [[297.4, 82.6, 2.4, 7], [286.6, 82.9, 2.3, 6.8], [256, 84, 2.1, 6.2], [247.4, 84.4, 2, 5.8], [238.8, 84.8, 1.9, 5.4], [230.6, 85.4, 1.7, 5]].map(a => lancet(...a)).join('') + [[298, 99.4, 2, 5], [287, 99, 2, 5], [247.6, 97.6, 1.8, 4.4], [239, 97.2, 1.7, 4.2]].map(a => lancet(...a)).join(''), 'lit');
+    Dn.raw(.5, lancet(266, 92, 2.4, 9) + lancet(274.6, 92, 2.4, 9), 'lit2'); Dn.ring(.5, .7, [271.5, 71], 3.1); for (let i = 0; i < 6; i++){ const an = Math.PI * i / 3; Dn.dot(.5, [271.5 + 1.75 * Math.cos(an), 71 + 1.75 * Math.sin(an)], .68, 'lit2'); } }
+  // the near roofs, below the nave: bigger houses, more light in the windows
+  town(Df, A[4], gF, 43, 64, 300, { w0: 11, w1: 17, h0: 7, h1: 12, lit: .2, glow: .6, towers: false, fine: true });
+  // ---- the terrace and the west front ----
+  const S = pts => Dx.fill(A[5], hard(pts), 'solid'), cx = 348;
+  Dx.fill(A[5], hard(under(gX, 2)), 'solid');
+  [[316, 336], [360, 380]].forEach(([x0, x1]) => { const m = (x0 + x1) / 2; S(R4(x0, 36, x1, 104)); S([[x0 + .4, 36.4], [m, 4.6], [x1 - .4, 36.4]]); S(R4(m - .5, 1, m + .5, 6)); S(R4(m - 1.7, 2.3, m + 1.7, 3.3));   // tower, spire, cross
+    [x0 + .9, x1 - .9].forEach(x => S(spikeUp(x, 37, 26.4, 2.4))); [x0 - 1.7, x1 + .2].forEach(x => { S(R4(x, 82, x + 1.5, 104)); S(R4(x + .2, 58, x + 1.3, 82)); S(spikeUp(x + .75, 59, 52.6, 1.3)); });
+    Dx.fill(.05, hard([[m, 4.6], [x1 - .4, 36.4], [m, 36.4]]), 'lift'); Dx.rawLine(.18, .55, `M${x0} 84H${x1}M${x0} 80H${x1}M${x0} 56H${x1}M${x0} 36.6H${x1}M${m} 8V36`);
+    Dx.raw(.55, lancet(m - 5.4, 77, 3, 11) + lancet(m + 2.4, 77, 3, 11), 'lit'); Dx.raw(.13, lancet(m - 5.6, 53, 3.4, 11.5) + lancet(m + 2.2, 53, 3.4, 11.5), 'dim'); Dx.rawLine(.2, .5, [41.5, 44.5, 47.5, 50.5].map(y => `M${m - 5.6} ${y}h3.4M${m + 2.2} ${y}h3.4`).join(''));
+    Dx.raw(.34, arch(m - 4, m + 4, 104, 96.4, 90.6), 'door'); Dx.rawLine(.2, .5, `M${m - 5.4} 104V96Q${m - 5.4} 91 ${m} 88.8Q${m + 5.4} 91 ${m + 5.4} 96V104`); Dx.dot(.5, [m, 31.4], .7, 'lit') });
+  S(R4(336, 54, 360, 104)); S([[335.6, 54.4], [cx, 40.6], [360.4, 54.4]]); S(R4(cx - .5, 36, cx + .5, 41.6)); S(R4(cx - 1.6, 37.6, cx + 1.6, 38.6));
+  [[302, 316], [380, 394]].forEach(([x0, x1], i) => { S(i ? [[x0, 104], [x0, 78], [x1, 85], [x1, 104]] : [[x0, 104], [x0, 85], [x1, 78], [x1, 104]]); S(spikeUp(i ? x1 - 1 : x0 + 1, 86, 75, 2)); Dx.raw(.4, lancet((x0 + x1) / 2 - 1.2, 100, 2.4, 8), 'lit2'); });
+  S(R4(298, 104, 398, 106.4)); Dx.rawLine(.18, .5, 'M300 105.2H396M336 84H360M336 62H360M336 54.6H360M340 54.6L348 45L356 54.6');
+  // the rose window: a ring of petals round a boss
+  { const c = [cx, 72.6]; Dx.ring(.55, .8, c, 7.4); Dx.dot(.14, c, 7.4, 'glass'); for (let i = 0; i < 10; i++){ const an = Math.PI * 2 * i / 10, u = [Math.cos(an), Math.sin(an)], n = [-u[1], u[0]], p = (k, s) => [c[0] + u[0] * k + n[0] * s, c[1] + u[1] * k + n[1] * s];
+      Dx.fill(.6, { s: p(2.5, 0), g: [[p(3.6, 1.5), p(5.4, 1.6), p(6.5, 0)], [p(5.4, -1.6), p(3.6, -1.5), p(2.5, 0)]], z: true }, 'lit3'); } Dx.dot(.6, c, 1.5, 'lit3'); }
+  Dx.raw(.34, Array.from({ length: 7 }, (_, i) => lancet(337.7 + i * 3.1, 61.2, 1.9, 3.2)).join(''), 'door');                                         // the gallery under the gable
+  Dx.raw(.46, arch(342, 354, 104, 94, 85.6), 'portal'); Dx.rawLine(.24, .55, 'M340.4 104V93.6Q340.4 87 348 83.4Q355.6 87 355.6 93.6V104M348 104V91'); Dx.dot(.5, [cx, 48.6], 1.1, 'lit');
+  // what stands on the terrace beside it: the chapter house with its round tower, and a wall with a gate
+  { S(R4(398, 88, 420, 104)); S([[397, 88], [409, 78.6], [421, 88]]); S(R4(420, 80, 430, 104)); S(R4(0, 80, 2, 104)); S([[419, 80], [426, 67], [430, 73.4], [430, 80]]); S([[0, 73.4], [3, 80], [0, 80]]);
+    Dx.raw(.5, lancet(402.6, 100, 2.2, 6.4) + lancet(407.9, 100, 2.2, 6.4) + lancet(413.2, 100, 2.2, 6.4) + `M424 88h1.7v2.6h-1.7z`, 'lit2'); Dx.fill(.04, hard([[409, 78.6], [421, 88], [409, 88]]), 'lift');
+    S(R4(6, 92, 58, 104)); Dx.raw(A[5], Array.from({ length: 9 }, (_, i) => `M${f(6 + i * 6)} 90h3.4v2h-3.4z`).join(''), 'solid'); S(R4(26, 84, 40, 104)); S([[25, 84], [33, 76.6], [41, 84]]); Dx.raw(.4, arch(30, 36, 104, 97.6, 93.6), 'lit2'); Dx.rawLine(.16, .5, 'M6 96.4H26M40 96.4H58'); }
+  // the stair up from the street, lamps, a bare tree by the steps
+  { let d = ''; for (let i = 0; i < 5; i++) d += `M${f(290.4 + i * 2)} ${f(109.4 - i * 1.2)}h2.2`; Dx.rawLine(.2, .6, d);
+    [[72, 109.6], [276, 110]].forEach(([x, y]) => { Dx.rawLine(A[5], .8, `M${x} ${y + 1}V${y - 6}`); Dx.raw(A[5], `M${x - 1.4} ${y - 8.6}h2.8v2.8h-2.8z`, 'solid'); Dx.dot(.8, [x, y - 7.2], .75, 'lamp'); });
+    const tw = [], br = rng(4), grow = (p, an, len, d) => { const e = [p[0] + Math.sin(an) * len, p[1] - Math.cos(an) * len]; tw.push(`M${f(p[0])} ${f(p[1])}L${f(e[0])} ${f(e[1])}`); if (d > 0){ grow(e, an - .45 - br() * .3, len * .7, d - 1); grow(e, an + .4 + br() * .3, len * .72, d - 1); } }; grow([307, 110.6], -.06, 8.6, 3); Dx.rawLine(A[5], .8, tw.join('')); }
+  // ---- over everything: mist in the valley, chimney smoke ----
+  for (let y = 34; y < H; y += 11) Do.fill(.008, hard([[0, y], [W, y], [W, H], [0, H]]), 'haze' + y);
+  const fog = (D, list) => list.forEach(([fx, fy, rx, ry], k) => { for (let i = 0; i < 6; i++){ const q = 1 - i * .14, a = rx * q, b = ry * q, sk = (k % 2 ? 1 : -1) * a * .12; D.fill(.0095, { s: [fx - a, fy], g: [[[fx - a * .5 + sk, fy - b * 1.5], [fx + a * .5 + sk, fy - b * 1.5], [fx + a, fy]], [[fx + a * .5, fy + b * 1.1], [fx - a * .5, fy + b * 1.1], [fx - a, fy]]], z: true }, 'fog' + i); } });
+  fog(Dh, [[190, 74, 80, 4.4]]); fog(Db, [[150, 86, 70, 3.8]]); fog(Dm, [[210, 98, 64, 3.6], [90, 94, 40, 3]]);
+  [[150, gF(150) - 16], [224, gF(224) - 17]].forEach(([sx, sy]) => [[0, -2, 1.3], [1, -5.4, 1.8], [-.4, -9.4, 2.3], [1.4, -13.6, 2.8]].forEach(([dx, dy, q], i) => Df.fill(.045 - i * .008, soft([[sx + dx - q, sy + dy], [sx + dx - q * .3, sy + dy - q * .8], [sx + dx + q, sy + dy - q * .2], [sx + dx + q * .5, sy + dy + q * .7], [sx + dx - q * .5, sy + dy + q * .6]]), 'smoke' + i)));
+  // ---- sky: stars on a wide tile, thin cloud ----
+  const St = drawing(), sr = rng(11), SW = 860; for (let i = 0; i < 70; i++){ const x = 3 + sr() * (SW - 6), y = 3 + Math.pow(sr(), 1.4) * 78, rr = .42 + sr() * sr() * .9; St.raw(+(.16 + sr() * .26).toFixed(2), `M${f2(x - rr)} ${f2(y)}a${f2(rr)} ${f2(rr)} 0 1 1 ${f2(2 * rr)} 0a${f2(rr)} ${f2(rr)} 0 1 1 ${f2(-2 * rr)} 0Z`, 'st'); }
+  [[150, 34, 70], [520, 52, 86], [760, 28, 58]].forEach(([x, y, w]) => { for (let i = 0; i < 3; i++){ const ww = w * (1 - i * .24), hh = 2.6 - i * .5, c = x + i * 5; St.raw(.022, `M${f(c - ww / 2)} ${y}C${f(c - ww / 4)} ${f(y - hh)} ${f(c + ww / 4)} ${f(y - hh)} ${f(c + ww / 2)} ${y}C${f(c + ww / 4)} ${f(y + hh * .7)} ${f(c - ww / 4)} ${f(y + hh * .7)} ${f(c - ww / 2)} ${y}Z`, 'cloud' + i); } });
+  // The moon is part of the picture itself (not the corner piece the other banners use, which sits a different distance
+  // from the buildings on every screen width): plain and full, hanging between the two spires and clear of the gable,
+  // touching nothing, wherever the banner is shown. It is the farthest thing, so every solid shape hides it.
+  { const mc = [348, 18], MR = 12.5, mo = ([x, y]) => [mc[0] + (x - 100) * MR / 16, mc[1] + (y - 24) * MR / 16];
+    Dk.dot(.34, mc, MR, 'disc'); Dk.dot(.12, mc, MR, 'land'); Dk.hole(.12, [soft([[90, 16], [94, 11.5], [100, 12.4], [101.5, 15.6], [96, 16.4]].map(mo)), soft([[101, 22.5], [107, 21.5], [110.5, 25], [108, 28.5], [102.5, 27.6]].map(mo)), soft([[90.5, 23.4], [95, 22.6], [97, 26.6], [93.5, 28.4], [90, 27]].map(mo)), soft([[98, 32], [102, 31.4], [103.4, 34.4], [100, 36.2], [97, 34.6]].map(mo))], 'land'); }
+  const ops = [], start = []; L.forEach(D => { start.push(ops.length); ops.push(...D.ops()); });
+  const cut = [0, 1, 2, 3, 4, 5].map(k => [start[k], start[k + 1], [1, 2, 3, 4, 5, 6].filter(j => j > k).map(j => start[j])]);
+  return { sky: { w: W, h: H, ops, cut }, moon: null, stars: { w: SW, h: 150, ops: St.ops() }, moonAt: [0, 0], front: [0, 1, 2, 3, 4, 5, 6].map(k => start[k]) };   // the moon's disc hides the stars behind it too
+}
+return { detailed };
+})();
+// Foggy town "Detailed" (the original Foggy town above stays as "Minimal").
+const FOG_SCENES = (()=>{
+const { W, f, f2, rng, hard, soft, map, text, at, P, drawing } = SCENE_KIT;
+const H = 116, VX = 346, VY = 72;
+
+// Perspective: u is how far down the street (0 = the near corner at the strip's edge), h is height above the pavement.
+const X = (side, u) => side < 0 ? VX - VX / (1 + u) : VX + (W - VX) / (1 + u);
+const pt = (side, u, h, foot = 36.5) => [X(side, u), VY + (foot - h) / (1 + u)];
+const fogAt = u => Math.exp(-u * .5);                                                         // how much of a thing survives the fog at that distance
+const step = (a, q = .01) => Math.max(q, Math.round(a / q) * q);
+
+function detailed(){
+  const Dfar = drawing(), Ds = drawing(), Dd = drawing(), Do = drawing(), r = rng(19);
+  // ---- beyond the end of the street: hills, the water tower, a steeple ----
+  { const pts = [[0, H], [0, 61]]; for (let x = 10; x <= W; x += 10) pts.push([x, 61 - 3.2 * Math.sin(x * .0146 * 2 + 1) - 1.6 * Math.sin(x * .0146 * 5 + .4)]); pts.push([W, H]); Dfar.fill(.04, hard(pts), 'hill');
+    let d = []; const q = rng(3); for (let x = 2; x < W; x += 3.4 + q() * 3){ const y = 61 - 3.2 * Math.sin(x * .0146 * 2 + 1) - 1.6 * Math.sin(x * .0146 * 5 + .4) + 1, hh = 3 + q() * 4.4; d.push(hard([[x - 1.5, y], [x, y - hh], [x + 1.5, y]])); } Dfar.fill(.04, d, 'hill'); }
+  Dfar.fill(.075, [hard([[320, 40], [338, 40], [338, 50], [320, 50]]), hard([[319, 40.4], [329, 34.6], [339, 40.4]]), hard([[321.6, 50], [323.2, 50], [322.8, 76], [321.2, 76]]), hard([[334.8, 50], [336.4, 50], [336.8, 76], [335.2, 76]]), hard([[328.3, 50], [329.7, 50], [329.7, 76], [328.3, 76]])], 'tower'); Dfar.rawLine(.07, .5, 'M322 60L336 54M336 60L322 54M320 44.6H338');
+  Dfar.fill(.06, [hard([[361, 76], [361, 56], [364, 46.5], [367, 56], [367, 76]]), hard([[363.6, 47.5], [363.6, 42.6], [364.4, 42.6], [364.4, 47.5]]), hard([[362.6, 44.4], [365.4, 44.4], [365.4, 45.1], [362.6, 45.1]])], 'steeple');
+  // ---- the two sides of the street ----
+  // each building is one face in perspective: [from, to, height, kind]; its windows, shopfront and trim follow the same lines
+  const row = (side, list) => list.forEach(([u0, u1, Hh, kind], k) => { const um = (u0 + u1) / 2, fg = fogAt(um), a = step(Math.max(.045, (side < 0 ? .265 : .295) * fg)), q = (u, h) => pt(side, u, h), wd = u1 - u0, tag = 'f' + side + k;
+    const gable = kind === 'house' ? 17 : 0, body = [q(u0, -4.5 * 0), q(u0, Hh), ...(gable ? [q(um, Hh + gable)] : []), q(u1, Hh), q(u1, 0)]; Ds.fill(a, hard(body), tag);
+    const quad = (ua, ub, h0, h1) => hard([q(ua, h0), q(ua, h1), q(ub, h1), q(ub, h0)]), dim = step(.045 * fg + .012, .005), lit = step(.5 * fg + .08, .02);
+    if (kind === 'cinema'){ Ds.fill(a, hard([q(u0 + wd * .16, Hh), q(u0 + wd * .16, Hh + 26), q(u0 + wd * .3, Hh + 26), q(u0 + wd * .3, Hh)]), tag); Dd.fill(step(.3 * fg, .02), quad(u0 + wd * .19, u0 + wd * .27, Hh - 20, Hh + 23), 'fin'); Dd.fill(dim * 2, quad(u0 + wd * .04, u1 - wd * .04, 27, 37), 'marq' + k); }
+    // upper floors
+    const floors = []; for (let h0 = kind === 'house' ? 34 : 40; h0 + 16 <= Hh - (kind === 'house' ? 0 : 5); h0 += 24) floors.push(h0);
+    const n = Math.max(2, Math.round(wd / (.105 + um * .03))); floors.forEach(h0 => { for (let c = 0; c < n; c++){ const ua = u0 + wd * (c + .24) / n, ub = u0 + wd * (c + .76) / n; if (fg < .2) continue; if (r() < .09 && !(kind === 'corner' && side < 0)) Dd.fill(Math.min(lit, .46), quad(ua, ub, h0, h0 + 15), 'lit'); else Dd.fill(dim, quad(ua, ub, h0, h0 + 15), 'pane' + side + k); } });
+    if (gable && fg > .25) Dd.fill(dim, quad(um - wd * .09, um + wd * .09, Hh + 2, Hh + 9), 'pane' + side + k);
+    // street level: a shopfront (or a door and a window), an awning on some, a line of trim under the roof
+    if (fg > .16){ if (kind === 'house'){ Dd.fill(dim, [quad(u0 + wd * .12, u0 + wd * .36, 8, 24), quad(u0 + wd * .64, u0 + wd * .88, 8, 24)], 'pane' + side + k); Dd.fill(dim * .8, quad(u0 + wd * .44, u0 + wd * .56, 0, 22), 'pane' + side + k); }
+      else { Dd.fill(dim, [quad(u0 + wd * .07, u0 + wd * .4, 4, 25), quad(u0 + wd * .6, u0 + wd * .93, 4, 25)], 'pane' + side + k); Dd.fill(dim * .8, quad(u0 + wd * .44, u0 + wd * .56, 0, 25), 'pane' + side + k);
+        if (kind === 'shop' || kind === 'corner') Dd.fill(step(.06 * fg + .01, .005), hard([q(u0 + wd * .04, 27), q(u0 + wd * .04, 33), q(u1 - wd * .04, 33), q(u1 - wd * .04, 27)]), 'awn' + side + k); }
+      if (!gable) Dd.line(step(.16 * fg, .02), .6, hard([q(u0, Hh - 3.4), q(u1, Hh - 3.4)], false)); }
+    Dd.line(step(.12 * fg, .02), .5, hard([q(u1, 0), q(u1, Hh)], false));                                              // the corner where the next building starts
+  });
+  row(-1, [[0, .36, 104, 'corner'], [.36, .74, 72, 'shop'], [.74, 1.2, 50, 'house'], [1.2, 1.75, 86, 'cinema'], [1.75, 2.45, 64, 'shop'], [2.45, 3.3, 46, 'house'], [3.3, 4.4, 70, 'flat'], [4.4, 6, 60, 'flat'], [6, 8.5, 52, 'flat'], [8.5, 13, 62, 'flat'], [13, 24, 50, 'flat']]);
+  row(1, [[0, .36, 104, 'corner'], [.36, .8, 66, 'shop'], [.8, 1.4, 48, 'house'], [1.4, 2.2, 78, 'flat'], [2.2, 3.4, 58, 'shop'], [3.4, 5, 68, 'flat'], [5, 8, 54, 'flat'], [8, 14, 60, 'flat']]);
+  // ---- the ground: pavements, the road with its broken centre line ----
+  Dd.fill(.05, [hard([[0, 108.5], [VX, VY], [0, 113]]), hard([[W, 108.5], [VX, VY], [W, 113]])], 'pave'); Dd.fill(.085, hard([[0, 113], [VX, VY], [W, 113], [W, H], [0, H]]), 'road');
+  { const c = u => { const s = 1 / (1 + u); return [(X(-1, u) + X(1, u)) / 2, VY + 41 * s, s]; }, d = []; [[.02, .1], [.24, .4], [.62, .88], [1.2, 1.6], [2.1, 2.8], [3.6, 4.8], [6, 8]].forEach(([a, b]) => { const p = c(a), q = c(b); d.push(hard([[p[0] - 1.3 * p[2], p[1]], [q[0] - 1.3 * q[2], q[1]], [q[0] + 1.3 * q[2], q[1]], [p[0] + 1.3 * p[2], p[1]]])); }); Dd.fill(.16, d, 'dash'); }
+  // ---- poles down the left kerb, wires sagging between them, crows ----
+  { const us = [.15, .9, 1.9, 3.2, 5, 8], top = u => [X(-1, u), VY + (41 - 74) / (1 + u)]; let prev = [[0, 47], [0, 49.4]];
+    us.forEach((u, i) => { const s = 1 / (1 + u), a = step(Math.max(.06, .3 * fogAt(u)), .02), x = X(-1, u), y0 = VY + 41 * s, t = top(u), w = Math.max(.5, +(1.9 * s).toFixed(1));
+      Dd.rawLine(a, w, `M${f(x)} ${f(y0)}V${f(t[1])}M${f(x - 5.4 * s)} ${f(t[1] + 3 * s)}H${f(x + 5.4 * s)}M${f(x - 4 * s)} ${f(t[1] + 8 * s)}H${f(x + 4 * s)}`);
+      const ends = [[x - 5.4 * s, t[1] + 3 * s], [x + 5.4 * s, t[1] + 3 * s]]; ends.forEach((e, j) => { const p = prev[j], sag = (i ? 7 : 4) * s; Dd.rawLine(step(Math.max(.05, .2 * fogAt(u)), .02), Math.max(.4, +(.8 * s + .2).toFixed(1)), `M${f(p[0])} ${f(p[1])}Q${f((p[0] + e[0]) / 2)} ${f((p[1] + e[1]) / 2 + sag)} ${f(e[0])} ${f(e[1])}`); }); prev = ends; });
+    [[98, 55.6, 1], [106, 56.6, .9], [124, 58.2, .85]].forEach(([x, y, s]) => Dd.fill(.3, P('M-3.7 -3.3L-2.4 -3.9L-1.6 -4.7L-.4 -4.3L1.6 -3.1L4.8 -1.4L4.3 -.7L1.8 -1.2L.5 -.6L.5 0L0 0L0 -.7L-.7 -.9L-.7 0L-1.2 0L-1.2 -1.3L-2.2 -2.5L-2.5 -3.1Z', at(x, y, s * .8)), 'crow')); }
+  // ---- the signal over the road, the car at the kerb, a hydrant ----
+  { const u = 1.9, s = 1 / (1 + u), y = VY + (41 - 60) * s, xa = X(-1, u), xb = X(1, u), xm = xa + (xb - xa) * .5; Dd.rawLine(.14, .5, `M${f(xa)} ${f(y - 2.4)}Q${f(xm)} ${f(y + 1.4)} ${f(xb)} ${f(y - 2.4)}M${f(xm)} ${f(y - .4)}v1.6`);
+    Dd.raw(.3, `M${f(xm - 1.2)} ${f(y + 1.2)}h2.4v5.2h-2.4z`, 'head'); Dd.dot(.9, [xm, y + 3.8], .7, 'amber'); [1.6, 2.6, 3.6, 4.8, 6, 7.4].forEach((q, i) => Do.dot(.015, [xm, y + 3.8], q, 'sg' + i)); }
+  { const K = 1.5, q = (u, h) => pt(-1, .7 + (u - .7) * K, h * K, 45.4), a = step(.27 * fogAt(.7)); Dd.fill(a, hard([[.62, 2], [.62, 8.6], [.636, 9.8], [.664, 10.2], [.69, 15.2], [.748, 15.2], [.776, 10.6], [.8, 9.8], [.806, 7], [.8, 2]].map(([u, h]) => q(u, h))), 'car'); [.648, .782].forEach(u => Dd.dot(a, q(u, 1.6), 2.3 * K / (1 + .7 + (u - .7) * K), 'car'));
+    Dd.fill(.06, hard([[.694, 10.8], [.697, 14.2], [.744, 14.2], [.768, 10.8]].map(([u, h]) => q(u, h))), 'glass'); Dd.dot(.5, q(.621, 6.6), .7, 'tail');
+    const hq = (u, h) => pt(-1, u, h, 39.4), ha = step(.27 * fogAt(.42)); Dd.fill(ha, hard([[.414, 0], [.414, 5.4], [.418, 6.6], [.426, 6.6], [.43, 5.4], [.43, 0]].map(([u, h]) => hq(u, h))), 'hyd'); Dd.dot(ha, hq(.422, 6.8), 1.1, 'hyd'); }
+  // ---- fog: wisps high up, banks lying across the street at different distances, thickest where the street ends ----
+  const bank = (list, a, n = 6) => list.forEach(([cx, cy, rx, ry], k) => { for (let i = 0; i < n; i++){ const q = 1 - i * (.84 / n), A = rx * q, B = ry * q, sk = (k % 2 ? 1 : -1) * A * .12; Do.fill(a, { s: [cx - A, cy], g: [[[cx - A * .5 + sk, cy - B * 1.5], [cx + A * .5 + sk, cy - B * 1.5], [cx + A, cy]], [[cx + A * .5, cy + B * 1.1], [cx - A * .5, cy + B * 1.1], [cx - A, cy]]], z: true }, 'fog' + i); } });
+  bank([[150, 22, 95, 5], [372, 30, 80, 4.5]], .007, 4); bank([[346, 70, 74, 9], [300, 80, 92, 7], [386, 84, 60, 6]], .014); bank([[70, 92, 120, 9], [214, 100, 130, 8], [400, 104, 90, 7]], .012);
+  { let d = ''; for (let y = 60; y < H; y += 3) d += `M0 ${y}H${W}V${H}H0Z`; Do.raw(.004, d, 'haze'); }
+  // drifting flakes in place of stars
+  const fr = rng(31), flakes = []; for (let i = 0; i < 16; i++){ const x = 4 + fr() * 172, y = 4 + fr() * 62, rr = .6 + fr() * .9; flakes.push([`M${f(x - rr)} ${f(y)}a${f2(rr)} ${f2(rr)} 0 1 0 ${f2(2 * rr)} 0a${f2(rr)} ${f2(rr)} 0 1 0 ${f2(-2 * rr)} 0Z`, +(.14 + fr() * .2).toFixed(2), 0, 0, null]); }
+  const far = Dfar.ops(), solid = Ds.ops(), ops = [...far, ...solid, ...Dd.ops(), ...Do.ops()];
+  return { sky: { w: W, h: H, ops, cut: [[0, far.length, solid.map((_, i) => far.length + i)]] }, moon: null, stars: { w: 180, h: 70, ops: flakes }, moonAt: [0, 0] };
+}
+return { detailed };
+})();
+// Clouds "Detailed" (the original Clouds above stays as "Minimal").
+const CLOUD_SCENES = (()=>{
+const { W, f, f2, rng, hard, soft, map, text, at, P, drawing } = SCENE_KIT;
+const H = 116, SUN = [337, 33];
+
+const arcs = (cx, cy, r, sw) => `M${f2(cx - r)} ${f2(cy)}a${f2(r)} ${f2(r)} 0 1 ${sw} ${f2(2 * r)} 0a${f2(r)} ${f2(r)} 0 1 ${sw} ${f2(-2 * r)} 0Z`;
+const copies = (cx, r, fn) => { fn(0); if (cx - r < 0) fn(W); if (cx + r > W) fn(-W); };
+// one puff of a cloud
+const puff = (D, a, [cx, cy, r]) => copies(cx, r, dx => D.raw(a, arcs(cx + dx, cy, r, 1), 'solid'));
+const toSun = (cx, cy) => { const dx0 = SUN[0] - cx, sx = dx0 > W / 2 ? dx0 - W : dx0 < -W / 2 ? dx0 + W : dx0, sy = SUN[1] - cy, l = Math.hypot(sx, sy) || 1; return [sx / l, sy / l]; };
+function shade(D, list, base, o){ const all = []; list.forEach(c => { all.push(c); if (c[0] - c[2] < 6) all.push([c[0] + W, c[1], c[2]]); if (c[0] + c[2] > W - 6) all.push([c[0] - W, c[1], c[2]]); });
+  if (o.lit) list.forEach(([cx, cy, r]) => { if (r < o.min) return; const u = toSun(cx, cy), d = r * (o.deep || .2); copies(cx, r, dx => D.raw(o.lit, arcs(cx + dx + u[0] * d, cy + u[1] * d * .8 - d * .5, r - d * 1.25, 1), 'lit')); });
+  let rim = ''; all.forEach(([cx, cy, r], i) => { if (r < o.min * .8) return; const u = toSun(cx, cy), mid = Math.atan2(u[1] - .55, u[0]), span = o.span || 1.25, run = [];             // the lit edge leans towards the sky as well as the sun
+    const flush = () => { if (run.length > 2){ const a0 = run[0], a1 = run[run.length - 1], p = t => `${f(cx + r * Math.cos(t))} ${f(cy + r * Math.sin(t))}`; rim += `M${p(a0)}A${f(r)} ${f(r)} 0 0 1 ${p(a1)}`; } run.length = 0; };
+    for (let k = -12; k <= 12; k++){ const t = mid + span * k / 12, x = cx + (r + .35) * Math.cos(t), y = cy + (r + .35) * Math.sin(t), open = y < base && x > -3 && x < W + 3 && !all.some((q, j) => j !== i && Math.hypot(x - q[0], y - q[1]) < q[2] - .1); if (open) run.push(t); else flush(); } flush(); });
+  if (rim) D.rawLine(o.rim, o.w, rim); }
+// hot-air balloon hanging from (0,0) = the bottom of its basket (the shape the original Clouds uses)
+const ENV = 'M0 -34C13 -34 15 -20 8 -11L3.2 -4.5L-3.2 -4.5L-8 -11C-15 -20 -13 -34 0 -34Z', GORES = 'M0 -34L0 -4.5M0 -34C-7 -28 -7 -14 -3.2 -4.5M0 -34C7 -28 7 -14 3.2 -4.5M-3 -4.5L-2.2 -1.6M3 -4.5L2.2 -1.6';
+function balloon(D, a, x, y, s){ const T = at(x, y, s); D.fill(a, P(ENV, T), 'solid'); D.fill(a, hard([[-2.4, -1.6], [2.4, -1.6], [2.4, 2], [-2.4, 2]].map(T)), 'solid');
+  D.fill(.07, P('M0 -34C13 -34 15 -20 8 -11L3.2 -4.5L0 -4.5C4.6 -14 4.6 -28 0 -34Z', T), 'blit'); D.line(a * .8, Math.max(.5, +(0.8 * s).toFixed(1)), P(GORES, T)); D.fill(.3, hard([[-2.4, -1.6], [2.4, -1.6], [2.4, 2], [-2.4, 2]].map(T)), 'basket'); }
+
+function detailed(){
+  const L = Array.from({ length: 7 }, drawing), [Dk, Dz, D1, D2, Dt, Dn, Do] = L, A = [0, .07, .115, .165, .21, .27];
+  // ---- the sun and its light: the farthest thing, so every cloud hides it ----
+  Dk.raw(.5, arcs(SUN[0], SUN[1], 11.5, 1), 'solid'); [14, 16.5, 19, 21.5, 24, 26.5, 29].forEach((q, i) => Dk.raw(.008, arcs(SUN[0], SUN[1], q, 1), 'glow' + i));
+  [[-172, 3.2, 250], [-158, 5.5, 300], [-143, 3, 220], [-196, 4.4, 240], [-128, 6, 260], [-112, 3.4, 170], [-38, 4, 120], [-18, 5, 140]].forEach(([deg, half, len]) => { const dir = t => [Math.cos(t * Math.PI / 180), Math.sin(t * Math.PI / 180)];
+    for (let i = 0; i < 3; i++){ let l = len * (1 - i * .27); const a = dir(deg - half), b = dir(deg + half), up = Math.min(a[1], b[1]); if (up < 0) l = Math.min(l, (SUN[1] - 5 - i * 4) / -up);            // shafts that climb stop short of the top edge
+      Dk.fill(.011, hard([[SUN[0] + a[0] * 13, SUN[1] + a[1] * 13], [SUN[0] + a[0] * l, SUN[1] + a[1] * l], [SUN[0] + b[0] * l, SUN[1] + b[1] * l], [SUN[0] + b[0] * 13, SUN[1] + b[1] * 13]]), 'ray' + i); } });
+  for (let i = 0; i < 6; i++) Dk.fill(.006, hard([[0, 38 + i * 6], [W, 38 + i * 6], [W, H], [0, H]]), 'haze' + i);                    // the sky pales towards the horizon
+  [[120, 16, 110, 1.5], [250, 26, 74, 1.2], [40, 30, 60, 1.1], [396, 10, 56, 1.1]].forEach(([x, y, w, h]) => { for (let i = 0; i < 3; i++){ const ww = w * (1 - i * .25), hh = h * (1 - i * .2), c = x + i * 6; Dk.fill(.02, P(`M${f(c - ww / 2)} ${y}C${f(c - ww / 4)} ${f(y - hh)} ${f(c + ww / 4)} ${f(y - hh)} ${f(c + ww / 2)} ${y}C${f(c + ww / 4)} ${f(y + hh * .8)} ${f(c - ww / 4)} ${f(y + hh * .8)} ${f(c - ww / 2)} ${y}Z`, p => p), 'cirrus' + i); } });
+  // ---- the cloud sea: one bank = a body filled to the bottom edge and a rolling row of puffs, bigger the nearer it is ----
+  const bank = (D, a, base, seed, o) => { const q = rng(seed), list = []; D.fill(a, hard([[0, base], [W, base], [W, H], [0, H]]), 'solid');
+    for (let x = q() * 6; x < W;){ const big = q() < o.big, rad = (big ? o.rBig : o.rMin) + q() * (big ? o.rBigVar : o.rVar), y = base + (big ? -rad * .22 : rad * .22) + (q() - .5) * o.jit; list.push([x, y, rad]); x += rad * (1.02 + q() * .5); }
+    (o.heaps || []).forEach(([hx, k]) => list.push([hx, base - 9 * k, 15 * k], [hx - 14 * k, base - 2 * k, 12 * k], [hx + 15 * k, base - 3 * k, 13 * k], [hx + 3 * k, base - 21 * k, 11 * k], [hx - 8 * k, base - 16 * k, 8 * k]));
+    list.forEach(c => puff(D, a, c)); if (o.rim) shade(D, list, base, o); return list; };
+  bank(Dz, A[1], 71, 7, { rMin: 3, rVar: 3, rBig: 6, rBigVar: 3, big: .2, jit: 2, heaps: [[104, .55], [244, .42]], rim: .07, w: .5, min: 5 });
+  balloon(Dz, A[1], 44, 58, .34);
+  [[214, 52, .5], [20, 44, .42], [282, 60, .34]].forEach(([x, y, k]) => { const cs = [[-17, -8, 10], [-3, -15, 14], [13, -10, 11], [22, -5, 7]].map(([a, b, rr]) => [x + a * k, y + b * k, rr * k]); cs.forEach(c => puff(Dz, A[1], c)); Dz.fill(A[1], P(`M${f(x - 30 * k)} ${f(y)}L${f(x + 30 * k)} ${f(y)}C${f(x + 38 * k)} ${f(y)} ${f(x + 38 * k)} ${f(y - 12 * k)} ${f(x + 30 * k)} ${f(y - 12 * k)}L${f(x - 30 * k)} ${f(y - 12 * k)}C${f(x - 38 * k)} ${f(y - 12 * k)} ${f(x - 38 * k)} ${f(y)} ${f(x - 30 * k)} ${f(y)}Z`, p => p), 'solid'); });
+  bank(D1, A[2], 81, 12, { rMin: 5.5, rVar: 4.5, rBig: 11, rBigVar: 5, big: .26, jit: 4, heaps: [[196, .8]], lit: .035, rim: .1, w: .6, min: 6.5 });
+  bank(D2, A[3], 94, 37, { rMin: 8, rVar: 5, rBig: 15, rBigVar: 6, big: .28, jit: 5, heaps: [[64, 1.15]], lit: .045, rim: .13, w: .7, min: 8 });
+  balloon(D2, A[3], 150, 64, .6);
+  // ---- the tower: heaped up lobe on lobe, the light coming round its sun-side edge ----
+  const TOWER = [[330, 97, 18], [352, 99, 20], [374, 97, 17], [393, 101, 13], [311, 101, 13], [338, 81, 16], [360, 79, 18], [379, 83, 13], [322, 88, 11], [347, 63, 15], [365, 61, 14], [334, 70, 10], [379, 69, 9], [353, 47, 13], [367, 45, 10], [342, 52, 8.6], [357, 33, 10], [367, 31, 7], [348, 38, 6.6], [359, 22.6, 6.4]];
+  Dt.fill(A[4], hard([[304, 100], [400, 100], [400, H], [304, H]]), 'solid'); TOWER.forEach(c => puff(Dt, A[4], c)); shade(Dt, TOWER, 100, { lit: .06, rim: .34, w: 1, min: 6, span: 1.5, deep: .26 });                    // the silver lining
+  Dt.rawLine(.1, .7, TOWER.slice(5).map(([cx, cy, r]) => { const u = toSun(cx, cy), m = Math.atan2(u[1] - .55, u[0]), p = t => `${f(cx + r * Math.cos(t))} ${f(cy + r * Math.sin(t))}`; return `M${p(m - .85)}A${f(r)} ${f(r)} 0 0 1 ${p(m + .85)}`; }).join(''));   // the lobes, faintly, inside it
+  // ---- the near bank, and the big balloon riding in front of everything ----
+  bank(Dn, A[5], 108, 71, { rMin: 9, rVar: 5, rBig: 17, rBigVar: 6, big: .3, jit: 4, heaps: [[126, .85]], lit: .05, rim: .16, w: .8, min: 9 });
+  balloon(Dn, A[5], 286, 82, .95);
+  // birds passing the tower
+  Do.rawLine(.34, .9, [[300, 12, 1], [308.6, 8.6, .9], [309.4, 16, .9], [318, 5.6, .8], [319.4, 20, .8]].map(([x, y, s]) => `M${f(x - 3.4 * s)} ${f(y - 1.4 * s)}Q${f(x - 1.4 * s)} ${f(y - 2.2 * s)} ${f(x)} ${f(y)}Q${f(x + 1.4 * s)} ${f(y - 2.2 * s)} ${f(x + 3.4 * s)} ${f(y - 1.4 * s)}`).join(''));
+  const ops = [], start = []; L.forEach(D => { start.push(ops.length); ops.push(...D.ops()); });
+  const cut = [0, 1, 2, 3, 4].map(k => [start[k], start[k + 1], [1, 2, 3, 4, 5].filter(j => j > k).map(j => start[j])]);
+  return { sky: { w: W, h: H, ops, cut }, moon: null, stars: { w: 180, h: 70, ops: [] }, moonAt: [0, 0] };
+}
+return { detailed };
+})();
+// Lakeside "Detailed" (the original Lakeside above stays as "Minimal").
+const LAKE_SCENES = (()=>{
+const { W, f, f2, rng, hard, soft, map, text, at, P, drawing } = SCENE_KIT;
+const H = 116, WL = 58, MOON = [346, 25];
+
+const line = pts => x => { x = ((x % W) + W) % W; let i = 0; while (i < pts.length - 2 && x > pts[i + 1][0]) i++; const n = pts.length - 1, a = pts[i], b = pts[i + 1], p = pts[i === 0 ? n - 1 : i - 1], q = pts[i + 1 === n ? 1 : i + 2];
+  const t = (x - a[0]) / (b[0] - a[0]), m0 = (b[1] - p[1]) / ((b[0] - (i === 0 ? p[0] - W : p[0])) || 1) * (b[0] - a[0]), m1 = (q[1] - a[1]) / (((i + 1 === n ? q[0] + W : q[0]) - a[0]) || 1) * (b[0] - a[0]), t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * a[1] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * b[1] + (t3 - t2) * m1; };
+const down = (g, to, step = 6) => { const pts = [[0, to], [0, g(0)]]; for (let x = step; x < W; x += step) pts.push([x, g(x)]); pts.push([W, g(W - .001)], [W, to]); return pts; };
+function pine(x, base, h, w, tiers, seed, fine){ const r = rng(seed), top = base - h, tr = h * .09, th = (h - tr) / tiers, R = [], L = [];
+  for (let i = 1; i <= tiers; i++){ const y = top + th * i, k = Math.pow(i / tiers, .82), hr = (w / 2) * k * (.86 + r() * .28), hl = (w / 2) * k * (.86 + r() * .28), dr = th * (.1 + r() * .14), dl = th * (.1 + r() * .14);
+    R.push([x + hr, y + dr]); if (fine) R.push([x + hr * .74, y - th * .04], [x + hr * .62, y + dr * .7]); if (i < tiers) R.push([x + hr * .42, y - th * .16]);
+    L.unshift([x - hl, y + dl]); if (fine) L.unshift([x - hl * .62, y + dl * .7], [x - hl * .74, y - th * .04]); if (i < tiers) L.unshift([x - hl * .42, y - th * .16]); }
+  const tw = Math.max(1, w * .06); return [[x, top], ...R, [x + tw, base - tr + 1], [x + tw, base + 2], [x - tw, base + 2], [x - tw, base - tr + 1], ...L]; }
+const spike = (x, y, h, w) => [[x - w / 2, y], [x - w * .17, y - h * .52], [x - w * .33, y - h * .5], [x, y - h], [x + w * .33, y - h * .5], [x + w * .17, y - h * .52], [x + w / 2, y]];
+// What stands above the water, mirrored in it: broken bars that thin out and drift apart with depth. `polys` are the
+// outlines; a bar is drawn wherever the outline is, at the height the bar mirrors.
+function mirror(D, a, tag, polys, seed, o = {}){ const r = rng(seed), sq = o.squash || .8, max = o.depth || 40; let d = '';
+  for (let dep = 1.1, k = 0; dep < max; k++){ const ys = WL - dep / sq, xs = []; polys.forEach(p => { const c = []; for (let i = 0; i < p.length; i++){ const A = p[i], B = p[(i + 1) % p.length]; if ((A[1] - ys) * (B[1] - ys) < 0) c.push(A[0] + (B[0] - A[0]) * (ys - A[1]) / (B[1] - A[1])); } c.sort((u, v) => u - v); for (let i = 0; i + 1 < c.length; i += 2) xs.push([c[i], c[i + 1]]); });
+    xs.sort((u, v) => u[0] - v[0]); const merged = []; xs.forEach(s => { const l = merged[merged.length - 1]; if (l && s[0] <= l[1] + .4) l[1] = Math.max(l[1], s[1]); else merged.push(s.slice()); });
+    const t = dep / max, hgt = 1.1 - .35 * t; merged.forEach(([x0, x1]) => { let x = x0 + r() * 1.2 * (1 + t * 3); const end = x1 - r() * 1.2 * (1 + t * 3); while (x < end - .8){ const len = Math.min(end - x, 3 + r() * (14 - 8 * t)); if (len > .9) [0, W, -W].forEach(sh => { if (x + sh < W && x + len + sh > 0) d += `M${f(x + sh)} ${f(WL + dep)}h${f(len)}v${f(hgt)}h${f(-len)}z`; }); x += len + .8 + r() * (1.4 + 5 * t); } });
+    dep += 1.9 + .13 * k + r() * .5; }
+  if (d) D.raw(a, d, tag); }
+const HERON = [[7.4, -7.2], [4.6, -6.5], [1, -6.2], [-1.4, -6.5], [-2.6, -7.6], [-3.6, -9.6], [-4.4, -11.6], [-3.4, -13.4], [-4.2, -15.2], [-4.6, -15.9], [-8.6, -16.3], [-4.7, -16.9], [-3.6, -17.3], [-2.6, -16.6], [-2.4, -15], [-1.6, -13.2], [-2.6, -11.4], [-1.6, -9.8], [2, -10.3], [5, -9.2]];
+
+function detailed(){
+  const L = Array.from({ length: 9 }, drawing), [Dk, Dh, Ds, Dw, Di, Dp, Dn, Dx, Do] = L, r = rng(23);
+  const A = { hill: .05, shore: .085, isle: .13, spit: .21, near: .27 };
+  // ---- the moon: low, plain, the farthest thing ----
+  Dk.dot(.4, MOON, 9.6, 'solid'); [12, 14.5, 17].forEach((q, i) => Dk.dot(.012, MOON, q, 'glow' + i));
+  // ---- hills, and the far shore of pines along the waterline ----
+  const gH1 = line([[0, 38], [50, 30], [100, 36], [160, 44], [215, 34], [262, 28], [310, 38], [360, 46], [400, 42], [430, 38]]), gH2 = line([[0, 48], [70, 44], [130, 49], [190, 52], [250, 46], [300, 44], [350, 50], [430, 48]]), gS = line([[0, 55], [80, 54.4], [160, 55.6], [240, 54.6], [330, 55.4], [430, 55]]);
+  const hills1 = down(gH1, WL), hills2 = down(gH2, WL); Dh.fill(.035, hard(hills1), 'solid'); Dh.fill(.035, hard(hills2), 'solid');
+  const shore = [down(gS, WL)]; { const q = rng(5); for (let x = q() * 4; x < W;){ const n = .5 + .5 * Math.sin(x * .035 + 1) * Math.cos(x * .012 + .4), h = 4 + q() * 6 + n * 5, w = h * (.44 + q() * .1); shore.push(spike(x, gS(x) + 1, h, w)); x += 3.4 + q() * 4.6; } }
+  shore.forEach(p => Ds.fill(A.shore, hard(p), 'solid'));
+  // ---- the water: still, with everything above it mirrored, the moon's path, a little movement ----
+  Dw.fill(.05, hard([[0, WL], [W, WL], [W, H], [0, H]]), 'solid');
+  mirror(Dw, .03, 'rh', [hills1, hills2], 3, { depth: 17, squash: .75 }); mirror(Dw, .06, 'rs', shore, 9, { depth: 16, squash: .8 });
+  { let d = ''; const q = rng(31); for (let y = WL + 2.2, k = 0; y < 106; k++){ const t = (y - WL) / 48, half = 3 + 10 * t, n = 1 + (q() < .3 + t * .5 ? 1 : 0); for (let i = 0; i < n; i++){ const w = (half * (1.3 + q() * .7)) / n, x = MOON[0] - half + q() * (2 * half - w); d += `M${f(x)} ${f(y)}h${f(w)}v${f(1 + t * .5)}h${f(-w)}z`; } y += 1.9 + t * 1.2 + q() * .5; } Dw.raw(.34, d, 'glitter'); }
+  { let d = ''; for (let i = 0; i < 30; i++){ const x = r() * W, y = WL + 4 + r() * 44; d += `M${f(x)} ${f(y)}h${f(4 + r() * 10)}`; } Dw.rawLine(.07, .6, d); }
+  Dw.rawLine(.14, .5, 'M190 97a6 1.7 0 1 0 12 0a6 1.7 0 1 0 -12 0M193.4 97a2.6 .8 0 1 0 5.2 0a2.6 .8 0 1 0 -5.2 0');                      // where a fish rose
+  [[268, 78.4, 1], [280, 81, .85]].forEach(([x, y, s]) => { Dw.fill(.2, P('M-3.4 0C-3.2 1.4 2.6 1.4 3.6 0L2.2 -.9L-.6 -1L-1.2 -2.6L-2.6 -2.5L-3.9 -1.9L-2.8 -1.4Z', at(x, y, s)), 'duck'); Dw.rawLine(.1, .5, `M${f(x + 3.4 * s)} ${f(y + .4)}l${f(9 * s)} ${f(-1.4 * s)}M${f(x + 3.4 * s)} ${f(y + .7)}l${f(9 * s)} ${f(1.6 * s)}`); });
+  // ---- an island part-way out ----
+  const isle = [[[146, WL + .5], [152, WL - 1.6], [166, WL - 2.8], [186, WL - 2.6], [200, WL - 1.4], [207, WL + .5]]]; [[156, 14, 3], [164, 21, 4], [171, 16, 3], [178, 24, 4], [186, 17, 3], [193, 12, 3], [199, 8, 3]].forEach(([x, h, n], i) => isle.push(pine(x, WL - 2, h, h * .44, n, 40 + i)));
+  isle.forEach(p => Di.fill(A.isle, hard(p), 'solid')); mirror(Di, .075, 'ri', isle, 14, { depth: 20 });
+  // ---- the spit of land on the right with its tall pines (it comes round again on the left edge), the pier, the canoe ----
+  const gP = x => { x = ((x % W) + W) % W; const d = x > 215 ? x - W : x; return d < -52 || d > 62 ? 200 : 66 + .0016 * d * d; };       // the spit's ground line (off the picture elsewhere)
+  const spit = [[[378, 71], [386, 68], [400, 66.6], [430, 66], [430, 73], [392, 73.6]], [[0, 66], [30, 66.8], [50, 68.6], [62, 71.6], [40, 73.4], [0, 73]]];
+  [[392, 50, 22, 7, 3], [405, 60, 26, 8, 7], [417, 44, 20, 6, 9], [428, 54, 24, 7, 13], [441, 40, 18, 6, 17], [452, 48, 21, 6, 21], [466, 30, 14, 5, 25], [478, 22, 11, 4, 29]].forEach(([x, h, w, n, sd]) => spit.push(pine(x, 67.4 + .0016 * (x - 430) * (x - 430), h, w, n, sd, true)));
+  spit.forEach(p => Dp.fill(A.spit, hard(p), 'solid')); mirror(Dp, .1, 'rp', spit.map(p => p.map(([x, y]) => [x, y + (WL - 69)])), 21, { depth: 38, squash: .78 });
+  mirror(Dp, .1, 'rp', spit.map(p => p.map(([x, y]) => [x - W, y + (WL - 69)])), 22, { depth: 38, squash: .78 });
+  // the pier: a deck running away from us, posts down into the water, a lamp at the end
+  { const E = t => [[228 + 84 * t, 107 - 31 * t], [268 + 54 * t, 107 - 31 * t]], tt = k => 1 - 1 / (1 + k * .5), deck = [E(0)[0], E(0)[1], E(1)[1], E(1)[0]]; Dp.fill(A.spit, hard(deck), 'solid');
+    let planks = '', posts = ''; for (let k = .16; tt(k) < .9; k += .16 + k * .12){ const [a, b] = E(tt(k)); planks += `M${f(a[0])} ${f(a[1])}H${f(b[0])}`; }
+    [0, .5, 1.2, 2.4, 5, 60].forEach(k => { const t = tt(k), [a, b] = E(t), len = 7 - 4.6 * t; posts += `M${f(a[0])} ${f(a[1])}v${f(len)}M${f(b[0])} ${f(b[1])}v${f(len)}`; }); Dp.rawLine(.12, .5, planks); Dp.rawLine(A.spit + .03, 1.1, posts);
+    Dp.rawLine(.2, .6, `M${f(E(0)[1][0])} ${f(E(0)[1][1])}L${f(E(1)[1][0])} ${f(E(1)[1][1])}M${f(E(0)[0][0])} ${f(E(0)[0][1])}L${f(E(1)[0][0])} ${f(E(1)[0][1])}`);
+    const lx = 321, ly = 76; Dp.rawLine(A.spit + .05, 1.1, `M${lx} ${ly}V${ly - 19}q0 -2.6 2.6 -2.6h1.6`); Dp.raw(A.spit + .05, `M${lx + 3.4} ${ly - 21.6}h3.2v3.6h-3.2z`, 'lamp'); Dp.dot(.85, [lx + 5, ly - 19.6], .95, 'flame'); [2.8, 4.4, 6.2, 8.2].forEach((q, i) => Do.dot(.02, [lx + 5, ly - 19.6], q, 'lg' + i));
+    Dw.raw(.3, [[79.4, 3.4], [81.8, 4.4], [84.6, 3], [87.6, 4], [91, 2.6], [95, 3.2]].map(([y, w], i) => `M${f(lx + 5 - w / 2 + (i % 2 ? .7 : -.6))} ${y}h${w}v.9h${-w}z`).join(''), 'lampglint'); }
+  { const T = at(343, 83, 1.1, -3); Dp.fill(A.spit, P('M-13.6 -3.2L-11.6 -1.7L11.6 -1.7L13.6 -3.2C12.4 .4 9.6 2.2 6 2.4L-6 2.4C-9.6 2.2 -12.4 .4 -13.6 -3.2Z', T), 'solid'); Dp.line(.16, .5, P('M-11 -1.1L11 -1.1M-4.6 -1.7L-4.6 -1.1M4.6 -1.7L4.6 -1.1', T)); Dp.rawLine(.2, .5, 'M328.4 80.6Q325 80 322.4 77.4'); Dw.raw(.1, 'M331 87.4h22v.8h-22zM335 89.6h13v.7h-13z', 'canoeglint'); }
+  // ---- the near bank: grass, the boathouse with a bare tree beside it, reeds; and the heron beside the moon's path ----
+  const gN = line([[0, 97], [40, 96], [90, 100], [140, 105.6], [200, 108], [270, 108.4], [330, 110], [380, 106], [430, 97]]);
+  Dn.fill(A.near, hard(down(gN, H)), 'solid');
+  { const bx = 34, by = gN(34) + 1, T = at(bx, by, 1), R4 = (x0, y0, x1, y1) => [[x0, -y0], [x0, -y1], [x1, -y1], [x1, -y0]].map(T); [R4(-12, 0, 12, 12), [[-14, -11.4], [0, -20], [14, -11.4]].map(T), R4(-15, -1.4, 15, .6)].forEach(p => Dn.fill(A.near, hard(p), 'solid'));
+    Dn.fill(.06, hard([[-14, -11.4], [0, -20], [14, -11.4], [12, -11.4], [0, -18], [-12, -11.4]].map(T)), 'roof'); Dn.raw(.62, `M${f(bx + 3)} ${f(by - 8.6)}h4.4v4h-4.4z`, 'lit'); Dn.rawLine(.2, .5, `M${f(bx - 8)} ${f(by)}v-8.4h5.6v8.4M${f(bx + 5.2)} ${f(by - 8.6)}v4M${f(bx - 12)} ${f(by - 4)}h4M${f(bx - 2.4)} ${f(by - 4)}h14.4`); }
+  { const tw = [], q = rng(4), grow = (p, an, len, d) => { const e = [p[0] + Math.sin(an) * len, p[1] - Math.cos(an) * len]; tw.push(`M${f(p[0])} ${f(p[1])}L${f(e[0])} ${f(e[1])}`); if (d > 0){ grow(e, an - .42 - q() * .3, len * .72, d - 1); grow(e, an + .38 + q() * .3, len * .7, d - 1); } }; grow([63, gN(63) + 1], .12, 15, 4); Dn.rawLine(A.near + .02, 1.8, tw[0]); Dn.rawLine(A.near + .02, 1.2, tw[1] + tw[16]); Dn.rawLine(A.near + .02, .8, tw.filter((_, i) => i !== 0 && i !== 1 && i !== 16).join('')); }
+  { let d = '', heads = []; [[3, 5], [76, 5], [122, 3], [388, 6], [412, 5]].forEach(([x0, n]) => { for (let i = 0; i < n; i++){ const x = x0 + i * 2.6 + (r() - .5) * 1.4, y = gN(x) + 1, h = 9 + r() * 9, lean = (r() - .5) * 3.4; d += `M${f(x)} ${f(y)}Q${f(x + lean * .3)} ${f(y - h * .6)} ${f(x + lean)} ${f(y - h)}`; if (r() < .5) heads.push([x + lean * .86, y - h * .88]); } }); Dn.rawLine(A.near, .8, d); heads.forEach(p => Dn.fill(A.near + .03, hard([[p[0] - .8, p[1] - 2.2], [p[0] + .8, p[1] - 2.2], [p[0] + .8, p[1] + 1.6], [p[0] - .8, p[1] + 1.6]]), 'cat')); }
+  { let d = ''; for (let i = 0; i < 16; i++){ const x = 130 + r() * 190, y = gN(x) + .6; d += `M${f(x)} ${f(y)}l${f((r() - .5) * 1.6)} ${f(-2 - r() * 2)}M${f(x + 1)} ${f(y)}l${f(.6 + r())} ${f(-1.6 - r() * 2)}`; } Dn.rawLine(.2, .6, d); }
+  { const T = at(369, 102.4, 1.12); Dx.fill(A.near, hard(HERON.map(T)), 'solid'); Dx.line(A.near, .6, P('M.2 -6.3L.6 1.6M1.7 -6.3L1.5 1.6M-2.8 -17L-.4 -16', T)); Dx.rawLine(.14, .5, 'M362 104.4h15M365.4 106.2h9'); }
+  // ---- over everything: mist along the far shore and across the water ----
+  const fog = list => list.forEach(([cx, cy, rx, ry], k) => { for (let i = 0; i < 6; i++){ const q = 1 - i * .14, a = rx * q, b = ry * q, sk = (k % 2 ? 1 : -1) * a * .12; Do.fill(.0095, { s: [cx - a, cy], g: [[[cx - a * .5 + sk, cy - b * 1.5], [cx + a * .5 + sk, cy - b * 1.5], [cx + a, cy]], [[cx + a * .5, cy + b * 1.1], [cx - a * .5, cy + b * 1.1], [cx - a, cy]]], z: true }, 'fog' + i); } });
+  fog([[90, 57, 100, 4.4], [276, 56, 96, 4], [200, 70, 90, 3.6], [36, 80, 70, 3.4], [330, 92, 64, 3]]);
+  for (let y = 40; y < WL; y += 6) Do.fill(.007, hard([[0, y], [W, y], [W, WL], [0, WL]]), 'haze' + y);
+  const fr = rng(31), flakes = []; for (let i = 0; i < 14; i++){ const x = 4 + fr() * 172, y = 4 + fr() * 62, rr = .6 + fr() * .9; flakes.push([`M${f(x - rr)} ${f(y)}a${f2(rr)} ${f2(rr)} 0 1 0 ${f2(2 * rr)} 0a${f2(rr)} ${f2(rr)} 0 1 0 ${f2(-2 * rr)} 0Z`, +(.14 + fr() * .2).toFixed(2), 0, 0, null]); }
+  const ops = [], start = []; L.forEach(D => { start.push(ops.length); ops.push(...D.ops()); });
+  const cut = [0, 1, 2, 3, 4, 5, 6].map(k => [start[k], start[k + 1], [1, 2, 3, 4, 5, 6, 7].filter(j => j > k).map(j => start[j])]);
+  return { sky: { w: W, h: H, ops, cut }, moon: null, stars: { w: 180, h: 70, ops: flakes }, moonAt: [0, 0] };
+}
+return { detailed };
+})();
+// <<< banner scene builders
 // Soft fog for the scene strips. Only flat shapes can be drawn, so softness is built by stacking: each bank is a lumpy
 // cloud (three overlapping lobes), drawn several times over, each copy a little smaller, so it is thin at the edges and
 // thickens toward the middle. Returns one layer per copy. banks = [centre x, centre y, half-width, half-height]; W = tile
@@ -1833,9 +2728,241 @@ const ICEBERGS = (()=>{
            stars: { w:200, h:80, ops: snow },
            moonAt: [8, -2] };
 })();
-const SCENES = { skyline: SKYLINE, forest: FOREST, cathedral: CATHEDRAL, graveyard: GRAVEYARD, underwater: UNDERWATER, fogtown: FOGTOWN, lakeside: LAKESIDE, clouds: CLOUDS, icebergs: ICEBERGS };
-const pathArtSvg = (art, accent) => `<svg xmlns="http://www.w3.org/2000/svg" width="${art.w}" height="${art.h}" viewBox="0 0 ${art.w} ${art.h}">${art.ops.map(([d, f, st, lw, tr, dash])=>
+// ---- Icebergs, the fuller versions: "Detailed" and "Above and below" ---------------------------------------------------
+// Both are built from the same parts: hand-drawn berg models (an outline, lit faces laid over it, crease lines and a
+// sunlit rim), reflections cut into ripples, sea ice, penguins and a whale. Nearer things properly cover what is behind
+// them: the sea, the horizon and the far ranges are drawn with holes where a berg stands, and each scene lists the
+// outlines of what stands in front of the sky (`front`) so the snow and the sun's halo pass behind the ice.
+// They are only built the first time one is needed.
+const ICE_SCENES = (()=>{
+// Shared helpers for the Icebergs banner drafts. A scene is { sky, moon, stars, moonAt }; each layer is { w, h, ops }
+// and an op is [path, fill opacity, stroke opacity, line width, [x, y, rotation] | null, dash | null] - the format
+// the site already draws on the banner (SVG) and on saved images (canvas).
+const f = n => +(+n).toFixed(1);
+const o3 = v => +(+v).toFixed(3);
+const rng = seed => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+const poly = pts => 'M' + pts.map(q => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z';
+const line = pts => 'M' + pts.map(q => f(q[0]) + ' ' + f(q[1])).join('L');
+const f2 = n => +(+n).toFixed(2);
+const circ = (cx, cy, r) => `M${f2(cx - r)} ${f2(cy)}a${f2(r)} ${f2(r)} 0 1 0 ${f2(2 * r)} 0a${f2(r)} ${f2(r)} 0 1 0 ${f2(-2 * r)} 0Z`;
+const ell = (cx, cy, rx, ry) => `M${f(cx - rx)} ${f(cy)}a${f(rx)} ${f(ry)} 0 1 0 ${f(2 * rx)} 0a${f(rx)} ${f(ry)} 0 1 0 ${f(-2 * rx)} 0Z`;
+// model coordinates are "x right, y up" from the middle of the waterline; this turns them into drawing coordinates
+const xf = (pts, s = 1, flip = 1) => pts.map(([x, y]) => [x * s * flip, -y * s]);
+// left-most and right-most x of a closed outline at height y (drawing coordinates), or null if the line misses it
+function span(pts, y){ let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length];
+    if ((a[1] - y) * (b[1] - y) > 0 || a[1] === b[1]) continue; const x = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); lo = Math.min(lo, x); hi = Math.max(hi, x); }
+  return hi > lo ? [lo, hi] : null; }
+// A reflection made of broken horizontal bars: the outline mirrored and squashed, cut into ripples that thin out with depth.
+function ripples(out, seed, squash = .5, depth = .52){ const r = rng(seed), top = Math.min(...out.map(q => q[1])), H = -top * depth, rows = [[], [], []];
+  for (let y = 1.6, i = 0; y < H; i++){ const t = y / H, sp = span(out, -y / squash); if (sp){ let [a, b] = sp; const shrink = (b - a) * (.03 + .16 * t) * (0.6 + r() * .8); a += shrink * r(); b -= shrink * r();
+      const th = 1.25 - .55 * t, parts = (b - a) > 16 && r() < .55 + .3 * t ? 2 : 1, bars = [];
+      if (parts === 1) bars.push([a, b]); else { const m = a + (b - a) * (.3 + r() * .4), g = 1.5 + r() * 3 * (0.5 + t); bars.push([a, m - g / 2], [m + g / 2, b]); }
+      bars.forEach(([p, q]) => { if (q - p > 1.5) rows[t < .34 ? 0 : t < .68 ? 1 : 2].push(`M${f(p)} ${f(y - th / 2)}h${f(q - p)}v${f(th)}h${f(-(q - p))}z`); }); }
+    y += 2.1 + 1.5 * t + r() * .7; }
+  return rows.map(a => a.join('')); }
+// signed area in drawing coordinates: positive = clockwise on screen
+const area = pts => { let a = 0; for (let i = 0; i < pts.length; i++){ const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+// the part of an outline inside a convex shape (Sutherland-Hodgman)
+function clipConvex(subject, clip){ const cw = area(clip) > 0 ? 1 : -1; let out = subject.slice();
+  for (let i = 0; i < clip.length && out.length; i++){ const A = clip[i], B = clip[(i + 1) % clip.length], inside = p => cw * ((B[0] - A[0]) * (p[1] - A[1]) - (B[1] - A[1]) * (p[0] - A[0])) >= 0, inp = out; out = [];
+    const cut = (p, q) => { const d1 = (B[0] - A[0]) * (p[1] - A[1]) - (B[1] - A[1]) * (p[0] - A[0]), d2 = (B[0] - A[0]) * (q[1] - A[1]) - (B[1] - A[1]) * (q[0] - A[0]), t = d1 / (d1 - d2); return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
+    for (let j = 0; j < inp.length; j++){ const p = inp[j], q = inp[(j + 1) % inp.length]; if (inside(p)){ out.push(p); if (!inside(q)) out.push(cut(p, q)); } else if (inside(q)) out.push(cut(p, q)); } }
+  return out; }
+// a filled shape with other shapes cut out of it: `pieces` are convex parts that together make the shape (used to keep
+// each hole inside it), `holes` are outlines standing in front. Holes are wound the other way, so they punch through.
+function withHoles(d, pieces, holes){ let out = d; holes.forEach(h => pieces.forEach(pc => { let c = clipConvex(h, pc); if (c.length < 3 || Math.abs(area(c)) < .6) return; if (area(c) > 0) c = c.slice().reverse(); out += poly(c); })); return out; }
+const shift = (pts, x, y) => pts.map(q => [q[0] + x, q[1] + y]);
+
+// ---- iceberg models: outline, lit faces laid over it (k = extra strength), crease lines. x right, y up, from the waterline.
+const MODELS = {
+  // tall pinnacle with a second summit and a long apron to the right
+  pinnacle: { out: [[-48,0],[-44,5],[-38,8],[-34,20],[-27,24],[-22,38],[-15,42],[-9,56],[-3,46],[3,49],[8,37],[17,34],[23,22],[33,17],[40,7],[46,4],[48,0]],
+    faces: [ { k:.32, pts: [[-9,56],[-3,46],[3,49],[8,37],[5,20],[9,0],[-8,0],[-11,16],[-7,34]] },
+             { k:.85, pts: [[8,37],[17,34],[23,22],[21,9],[24,0],[9,0],[5,20]] },
+             { k:.55, pts: [[23,22],[33,17],[40,7],[46,4],[48,0],[24,0],[21,9]] },
+             { k:.7,  pts: [[-9,56],[-3,46],[-6,41]] }, { k:.45, pts: [[3,49],[8,37],[4,40]] },
+             { k:.2,  pts: [[-22,38],[-15,42],[-9,56],[-7,34],[-17,29]] }, { k:.1, pts: [[-34,20],[-27,24],[-22,38],[-17,29],[-19,14],[-30,9]] } ],
+    rim: [[-9,56],[-3,46],[3,49],[8,37],[17,34],[23,22],[33,17],[40,7],[46,4]],
+    lines: [ [[-9,56],[-7,34],[-11,16],[-8,0]], [[8,37],[5,20],[9,0]], [[23,22],[21,9],[24,0]], [[-22,38],[-17,29],[-19,14]], [[33,17],[31,7]], [[-34,20],[-30,9]] ] },
+  // flat-topped tabular berg: long cliff with flutes, a sunlit end
+  tabular: { out: [[-60,0],[-58,13],[-51,16.5],[-36,17.5],[-12,18.5],[14,19],[32,20],[45,19],[52,15.5],[57,16],[60,0]],
+    faces: [ { k:.8, pts: [[45,19],[52,15.5],[57,16],[60,0],[47,0]] }, { k:.9, pts: [[-58,13],[-51,16.5],[-36,17.5],[-12,18.5],[14,19],[32,20],[45,19],[44,16],[30,17],[12,16],[-14,15.5],[-37,14.5],[-52,13.5]] } ],
+    lines: [ [[-46,14],[-47,3]], [[-33,14.6],[-32,2]], [[-20,15.2],[-21,4]], [[-7,15.6],[-6,2]], [[7,16],[6,3]], [[20,16.5],[21,2]], [[33,17],[32,4]], [[45,19],[47,0]] ] },
+  // low wedge
+  wedge: { out: [[-32,0],[-28,6],[-18,10],[-8,24],[2,30],[9,27],[16,16],[26,9],[32,0]],
+    faces: [ { k:.75, pts: [[2,30],[9,27],[16,16],[26,9],[32,0],[3,0],[0,14]] }, { k:.5, pts: [[2,30],[9,27],[5,22]] } ],
+    rim: [[2,30],[9,27],[16,16],[26,9],[32,0]],
+    lines: [ [[2,30],[0,14],[3,0]], [[16,16],[14,6]], [[-18,10],[-15,3]] ] },
+  // a berg with a sea arch through it
+  arch: { out: [[-39,0],[-36,12],[-28,16],[-22,30],[-12,36],[-2,33],[8,35],[18,28],[26,30],[33,18],[37,8],[39,0],[11,0],[10,12],[4,18],[-4,17],[-9,10],[-8,0]],
+    faces: [ { k:.7, pts: [[8,35],[18,28],[26,30],[33,18],[37,8],[39,0],[11,0],[10,12],[4,18],[6,26]] }, { k:.3, pts: [[-12,36],[-2,33],[8,35],[6,26],[4,18],[-4,17],[-10,24]] } ],
+    inner: [[-9,10],[-4,17],[4,18],[1,14.5],[-3,12.5],[-4.5,0],[-8,0]], rim: [[8,35],[18,28],[26,30],[33,18],[37,8],[39,0]],
+    lines: [ [[8,35],[6,26],[4,18]], [[-12,36],[-10,24],[-4,17]], [[26,30],[24,14],[25,0]], [[-22,30],[-20,12]] ] },
+  // small jagged twin peak, for the distance
+  // a small chunk broken off a bigger berg
+  growler: { out: [[-9,0],[-7,4],[-2,6.5],[3,5],[7,6],[9,0]], faces: [ { k:.7, pts: [[3,5],[7,6],[9,0],[2,0]] } ], lines: [ [[3,5],[2,0]] ] },
+  twin: { out: [[-22,0],[-19,6],[-13,9],[-9,20],[-4,14],[2,24],[7,15],[13,12],[18,5],[22,0]],
+    faces: [ { k:.7, pts: [[2,24],[7,15],[13,12],[18,5],[22,0],[3,0],[1,10]] } ], lines: [ [[2,24],[1,10],[3,0]], [[-9,20],[-8,8]] ] },
+};
+// one berg at (x, y) = middle of its waterline; a = strength of its shadow side
+const outlineOf = (name, x, y, s, flip) => shift(xf(MODELS[name].out, s, flip ? -1 : 1), x, y);
+function berg(name, x, y, s, a, opt = {}){ const m = MODELS[name], fl = opt.flip ? -1 : 1, at = [x, y, 0], out = xf(m.out, s, fl), ops = [];
+  if (opt.mirror !== false) ripples(out, opt.seed || Math.round(x * 7 + y), opt.squash || .5, opt.depth || .5).forEach((d, i) => { if (d) ops.push([d, o3(a * [.62, .42, .26][i]), 0, 0, at]); });
+  ops.push([poly(out), a, 0, 0, at]);
+  m.faces.forEach(fc => ops.push([poly(xf(fc.pts, s, fl)), o3(a * fc.k), 0, 0, at]));
+  if (m.inner) ops.push([poly(xf(m.inner, s, fl)), o3(a * .55), 0, 0, at]);
+  if (opt.lines !== false) ops.push([m.lines.map(l => line(xf(l, s, fl))).join(''), 0, o3(a * (opt.lineK || 1)), opt.lw || .7, at]);
+  if (m.rim && opt.rim) ops.push([line(xf(m.rim, s, fl)), 0, o3(Math.min(.6, a * opt.rim)), opt.rimW || .9, at]);
+  return ops; }
+
+// a slab of sea ice seen at a low angle: a bright top and a darker edge facing us
+function floe(x, y, w, a, seed){ const r = rng(seed), d = w * .17, top = [[-w/2, 0], [-w*.32, -d*.55 - r()], [w*.05, -d*.7], [w*.34, -d*.5 - r()*.6], [w/2, -d*.1], [w*.3, d*.5], [-w*.1, d*.62], [-w*.38, d*.4]], th = 1.3 + w * .035;
+  const edge = [[-w/2, 0], [-w*.38, d*.4], [-w*.1, d*.62], [w*.3, d*.5], [w/2, -d*.1], [w/2, -d*.1 + th], [w*.3, d*.5 + th], [-w*.1, d*.62 + th], [-w*.38, d*.4 + th], [-w/2, th]];
+  return [[poly(edge), o3(a * .42), 0, 0, [x, y, 0]], [poly(top), a, 0, 0, [x, y, 0]]]; }
+
+// a penguin standing on (0,0), about 9 tall at k = 1, facing right (dir = -1 faces left)
+const penguin = (k, dir = 1) => { const t = (x, y) => `${f(x * k * dir)} ${f(-y * k)}`;
+  return `M${t(-2.6, 0)}C${t(-3.6, 2.6)} ${t(-3.2, 5.4)} ${t(-1.7, 7.1)}C${t(-2, 8.6)} ${t(-.7, 9.6)} ${t(.6, 9.4)}C${t(1.5, 9.3)} ${t(2.1, 8.8)} ${t(2.3, 8.2)}L${t(4, 7.7)}L${t(2.3, 7.4)}C${t(2.9, 5.6)} ${t(3.2, 2.6)} ${t(2.3, 0)}L${t(3.4, -.1)}L${t(3.3, -.7)}L${t(-3, -.7)}L${t(-3.3, -.1)}Z`; };
+const flipper = (k, dir = 1) => { const t = (x, y) => `${f(x * k * dir)} ${f(-y * k)}`; return `M${t(-1.9, 6.6)}C${t(-3.9, 5.2)} ${t(-4.7, 3.4)} ${t(-4.4, 1.9)}C${t(-3.5, 3.2)} ${t(-2.7, 4.2)} ${t(-1.9, 4.9)}Z`; };
+// a penguin in mid-dive, nose first along +x from (0,0) = its middle
+const diver = k => { const t = v => f(v * k); return `M${t(-5.2)} 0C${t(-4.4)} ${t(-2.3)} ${t(-.5)} ${t(-2.9)} ${t(2.6)} ${t(-2.1)}C${t(4)} ${t(-1.8)} ${t(5)} ${t(-1.2)} ${t(5.6)} ${t(-.7)}L${t(8.2)} ${t(.1)}L${t(5.5)} ${t(.6)}C${t(4.6)} ${t(1.3)} ${t(3.6)} ${t(1.8)} ${t(2.4)} ${t(2.1)}C${t(-.6)} ${t(2.8)} ${t(-4.4)} ${t(2.3)} ${t(-5.2)} 0Z`
+  + `M${t(.8)} ${t(2.3)}C${t(-.6)} ${t(4.2)} ${t(-2.6)} ${t(5)} ${t(-4.4)} ${t(4.9)}C${t(-3.4)} ${t(4)} ${t(-2.6)} ${t(3.1)} ${t(-2)} ${t(2.2)}Z` + `M${t(-4.9)} ${t(-.6)}L${t(-7.6)} ${t(-1.5)}L${t(-6.9)} 0L${t(-7.6)} ${t(1.5)}L${t(-4.9)} ${t(.6)}Z`; };
+// a whale's tail lifted out of the water, standing on (0,0)
+const fluke = k => { const t = v => f(v * k); return `M${t(-2.4)} 0c${t(.5)} ${t(-4.6)} ${t(.9)} ${t(-7.6)} ${t(1.4)} ${t(-10.6)}c${t(-3.8)} ${t(-.3)} ${t(-8.2)} ${t(-3)} ${t(-11)} ${t(-7.8)}c${t(4.8)} ${t(.2)} ${t(9)} ${t(1.6)} ${t(12)} ${t(4.8)}c${t(3)} ${t(-3.2)} ${t(7.2)} ${t(-4.6)} ${t(12)} ${t(-4.8)}c${t(-2.8)} ${t(4.8)} ${t(-7.2)} ${t(7.5)} ${t(-11)} ${t(7.8)}c${t(.5)} ${t(3)} ${t(.9)} ${t(6)} ${t(1.4)} ${t(10.6)}z`; };
+
+// the low sun with a halo and sun dogs (the corner layer)
+const SUN = { w: 104, h: 104, ops: [[circ(52, 52, 21), .07, 0, 0, null], [circ(52, 52, 13.5), .5, 0, 0, null], [circ(52, 52, 27), 0, .17, 1.1, null], [circ(52, 52, 40), 0, .08, 1.1, null],
+  [circ(12, 52, 2.2) + circ(92, 52, 2.2), .3, 0, 0, null], [`M6 52h3.4M14.6 52h3.4M86 52h3.4M94.6 52h3.4`, 0, .2, 1, null], [`M33 21a36 36 0 0 1 38 0`, 0, .16, 1.2, null]] };
+// drifting snow along the top: small bright flakes, and a few large soft ones nearer the eye
+function snowLayer(){ const r = rng(31), ops = [], W = 220, H = 84;
+  for (let i = 0; i < 14; i++){ const x = 6 + r() * (W - 12), y = 5 + r() * (H - 12), q = .45 + r() * .85; ops.push([circ(f(x), f(y), +q.toFixed(2)), +(.2 + r() * .32).toFixed(2), 0, 0, null]); }
+  [[30, 24, 2.6], [150, 12, 2.1], [196, 56, 3], [96, 62, 2.3]].forEach(([x, y, q]) => ops.push([circ(x, y, q), .09, 0, 0, null]));
+  return { w: W, h: H, ops }; }
+
+// a faceted far-off range along the horizon that joins up with itself at the tile edge; also its convex strips
+function range(W, base, seed, hMin, hMax, step){ const r = rng(seed), top = []; let x = 0, first = null;
+  while (x < W - step * .8){ const h = hMin + r() * (hMax - hMin) * (r() < .3 ? 1 : .55), y = base - h; if (first === null) first = y; top.push([x, x === 0 ? first : y]); x += step * (.6 + r() * .9); }
+  top.push([W, first]); const pieces = []; for (let i = 0; i + 1 < top.length; i++) pieces.push([top[i], top[i + 1], [top[i + 1][0], base], [top[i][0], base]]);
+  return { d: poly([[0, base], ...top, [W, base]]), pieces }; }
+const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+// a horizontal line with gaps where things stand in front of it
+function brokenLine(y, W, fronts){ const cuts = fronts.map(o => span(o, y)).filter(Boolean).map(([a, b]) => [a - .5, b + .5]).sort((p, q) => p[0] - q[0]); let d = '', x = 0;
+  cuts.forEach(([a, b]) => { if (a > x) d += `M${f(x)} ${f(y)}H${f(a)}`; x = Math.max(x, b); }); if (x < W) d += `M${f(x)} ${f(y)}H${W}`; return d; }
+
+// ============================== "Detailed": the open-water scene, drawn in full ==============================
+function detailed(){ const W = 430, H = 116, sea = 74, ops = [], r = rng(77);
+  // what stands in front of the horizon: the middle-distance bergs and the big one
+  const mids = [['arch', 196, sea + 9, .64, .17, { rim: 2 }], ['wedge', 62, sea + 12, .95, .18, { flip: 1, depth: .3 }]], hero = ['pinnacle', 316, sea + 19, 1, .23, { seed: 5, lw: .75, rim: 2.1, rimW: 1 }];
+  const fronts = [...mids, hero].map(([n, x, y, s, a, o]) => outlineOf(n, x, y, s, o.flip));
+  // sky glow on the horizon, two far ranges
+  ops.push([withHoles(`M0 ${sea - 9}H${W}V${sea}H0Z`, [rect(0, sea - 9, W, sea)], fronts), .035, 0, 0, null]);
+  [range(W, sea, 5, 4, 15, 15), range(W, sea, 19, 2, 8, 9)].forEach((g, i) => ops.push([withHoles(g.d, g.pieces, fronts), [.045, .05][i], 0, 0, null]));
+  // the sea: deeper towards us
+  [[0, .085], [13, .035], [27, .04]].forEach(([dy, a]) => ops.push([withHoles(`M0 ${sea + dy}H${W}V${H}H0Z`, [rect(0, sea + dy, W, H)], fronts), a, 0, 0, null]));
+  ops.push([brokenLine(sea, W, fronts), 0, .2, .8, null]);
+  // far bergs on the horizon
+  const FAR = [['twin', 26, sea + 1, .62, .075, { depth: .4 }], ['tabular', 128, sea + 1.5, .56, .08, { depth: .9, lw: .5 }], ['wedge', 258, sea + 1, .5, .075, { flip: 1, depth: .4 }], ['twin', 404, sea + 1.5, .5, .07, { flip: 1, depth: .4 }]];
+  FAR.forEach(a => ops.push(...berg(...a)));
+  // middle distance
+  mids.forEach(([n, x, y, s, a, o]) => ops.push(...berg(n, x, y, s, a, o)));
+  // ripples on the water: short and faint far off, longer and stronger near
+  const rows = [[3, 5, .1, .6], [6.5, 7, .11, .6], [11, 9, .12, .7], [17, 13, .14, .8], [24, 17, .16, .9], [32, 22, .18, 1], [39, 26, .2, 1.1]];
+  const FLOES = [[58, 103, 54, .3, 3], [150, 109, 30, .26, 8], [200, 105, 22, .22, 14], [410, 110, 30, .26, 21], [276, 112, 20, .22, 5]], keepOff = fronts.concat(FLOES.map(([x, y, w]) => rect(x - w / 2, y - w * .14, x + w / 2, y + w * .16 + 3)));
+  rows.forEach(([dy, len, a, lw]) => { let d = '', x = r() * 30; while (x < W){ const l = len * (.5 + r()), y = sea + dy; if (x + l < W && !keepOff.some(o => { const sp = span(o, y); return sp && x + l > sp[0] - 2 && x < sp[1] + 2; })) d += `M${f(x)} ${f(y)}h${f(l)}`; x += l + len * (1.2 + r() * 3.2); } ops.push([d, 0, a, lw, null]); });
+  // the big one, on the right under the sun, with a growler and some brash ice beside it
+  ops.push(...berg(...hero));
+  ops.push([`M269 ${sea + 19}h30M304 ${sea + 19}h22M332 ${sea + 19}h31`, 0, .38, .9, null]);
+  const BITS = [['growler', 378, sea + 23, 1, .22, { depth: .7, lw: .6 }], ['growler', 262, sea + 24, .62, .2, { flip: 1, depth: .6, lines: false }]];
+  BITS.forEach(a => ops.push(...berg(...a)));
+  ops.push([poly([[390, 101], [393, 99.6], [396.5, 100.2], [395.5, 101.8], [391.5, 102.2]]) + poly([[344, 105], [346.5, 104], [349, 104.6], [347.5, 106]]) + poly([[281, 103.5], [283, 102.6], [285.5, 103.4], [283.5, 104.6]]) + poly([[364, 108.4], [366, 107.4], [368.4, 108], [366.6, 109.4]]), .3, 0, 0, null]);
+  // a whale sounding, with the water it throws
+  ops.push([fluke(1.25), .38, 0, 0, [236, sea + 24, -6]], [ell(236, sea + 24.5, 9, 1.5), 0, .3, .8, null], [ell(236, sea + 25, 15, 2.6), 0, .16, .8, null], [`M226.5 ${sea + 10}v3M244.5 ${sea + 9}v3.4M240 ${sea + 14}v2`, 0, .3, .7, null]);
+  // sea ice, and the locals
+  FLOES.forEach(a => ops.push(...floe(...a)));
+  ops.push([penguin(1.08), .52, 0, 0, [45, 100.4, 0]], [flipper(1.08), .3, 0, 0, [45, 100.4, 0]], [penguin(.72, -1), .46, 0, 0, [55.5, 101.6, 0]], [penguin(.98), .52, 0, 0, [68, 100.8, 0]], [flipper(.98), .3, 0, 0, [68, 100.8, 0]],
+           [diver(.95), .5, 0, 0, [89, 96.6, 42]], [`M93.5 104.4q2.4 -1.2 4.8 0`, 0, .28, .7, null]);
+  // a few petrels
+  ops.push([`M372 52q3 -3.4 6 -.6q3 -2.8 6 .6M388 61q2.2 -2.6 4.4 -.4q2.2 -2.2 4.4 .4M366 63q1.8 -2 3.6 -.3q1.8 -1.7 3.6 .3`, 0, .3, .8, null]);
+  const front = [...FAR, ...mids, hero, ...BITS].map(([n, x, y, s, a, o]) => poly(outlineOf(n, x, y, s, o.flip))).join('');
+  return { sky: { w: W, h: H, ops }, moon: SUN, stars: snowLayer(), moonAt: [6, -4], front }; }
+
+// ============================== "Above and below": the waterline runs through the banner ==============================
+// the part of each berg that is under water: outline (x right, y DOWN from the surface), lit faces, creases
+const KEELS = {
+  big: { out: [[-34,0],[-32,3],[-40,8],[-47,18],[-43,31],[-50,43],[-39,56],[-31,69],[-19,64],[-9,78],[3,63],[13,68],[24,52],[36,48],[42,33],[49,22],[44,9],[36,4],[37,0]],
+    faces: [ { k:.5, pts: [[3,0],[-3,22],[3,45],[-9,78],[3,63],[13,68],[24,52],[36,48],[42,33],[49,22],[44,9],[36,4],[37,0]] }, { k:.4, pts: [[20,0],[25,15],[42,33],[49,22],[44,9],[36,4],[37,0]] },
+             { k:.16, pts: [[-40,8],[-47,18],[-43,31],[-50,43],[-39,56],[-25,41],[-21,21],[-29,9]] } ],
+    lines: [ [[3,0],[-3,22],[3,45],[-9,78]], [[25,15],[42,33]], [[-21,21],[-25,41],[-31,69]], [[3,45],[13,68]], [[-3,22],[-21,21]], [[25,15],[20,0]] ] },
+  mid: { out: [[-24,0],[-23,3],[-30,7],[-35,19],[-29,31],[-33,41],[-21,51],[-10,45],[-3,58],[8,46],[18,49],[26,35],[32,21],[28,8],[22,3],[23,0]],
+    faces: [ { k:.5, pts: [[1,0],[-3,18],[3,35],[-3,58],[8,46],[18,49],[26,35],[32,21],[28,8],[22,3],[23,0]] }, { k:.16, pts: [[-30,7],[-35,19],[-29,31],[-33,41],[-21,51],[-14,30],[-18,10]] } ],
+    lines: [ [[1,0],[-3,18],[3,35],[-3,58]], [[-18,10],[-14,30],[-21,51]], [[3,35],[18,49]], [[-3,18],[-18,10]] ] },
+  small: { out: [[-13,0],[-12,2],[-17,8],[-12,19],[-6,16],[-1,26],[6,18],[12,20],[16,9],[12,2],[13,0]],
+    faces: [ { k:.5, pts: [[0,0],[-2,10],[-1,26],[6,18],[12,20],[16,9],[12,2],[13,0]] } ], lines: [ [[0,0],[-2,10],[-1,26]] ] },
+  slab: { out: [[-30,0],[-29,2],[-33,6],[-26,11],[-8,13],[9,11],[23,14],[32,7],[28,2],[29,0]], faces: [ { k:.45, pts: [[4,0],[2,7],[9,11],[23,14],[32,7],[28,2],[29,0]] } ], lines: [ [[4,0],[2,7],[9,11]] ] },
+};
+function keel(name, x, y, s, a, flip){ const m = KEELS[name], fl = flip ? -1 : 1, at = [x, y, 0], t = pts => pts.map(([px, py]) => [px * s * fl, py * s]);
+  return [[poly(t(m.out)), a, 0, 0, at], ...m.faces.map(fc => [poly(t(fc.pts)), o3(a * fc.k), 0, 0, at]), [m.lines.map(l => line(t(l))).join(''), 0, o3(a * .95), .7, at]]; }
+// a humpback seen from the side, heading left; (0,0) is the middle of its body, about 68 long at k = 1
+const whale = k => { const t = (x, y) => `${f(x * k)} ${f(y * k)}`;
+  return `M${t(-34, 1.5)}C${t(-30, -4.5)} ${t(-19, -8.6)} ${t(-6, -8.8)}C${t(3, -8.9)} ${t(10, -7.8)} ${t(14, -6.9)}L${t(16.6, -9.2)}L${t(19.4, -5.8)}C${t(24, -4.6)} ${t(28, -3.2)} ${t(31, -2.1)}C${t(33.4, -4.6)} ${t(36.4, -7)} ${t(40.4, -8)}C${t(38.6, -5.4)} ${t(37.8, -3.2)} ${t(37.9, -1.1)}C${t(37.9, 1)} ${t(38.9, 3.2)} ${t(41, 5.6)}C${t(36.8, 5.2)} ${t(33.6, 3.4)} ${t(31, 1)}C${t(26, 3)} ${t(18, 5.6)} ${t(8, 7.2)}C${t(-4, 9)} ${t(-17, 8.4)} ${t(-25, 6.4)}C${t(-30, 5.2)} ${t(-33.2, 3.6)} ${t(-34, 1.5)}Z`; };
+const pectoral = k => { const t = (x, y) => `${f(x * k)} ${f(y * k)}`; return `M${t(-15, 6)}C${t(-12.5, 12)} ${t(-6.5, 18)} ${t(3, 21)}C${t(-.5, 16.5)} ${t(-4.5, 11.5)} ${t(-7, 7.3)}Z`; };
+const pleats = k => { const t = (x, y) => `${f(x * k)} ${f(y * k)}`; return `M${t(-31, 3.2)}C${t(-25, 5.2)} ${t(-18, 5.9)} ${t(-10, 5.8)}M${t(-29, 4.6)}C${t(-24, 6.4)} ${t(-18, 7.1)} ${t(-12, 7)}M${t(-32.6, 1.6)}C${t(-28, 2.4)} ${t(-24, 2.6)} ${t(-20, 2.4)}`; };
+
+function belowArt(tall){ const W = 430, H = tall ? 250 : 124, S = tall ? 54 : 32, ops = [], r = rng(41);
+  // the bergs: [tip model, tip scale, keel model, keel scale, x, strength]
+  const BERGS = [['pinnacle', .5, 'big', 1, 338, .21], ['wedge', .52, 'mid', .92, 122, .17], ['twin', .42, 'small', .95, 214, .14], ['tabular', .3, 'slab', .62, 26, .12]];
+  const floeTop = [[251, S - 2.4], [286, S - 2.4], [286, S], [251, S]], tips = BERGS.map(([tn, ts, , , x]) => outlineOf(tn, x, S, ts, false)).concat([floeTop]);
+  const keels = BERGS.map(([, , kn, ks, x]) => KEELS[kn].out.map(([px, py]) => [x + px * ks, S + py * ks]));
+  // a far range on the horizon, the water (brightest near the surface)
+  const g = range(W, S, 23, 2, 9, 11); ops.push([withHoles(g.d, g.pieces, tips), .045, 0, 0, null]);
+  [[H, .06], [S + 76, .017], [S + 58, .017], [S + 40, .017], [S + 24, .017], [S + 10, .017]].forEach(([b, a]) => ops.push([withHoles(`M0 ${S}H${W}V${b}H0Z`, [rect(0, S, W, b)], keels), a, 0, 0, null]));
+  // shafts of light slanting down from the surface
+  [[40, 11], [104, 19], [184, 8], [262, 15], [306, 7], [398, 17]].forEach(([x, w]) => { const len = H - S, dx = -len * .4; ops.push([poly([[x, S], [x + w, S], [x + w * 2.1 + dx, H], [x + dx - w * .3, H]]), .03, 0, 0, null]); });
+  // the hidden nine tenths, then the tips above them
+  BERGS.forEach(([tn, ts, kn, ks, x, a]) => ops.push(...keel(kn, x, S, ks, o3(a * .86))));
+  BERGS.forEach(([tn, ts, , , x, a], i) => ops.push(...berg(tn, x, S, ts, a, { mirror: false, rim: i === 0 ? 2.1 : 0, lw: .65 })));
+  // the surface: a bright line broken by the ice, and a fainter swell just under it
+  ops.push([brokenLine(S, W, tips), 0, .34, 1, null]);
+  { let d = '', x = 4; while (x < W - 10){ const l = 8 + r() * 16; d += `M${f(x)} ${f(S + 2.6)}h${f(l)}`; x += l + 6 + r() * 16; } ops.push([d, 0, .14, .8, null]); }
+  // a floe with the locals on it, one going in, two already flying under water
+  { const fx = 268; ops.push([poly([[fx - 17, S - 1.6], [fx - 7, S - 2.4], [fx + 9, S - 2.2], [fx + 17, S - 1.2], [fx + 18, S + 1.2], [fx + 9, S + 3.4], [fx - 6, S + 3.8], [fx - 16, S + 2.2]]), .3, 0, 0, null], [poly([[fx - 17, S - 1.6], [fx - 7, S - 2.4], [fx + 9, S - 2.2], [fx + 17, S - 1.2], [fx + 15, S], [fx - 15, S]]), .16, 0, 0, null]);
+    ops.push([penguin(.82), .52, 0, 0, [fx - 7, S - 2.2, 0]], [flipper(.82), .3, 0, 0, [fx - 7, S - 2.2, 0]], [penguin(.62, -1), .46, 0, 0, [fx + 2, S - 2, 0]], [diver(.8), .5, 0, 0, [fx + 21, S - 3.4, 48]]);
+    // the two under water head down along the bubbles they leave: each trail is a curve from the floe's edge, and the
+    // penguin sits at its end, nose along the way the curve is going
+    [[[fx + 19, S + 4], [fx + 18, S + 13], [fx + 15, S + 22], [fx + 12, S + 30], .95, .36, .2, 3.2], [[fx + 15, S + 6], [fx + 11, S + 18], [fx + 5, S + 31], [fx - 2, S + 43], .78, .3, .16, 3.6]].forEach(([p0, p1, p2, p3, k, a, ta, gap]) => {
+      const dx = p3[0] - p2[0], dy = p3[1] - p2[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, lead = 7.4 * k;      // from the trail's end (its feet) to its middle
+      ops.push([`M${f(p0[0])} ${f(p0[1])}C${f(p1[0])} ${f(p1[1])} ${f(p2[0])} ${f(p2[1])} ${f(p3[0])} ${f(p3[1])}`, 0, ta, .8, null, [.1, gap]]);
+      ops.push([diver(k), a, 0, 0, [f(p3[0] + ux * lead), f(p3[1] + uy * lead), Math.round(Math.atan2(dy, dx) * 180 / Math.PI)]]); }); }
+  // a humpback passing underneath
+  { const wy = tall ? S + 62 : 101; ops.push([whale(1), .21, 0, 0, [182, wy, -4]], [pectoral(.9), .15, 0, 0, [182, wy, -4]], [pleats(1), 0, .17, .6, [182, wy, -4]], [circ(157.4, wy - 2.4, .8), .44, 0, 0, null]);
+    ops.push([circ(153, wy - 12, 1.3) + circ(156, wy - 18, .9) + circ(152, wy - 24, 1.6) + circ(157, wy - 30, .7), 0, .22, .7, null]); }
+  // far below (only a tall banner reaches it): a second, smaller whale
+  if (tall) ops.push([whale(.62), .12, 0, 0, [312, 196, 6]], [pectoral(.56), .09, 0, 0, [312, 196, 6]]);
+  // specks drifting in the deep
+  { let d = ''; for (let i = 0; i < (tall ? 34 : 16); i++) d += circ(f(8 + r() * (W - 16)), f(S + 40 + r() * (H - S - 46)), +(.4 + r() * .5).toFixed(2)); ops.push([d, .16, 0, 0, null]); }
+  return { art: { w: W, h: H, ops }, front: tips.map(poly).join('') + `M0 ${S}H${W}V${H}H0Z`, surface: S }; }
+// On cards and saved images it is a strip along the bottom like every other scene. On the profile banner the tall strip
+// hangs from the top instead, so the waterline always falls just under the name however long the bio is.
+function below(){ const low = belowArt(false), high = belowArt(true);
+  return { sky: low.art, moon: null, stars: snowLayer(), moonAt: [0, 0], front: low.front, top: { art: high.art, front: high.front, surface: high.surface } }; }
+return { detailed, below };
+})();
+const SCENES = { skyline: SKYLINE, forest: FOREST, cathedral: CATHEDRAL, graveyard: GRAVEYARD, underwater: UW_SCENES.minimal(), fogtown: FOGTOWN, lakeside: LAKESIDE, clouds: CLOUDS, icebergs: ICEBERGS };
+[["icebergs_detailed", ICE_SCENES.detailed], ["icebergs_below", ICE_SCENES.below], ["underwater_detailed", UW_SCENES.detailed], ["skyline_detailed", SKY_SCENES.detailed], ["graveyard_detailed", GRAVE_SCENES.detailed], ["forest_detailed", FOREST_SCENES.detailed], ["cathedral_detailed", CATH_SCENES.detailed], ["fogtown_detailed", FOG_SCENES.detailed], ["clouds_detailed", CLOUD_SCENES.detailed], ["lakeside_detailed", LAKE_SCENES.detailed]].forEach(([k, make])=>{ let made; Object.defineProperty(SCENES, k, { enumerable: true, get: ()=> made || (made = make()) }); });
+const pathArtSvg = (art, accent) => art.cut ? pathArtSvgCut(art, accent) : `<svg xmlns="http://www.w3.org/2000/svg" width="${art.w}" height="${art.h}" viewBox="0 0 ${art.w} ${art.h}">${art.ops.map(([d, f, st, lw, tr, dash])=>
   `<path d="${d}"${tr ? ` transform="translate(${tr[0]} ${tr[1]})${tr[2] ? ` rotate(${tr[2]})` : ""}"` : ""} fill="${f ? accent : "none"}"${f ? ` fill-opacity="${f}"` : ""}${st ? ` stroke="${accent}" stroke-opacity="${st}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash.join(" ")}"` : ""}` : ""}/>`).join("")}</svg>`;
+// A strip may list "cuts": [first op, one past the last op, [ops in front]] - those ops are drawn only where none of the
+// filled shapes in front cover them, so a far row of trees never shows through a near one. In the SVG each shape in front
+// is written once (in <defs>) and used twice: painted in its own place, and as the black of the mask over the rows behind.
+function pathArtSvgCut(art, accent){ const by = new Set(art.cut.flatMap(c=> c[2])), tf = tr => tr ? ` transform="translate(${tr[0]} ${tr[1]})${tr[2] ? ` rotate(${tr[2]})` : ""}"` : "";
+  const paint = ([d, f, st, lw, tr, dash], i)=> by.has(i) ? `<use href="#c${i}" fill="${accent}" fill-opacity="${f}"/>`
+    : `<path d="${d}"${tf(tr)} fill="${f ? accent : "none"}"${f ? ` fill-opacity="${f}"` : ""}${st ? ` stroke="${accent}" stroke-opacity="${st}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash.join(" ")}"` : ""}` : ""}/>`;
+  let defs = [...by].map(i=> `<path id="c${i}" d="${art.ops[i][0]}"${tf(art.ops[i][4])}/>`).join(""), body = "";
+  art.cut.forEach(([a, b, front], n)=> defs += `<mask id="k${n}" maskUnits="userSpaceOnUse" x="0" y="0" width="${art.w}" height="${art.h}"><rect width="${art.w}" height="${art.h}" fill="#fff"/>${front.map(i=> `<use href="#c${i}" fill="#000"/>`).join("")}</mask>`);
+  for (let i = 0; i < art.ops.length; i++){ const n = art.cut.findIndex(c=> c[0] === i); if (n < 0){ body += paint(art.ops[i], i); continue; }
+    body += `<g mask="url(#k${n})">${art.ops.slice(i, art.cut[n][1]).map((op, j)=> paint(op, i + j)).join("")}</g>`; i = art.cut[n][1] - 1; }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${art.w}" height="${art.h}" viewBox="0 0 ${art.w} ${art.h}"><defs>${defs}</defs>${body}</svg>`; }
 function paintPathArt(x, W, H, art, accent){
   const paths = art.ops.map(op=> new Path2D(op[0])); x.lineCap = "round"; x.lineJoin = "round";
   for (let py = 0; py < H; py += art.h) for (let px = 0; px < W; px += art.w) art.ops.forEach(([d, f, st, lw, tr, dash], i)=>{
@@ -1850,10 +2977,17 @@ function paintPathArt(x, W, H, art, accent){
 function paintPathRow(x, W, art, accent){
   if (!Path2D.prototype.addPath || typeof DOMMatrix === "undefined") return paintPathArt(x, W, 1, art, accent);
   x.save(); x.beginPath(); x.rect(0, -4000, W, 4000 + art.h); x.clip(); x.lineCap = "round"; x.lineJoin = "round";
-  art.ops.forEach(([d, f, st, lw, tr, dash])=>{ const one = new Path2D(d), all = new Path2D();
-    for (let px = 0; px < W; px += art.w) all.addPath(one, new DOMMatrix().translate(px + (tr ? tr[0] : 0), tr ? tr[1] : 0).rotate(tr && tr[2] || 0));
-    if (f){ x.fillStyle = rgba(accent, f); x.fill(all); }
-    if (st){ x.strokeStyle = rgba(accent, st); x.lineWidth = lw; x.setLineDash(dash || []); x.stroke(all); } });
+  const joined = [], all = i => { if (!joined[i]){ const [d, , , , tr] = art.ops[i], one = new Path2D(d), a = joined[i] = new Path2D();
+      for (let px = 0; px < W; px += art.w) a.addPath(one, new DOMMatrix().translate(px + (tr ? tr[0] : 0), tr ? tr[1] : 0).rotate(tr && tr[2] || 0)); } return joined[i]; };
+  const paint = (c, i)=>{ const [, f, st, lw, , dash] = art.ops[i];
+    if (f){ c.fillStyle = rgba(accent, f); c.fill(all(i)); }
+    if (st){ c.strokeStyle = rgba(accent, st); c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(all(i)); } };
+  for (let i = 0; i < art.ops.length; i++){ const cut = art.cut && art.cut.find(c=> c[0] === i); if (!cut){ paint(x, i); continue; }
+    // a row that sits behind others (see pathArtSvgCut): painted on a spare canvas, the shapes in front rubbed out of it, then laid down
+    const sp = document.createElement("canvas"); sp.width = x.canvas.width; sp.height = x.canvas.height; const c = sp.getContext("2d"); c.setTransform(x.getTransform()); c.lineCap = "round"; c.lineJoin = "round";
+    for (let j = i; j < cut[1]; j++) paint(c, j);
+    c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000"; cut[2].forEach(j=> c.fill(all(j)));
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(sp, 0, 0); x.restore(); i = cut[1] - 1; }
   x.restore();
 }
 // Waves = seigaiha, the traditional overlapping-scales wave: each scale is a set of rings (size × opacity), hidden where the rows in front sit on top of it.
@@ -1970,11 +3104,15 @@ function paintPattern(x, W, H, pattern, accent, opts){   // opts (placed pattern
                             else { x.moveTo(px+sh[2], py+sh[3]); for (let i=4; i<sh.length; i+=2) x.lineTo(px+sh[i], py+sh[i+1]); x.closePath(); } });
                           x.fill(); }); } break;
     case "space":     paintPathArt(x, W, H, PATH_ARTS[pattern], accent); break;
-    case "skyline": case "forest": case "cathedral": case "graveyard": case "underwater": case "fogtown": case "lakeside": case "clouds": case "icebergs":
+    case "skyline": case "skyline_detailed": case "forest": case "forest_detailed": case "cathedral": case "cathedral_detailed": case "graveyard": case "graveyard_detailed": case "underwater": case "underwater_detailed": case "fogtown": case "fogtown_detailed": case "lakeside": case "clouds": case "clouds_detailed": case "lakeside_detailed": case "icebergs": case "icebergs_detailed": case "icebergs_below":
                       { const S = SCENES[pattern], I = (opts && opts.inset) || 0, fillOnly = !!(opts && opts.part === "fill");
+                        // On a banner (opts.banner) a scene with a strip that hangs from the top uses it: opts.rise lifts it so its
+                        // waterline clears the name, and the snow stops at the waterline.
+                        const hung = !fillOnly && opts && opts.banner && S.top, rise = (hung && opts.rise) || 0;
                         // stars everywhere above the rooftops / treeline (never among the windows); no crescent or birds on saved images
-                        x.save(); if (!fillOnly){ x.beginPath(); x.rect(0, 0, W, H - I - S.sky.h + 12); x.clip(); } paintPathArt(x, W, H, S.stars, accent); x.restore();
-                        if (!fillOnly){ x.save(); x.translate(I, H - I - S.sky.h); paintPathRow(x, W - 2*I, S.sky, accent); x.restore(); } } break;
+                        x.save(); if (!fillOnly){ x.beginPath(); x.rect(0, 0, W, hung ? I + S.top.surface - rise : H - I - S.sky.h + 12); x.clip(); } paintPathArt(x, W, H, S.stars, accent); x.restore();
+                        if (hung){ x.save(); x.translate(I, I - rise); paintPathRow(x, W - 2*I, S.top.art, accent); x.restore(); }
+                        else if (!fillOnly){ x.save(); x.translate(I, H - I - S.sky.h); paintPathRow(x, W - 2*I, S.sky, accent); x.restore(); } } break;
     case "waves":     { // one tile painted back row to front (each scale first clears what it sits on), then repeated
                         const r = WAVES.r, S = Math.max(1, Math.round(Math.abs(x.getTransform().a) || 1)), tile = document.createElement("canvas"); tile.width = 2*r*S; tile.height = r*S;
                         const tx = tile.getContext("2d"); tx.scale(S, S); tx.lineWidth = WAVES.line;
@@ -2081,11 +3219,13 @@ function patternCss(t, forImage){ const c = a => rgba(t.accent, a);   // forImag
                         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${v.w}" height="${v.h}"><g fill="${t.accent}">${vectorShapes(v, forImage).map(sh=> sh[0]==="c" ? `<circle cx="${sh[2]}" cy="${sh[3]}" r="${sh[4]}" opacity="${sh[1]}"/>` : `<polygon points="${sh.slice(2).join(" ")}" opacity="${sh[1]}"/>`).join("")}</g></svg>`;
                         return [`url('data:image/svg+xml,${encodeURIComponent(svg)}')`, `${v.w}px ${v.h}px`]; }
     case "space":     { const v = PATH_ARTS[t.pattern]; return [`url('data:image/svg+xml,${encodeURIComponent(pathArtSvg(v, t.accent))}')`, `${v.w}px ${v.h}px`]; }
-    case "skyline": case "forest": case "cathedral": case "graveyard": case "underwater": case "fogtown": case "lakeside": case "clouds": case "icebergs":
+    case "skyline": case "skyline_detailed": case "forest": case "forest_detailed": case "cathedral": case "cathedral_detailed": case "graveyard": case "graveyard_detailed": case "underwater": case "underwater_detailed": case "fogtown": case "fogtown_detailed": case "lakeside": case "clouds": case "clouds_detailed": case "lakeside_detailed": case "icebergs": case "icebergs_detailed": case "icebergs_below":
                       { const u = a => `url('data:image/svg+xml,${encodeURIComponent(pathArtSvg(a, t.accent))}')`, sz = a => `${a.w}px ${a.h}px`, S = SCENES[t.pattern];
                         // layers: buildings along the bottom, one band of stars along the top (kept clear of the buildings, so no stray dots among the windows),
                         // and on the banner a crescent in the corner (left off saved images, where the wordmark sits there)
-                        const L = [[S.sky, "repeat-x", "left bottom"], [S.stars, "repeat-x", "left top"]]; if (!forImage && S.moon) L.push([S.moon, "no-repeat", `right ${S.moonAt[0]}px top ${S.moonAt[1]}px`]);
+                        // (a scene with a `front` keeps its stars and corner piece for the masked layer behind: see sceneBack)
+                        // A scene may also bring a tall strip that hangs from the top of the banner instead (`top`, used by "Above and below").
+                        const back = !forImage && S.front, hung = !forImage && S.top, L = [hung ? [S.top.art, "repeat-x", "left top"] : [S.sky, "repeat-x", "left bottom"]]; if (!back) L.push([S.stars, "repeat-x", "left top"]); if (!forImage && !back && S.moon) L.push([S.moon, "no-repeat", `right ${S.moonAt[0]}px top ${S.moonAt[1]}px`]);
                         return [L.map(l=> u(l[0])).join(","), L.map(l=> sz(l[0])).join(","), L.map(l=> l[1]).join(","), L.map(l=> l[2]).join(",")]; }
     case "waves":     { const r = WAVES.r, b = r + 2;
                         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${2*r}" height="${r}" viewBox="0 0 ${2*r} ${r}"><defs><mask id="m" maskUnits="userSpaceOnUse" x="${-b}" y="${-b}" width="${2*b}" height="${2*b}"><rect x="${-b}" y="${-b}" width="${2*b}" height="${2*b}" fill="#fff"/><circle cx="${-r}" cy="${r/2}" r="${r}"/><circle cx="${r}" cy="${r/2}" r="${r}"/><circle cx="0" cy="${r}" r="${r}"/></mask>`
@@ -2096,9 +3236,16 @@ function patternCss(t, forImage){ const c = a => rgba(t.accent, a);   // forImag
                         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${p.w}" height="${p.h}" shape-rendering="crispEdges"><g fill="${t.accent}">${p.rects.map(([px,py,w,h,a])=> `<rect x="${px}" y="${py}" width="${w}" height="${h}" opacity="${a}"/>`).join("")}</g></svg>`;
                         return [`url('data:image/svg+xml,${encodeURIComponent(svg)}')`, `${p.w}px ${p.h}px`]; }
     default: return ["none", "auto"]; } }
+// A scene whose bergs (or anything else) stand in front of its sky lists their outlines as `front`. Its snow and sun then
+// go on a layer of their own, with a mask the size of the scene strip that is solid except where those outlines are.
+function sceneBack(t){ const S = SCENES[t.pattern]; if (!S || !S.front) return null;
+  const u = a => `url('data:image/svg+xml,${encodeURIComponent(pathArtSvg(a, t.accent))}')`, strip = S.top ? S.top.art : S.sky, fr = S.top ? S.top.front : S.front, front = Array.isArray(fr) ? fr.map(i=> strip.ops[i][0]).join("") : fr, w = strip.w, h = strip.h, L = [[S.stars, "repeat-x", "left top"]];
+  if (S.moon) L.push([S.moon, "no-repeat", `right ${S.moonAt[0]}px top ${S.moonAt[1]}px`]);
+  const mask = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fff"/><path d="${front}" fill="#000"/></mask></defs><rect width="${w}" height="${h}" mask="url(#m)"/></svg>`;
+  return `--pbk:${L.map(l=> u(l[0])).join(",")};--pbksz:${L.map(l=> `${l[0].w}px ${l[0].h}px`).join(",")};--pbkrep:${L.map(l=> l[1]).join(",")};--pbkpos:${L.map(l=> l[2]).join(",")};--pmk:url('data:image/svg+xml,${encodeURIComponent(mask)}');--pmksz:${w}px ${h}px;--pmkh:${h}px;--pmkpos:${S.top ? "left top,left bottom" : "left bottom,left top"};`; }
 // Inline style for a themed profile header (null = default look)
-function headStyle(t){ if (!t) return ""; const [img, size, prep, ppos] = patternCss(t); const tint = t.tint==="off" ? "transparent" : rgba(t.accent, t.tint==="bold" ? .17 : .07);
-  return `style="--acc:${t.accent};--ptint:${tint};--ppat:${img};--ppsz:${size};${prep ? `--pprep:${prep};--pppos:${ppos};` : ""}--pline:${rgba(t.accent, t.tint==="off" ? 0 : .28)}"`; }
+function headStyle(t){ if (!t) return ""; const [img, size, prep, ppos] = patternCss(t); const tint = t.tint==="off" ? "transparent" : rgba(t.accent, t.tint==="bold" ? .17 : .07), back = sceneBack(t);
+  return `style="--acc:${t.accent};--ptint:${tint};--ppat:${img};--ppsz:${size};${prep ? `--pprep:${prep};--pppos:${ppos};` : ""}${back || ""}--pline:${rgba(t.accent, t.tint==="off" ? 0 : .28)}"${back ? " data-back" : ""}`; }
 const nameStyle = (uid, P) => { const t = themeFor(uid, P); return t && t.nameColor ? nameFxStyle(t) : ""; };
 const scoreStyleFor = (uid, P) => { const t = uid ? themeFor(uid, P) : null; return t && SCORE_STYLES[t.score] ? t.score : "gradient"; };
 const frameForUser = uid => frameOf(themeFor(uid));
@@ -2139,7 +3286,7 @@ function paintLook(){
   $("#lookOutline").innerHTML = Object.entries(OUTLINE_PARTS).map(([k,l])=> `<button class="chip ${t.outline[k]?"on":""}" data-ol="${k}" aria-pressed="${t.outline[k]}">${l}</button>`).join("");
   $("#lookOutline").querySelectorAll("[data-ol]").forEach(b=> b.onclick = ()=>{ lookDraft.outline[b.dataset.ol] = !lookDraft.outline[b.dataset.ol]; paintLook(); });
   paintSwatches($("#lookSwatches"), "acc", "lookCustom", t.accent);
-  $("#lookPatterns").innerHTML = Object.entries(PATTERNS).map(([k,v])=> `<button class="chip ${t.pattern===k?"on":""}" data-pat="${k}">${v}</button>`).join("");
+  $("#lookPatterns").innerHTML = patternChips(t.pattern, "pat");
   $("#lookTints").innerHTML = Object.entries(TINTS).map(([k,v])=> `<button class="chip ${t.tint===k?"on":""}" data-tint="${k}">${v}</button>`).join("");
   $("#lookFrames").innerHTML = [["none", FRAMES.none], ["accent", accentFrame(t.accent)], ...Object.entries(FRAMES).filter(([k])=> k!=="none")]
     .map(([k,f])=> `<button class="framebtn ${t.frame===k?"on":""}" data-frame="${k}">${avatarEl(me.id, me.username, "sm", f.stops ? f : null)}<span>${f.name}</span></button>`).join("");
@@ -2154,7 +3301,7 @@ function paintLook(){
   $("#lookNameColor").checked = t.nameColor;
   $("#lookSwatches").querySelectorAll("[data-acc]").forEach(b=> b.onclick = ()=>{ lookDraft.accent=b.dataset.acc; paintLook(); });
   $("#lookCustom").oninput = e=>{ lookDraft.accent = e.target.value.toLowerCase(); swatchRepaint(paintLook); };
-  $("#lookPatterns").querySelectorAll("[data-pat]").forEach(b=> b.onclick = ()=>{ lookDraft.pattern=b.dataset.pat; paintLook(); });
+  $("#lookPatterns").querySelectorAll("[data-pat]").forEach(b=> b.onclick = ()=>{ lookDraft.pattern = patternPick(lookDraft.pattern, b, "pat"); paintLook(); });
   $("#lookTints").querySelectorAll("[data-tint]").forEach(b=> b.onclick = ()=>{ lookDraft.tint=b.dataset.tint; paintLook(); });
   $("#lookFrames").querySelectorAll("[data-frame]").forEach(b=> b.onclick = ()=>{ lookDraft.frame=b.dataset.frame; paintLook(); });
   $("#lookNameColor").onchange = e=>{ lookDraft.nameColor = e.target.checked; };
@@ -2187,8 +3334,8 @@ function paintCardStyle(){
       <div style="margin-top:10px;color:#d7deea;line-height:1.5;${t.card.textBox!==false ? `background:${rgba(b.panel,.72)};border:1.5px solid ${rgba(acc,.5)};border-radius:10px;padding:8px 10px` : ""}">A vast, broken world that rewards curiosity and punishes impatience\u2026</div></div></div>`;
   $("#cardBg").innerHTML = Object.entries(PAGE_BGS).map(([k,v])=> `<button class="chip ${t.card.bg===k?"on":""}" data-cbg="${k}" style="display:flex;align-items:center;gap:8px"><span style="width:18px;height:18px;border-radius:50%;background:${v.panel};border:2px solid ${v.line};flex:none"></span>${v.name}</button>`).join("");
   $("#cardStyle").innerHTML = Object.entries(CARD_STYLES).map(([k,v])=> `<button class="chip ${t.card.style===k?"on":""}" data-cstyle="${k}">${v}</button>`).join("");
-  $("#cardPattern").innerHTML = Object.entries(PATTERNS).map(([k,v])=> `<button class="chip ${(t.card.pattern||"none")===k?"on":""}" data-cpat="${k}">${v}</button>`).join("");
-  $("#cardPattern").querySelectorAll("[data-cpat]").forEach(b=> b.onclick = ()=>{ cardEdit().pattern=b.dataset.cpat; paintCardStyle(); });
+  $("#cardPattern").innerHTML = patternChips(t.card.pattern||"none", "cpat");
+  $("#cardPattern").querySelectorAll("[data-cpat]").forEach(b=> b.onclick = ()=>{ cardEdit().pattern = patternPick(t.card.pattern||"none", b, "cpat"); paintCardStyle(); });
   $("#cardText").innerHTML = [[true,"Boxed"],[false,"Plain"]].map(([k,v])=> `<button class="chip ${(t.card.textBox!==false)===k?"on":""}" data-ctext="${k?1:0}">${v}</button>`).join("");
   $("#cardText").querySelectorAll("[data-ctext]").forEach(b=> b.onclick = ()=>{ cardDraft.card.textBox = b.dataset.ctext==="1"; paintCardStyle(); });
   $("#cardScore").innerHTML = Object.entries(SCORE_STYLES).map(([k,v])=> `<button class="chip ${(t.score||"gradient")===k?"on":""}" data-cscore="${k}" style="display:flex;align-items:center;gap:8px"><span style="font-family:Outfit;font-weight:800;font-size:20px;line-height:1;${ratingTextStyled(9, k)}">9</span>${v}</button>`).join("");
@@ -3849,6 +4996,7 @@ function renderLogs(app, P, isMe){
     <nav class="ptabs${themeFor(P.id, P)?" themed":""}"${(()=>{ const t=themeFor(P.id,P); return t ? ` style="--acc:${t.accent}"` : ""; })()}>${TABS.map(([k,l,n])=>`<button class="ptab ${profileTab===k?"on":""}" data-ptab="${k}">${l}${n?`<b>${n}</b>`:""}</button>`).join("")}</nav>
     ${body}`);
   app.querySelectorAll("[data-ptab]").forEach(b=> b.onclick = ()=>{ profileTab=b.dataset.ptab; shown={}; listView=null; render(); });
+  ptabsSetup(P.id);
   $("#statsPro") && ($("#statsPro").onclick = ()=> openPro("stats"));
   app.querySelectorAll("[data-osave]").forEach(b=> b.onclick = ()=>{ const id=+b.dataset.osave, g=getGame(id); if (g && logs[id]) chooseReviewImage(g, logs[id], { id: P.id, username: P.username, ballot: P.ballot || {} }); });
   app.querySelectorAll("[data-more]").forEach(b=> b.onclick = ()=>{ const t=b.dataset.more; shown[t]=pageOf(t)+PAGE; render(); });
@@ -6531,7 +7679,7 @@ async function saveProfileImage(P, opts={}){
     x.save(); x.beginPath(); x.roundRect(bx, by, bw, bh, 16); x.clip();
     x.fillStyle = (PAGE_BGS[banT.bg] || PAGE_BGS.navy).bg; x.fillRect(bx, by, bw, bh);
     if (banT.tint !== "off"){ x.fillStyle = rgba(banT.accent, banT.tint === "bold" ? .17 : .07); x.fillRect(bx, by, bw, bh); }
-    x.translate(bx, by); paintPattern(x, bw, bh, banT.pattern, banT.accent, { inset: 0 }); x.restore();
+    x.translate(bx, by); paintPattern(x, bw, bh, banT.pattern, banT.accent, { inset: 0, banner: true, rise: 24 }); x.restore();
     if (banT.tint !== "off"){ x.strokeStyle = rgba(banT.accent, .28); x.lineWidth = 1; x.beginPath(); x.roundRect(bx + .5, by + .5, bw - 1, bh - 1, 16); x.stroke(); } }
   // a box behind one section (label, then its content), in the same style as the boxed review text
   const secBox = (top, bottom)=>{ if (!boxes) return; x.fillStyle = rgba(ct.panel, .72); x.beginPath(); x.roundRect(36, top, W - 72, bottom - top, 14); x.fill();
