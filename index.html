@@ -699,6 +699,13 @@
   .lrank{font-family:Outfit;font-weight:800;font-size:16px;color:var(--gold);min-width:24px;text-align:center;flex-shrink:0}
   .lcover{width:40px;height:53px;object-fit:cover;border-radius:6px;flex-shrink:0;background-color:var(--panel2);background-size:cover;background-position:center}
   .lbadge{position:static;flex-shrink:0}
+  .listsorts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px;max-width:560px}
+  .listsorts .lopts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .lavg{flex-shrink:0;text-align:right;min-width:62px;line-height:1.1}
+  .lavg.nocount{min-width:38px}
+  .lavg b{font-family:Outfit;font-weight:800;font-size:17px}
+  .lavg b.dim{color:var(--muted)}
+  .lavg small{display:block;color:var(--muted);font-weight:500;font-size:10.5px;margin-top:3px;white-space:nowrap}
   .listrows.edit{max-height:40vh;overflow:auto;margin-top:6px}
   .lbtn{width:30px;height:30px;border-radius:8px;background:var(--panel2);font-size:14px;font-weight:700;color:var(--text)}
   .lbtn:disabled{opacity:.3}
@@ -1226,8 +1233,9 @@
 <div class="sheet-wrap" id="listImgWrap">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="listImgTitle">
     <h2 id="listImgTitle">Save list as image</h2>
-    <div class="g">Pick a layout.</div>
-    <div class="actions"><button class="cta ghost" id="listImgCancel">Cancel</button><button class="cta ghost" id="listImgList">Vertical list</button><button class="cta" id="listImgGrid">Cover grid</button></div>
+    <div class="g">Pick a layout. Cinematic is a film poster for Pro members: the first game on the list gets top billing.</div>
+    <div class="actions img-pick"><button class="cta ghost" id="listImgList">Vertical list</button><button class="cta" id="listImgGrid">Cover grid</button><button class="cta ghost" id="listImgCine">Cinematic <span class="protag">Pro</span></button></div>
+    <div class="actions"><button class="cta ghost" id="listImgCancel">Cancel</button></div>
   </div>
 </div>
 
@@ -1437,7 +1445,7 @@ const PRO_FEATURES = [
   { key:"stats",   name:"Stats tab on your profile",            desc:"Games per year, rating spread, genres, platinum hours, streaks and more.", built:true },
   { key:"frames",  name:"Custom avatar frames",                   desc:"Shown everywhere your avatar appears, including share images.", built:true },
   { key:"theme",   name:"Profile look, banners & username color", desc:"Pick an accent for your profile page and your name across Joystickd, and put a banner behind your name: Skyline, Forest, Graveyard, Lakeside and many more.", built:true },
-  { key:"cards",   name:"Review image styles",             desc:"Poster, Cinematic and Magazine layouts, plus colors, backgrounds and patterns for every image you save.", built:true },
+  { key:"cards",   name:"Review and list image styles",    desc:"Poster, Cinematic and Magazine layouts for reviews and a Cinematic film poster for your lists, plus colors, backgrounds and patterns for every image you save.", built:true },
   { key:"shelves", name:"Two extra shelves on your profile", desc:"Your own titled Top 5s \u2014 \u201cBest soundtracks\u201d, \u201cComfort games\u201d, anything.", built:true },
   { key:"compare", name:"Comparison cards",                       desc:"Side-by-side review and profile images with people you follow.", built:true },
 ];
@@ -4188,6 +4196,12 @@ let top5 = [null,null,null,null,null];
 let wishlist = {};          // gameId -> added_at (mine)
 let myLists = [];           // my lists, newest first
 let listView = null;        // list id currently open on a profile, else null
+// How the person looking at a list wants to see it. This never changes the list itself, only how it is shown to them.
+let listSort = "order", listSortFor = null;   // "order" = as its maker arranged it; "high" / "low" = by Joystickd average. listSortFor = the list it applies to
+let listComm = (()=>{ try { return localStorage.getItem("jd_listComm")==="1"; } catch(e){ return false; } })();   // show the Joystickd average on every row
+let listCounts = (()=>{ try { return localStorage.getItem("jd_listCounts")!=="0"; } catch(e){ return true; } })();   // show "37 ratings" under each average
+const listStats = { by:{}, busy:{}, failedAt:0 };   // game id -> { avg (null = nobody has rated it yet), count, at }
+const LIST_STATS_FRESH = 120000;
 let friendsExpanded = null;  // game id whose "From people you follow" list is fully expanded
 let listDraft = null;       // editor state {id?, name, numbered, showRatings, games:[]}
 let view = {tab:"games", gameId:null, query:"", genre:null, sort:"default", user:null};   // user: username of a profile being viewed (null = mine)
@@ -5430,24 +5444,68 @@ function wireShelves(app){
 }
 
 // ---- custom lists ------------------------------------------------------------
+// The Joystickd average for a game on a list: what the Community tab shows for it (everyone's ratings). null while it is still loading.
+function listStat(id){
+  if (!LIVE){ const a = userAverage(id); return a ? { avg:+a.avg, count:a.count } : { avg:null, count:0 }; }
+  return listStats.by[id] || null;
+}
+// Fetches the averages a list needs that are missing or more than two minutes old, then redraws the list. After a failure
+// it waits 30 seconds before trying again by itself (the list offers "Try again").
+async function loadListStats(ids){
+  if (!LIVE) return; const now = Date.now(); if (listStats.failedAt && now - listStats.failedAt < 30000) return;
+  const need = [...new Set(ids)].filter(id=> !listStats.busy[id] && !(listStats.by[id] && now - listStats.by[id].at < LIST_STATS_FRESH)); if (!need.length) return;
+  need.forEach(id=> listStats.busy[id] = true);
+  try {
+    for (let i=0; i<need.length; i+=150){ const part = need.slice(i, i+150);
+      const { data, error } = await sb.from("game_stats").select("game_id,avg_rating,rating_count").in("game_id", part); if (error) throw error;
+      const got = {}; (data||[]).forEach(r=> got[r.game_id] = r);
+      part.forEach(id=>{ const r = got[id]; listStats.by[id] = { avg: r && r.avg_rating!=null ? +r.avg_rating : null, count: r ? +(r.rating_count||0) : 0, at: Date.now() }; }); }
+    listStats.failedAt = 0;
+  } catch(e){ listStats.failedAt = Date.now(); }
+  need.forEach(id=> delete listStats.busy[id]);
+  if (view.tab==="logs" && profileTab==="lists" && listView!=null && !view.gameId) render();
+}
+// A list's rows in the order the viewer asked for. Each row keeps its place in the maker's order. By rating: ties go to the game
+// with more ratings, and games nobody has rated yet go last (in the maker's order) with no number.
+function listRows(games, byRating){
+  const rows = games.map((g,i)=>({ g, place:i }));
+  if (!byRating) return rows;
+  const dir = listSort==="low" ? 1 : -1, has = r => listStat(r.g.id)?.avg != null;
+  rows.sort((a,b)=>{ const ra = has(a), rb = has(b); if (ra !== rb) return ra ? -1 : 1; if (!ra) return a.place - b.place;
+    const A = listStat(a.g.id), B = listStat(b.g.id); return dir*(A.avg - B.avg) || B.count - A.count || a.place - b.place; });
+  let n = 0; rows.forEach(r=>{ r.rank = has(r) ? ++n : null; }); return rows;
+}
+function listAvgHtml(st){
+  const cls = listCounts ? "lavg" : "lavg nocount";
+  if (!st) return `<span class="${cls}"><b class="dim">\u2026</b></span>`;
+  if (st.avg==null) return `<span class="${cls}" title="Nobody has rated this yet"><b class="dim">\u2014</b>${listCounts ? `<small>no ratings</small>` : ""}</span>`;
+  return `<span class="${cls}" title="Joystickd average${listCounts ? "" : ` \u00b7 ${st.count} rating${st.count===1?"":"s"}`}"><b style="${ratingText(snapHalf(st.avg))}">${st.avg.toFixed(1)}</b>${listCounts ? `<small>${st.count} rating${st.count===1?"":"s"}</small>` : ""}</span>`;
+}
 function listsTab(P, isMe){
   const lists = P.lists || [];
   if (listView!=null){
     const L = lists.find(x=>x.id===listView);
     if (!L){ listView=null; return listsTab(P, isMe); }
     const games = L.games || [];
+    if (listSortFor !== L.id){ listSortFor = L.id; listSort = "order"; }                      // every list opens in its maker's order
+    const byRating = listSort==="high" || listSort==="low", showComm = games.length>0 && (byRating || listComm);
+    if (showComm) loadListStats(games.map(g=>g.id));
+    const ready = !showComm || games.every(g=> listStat(g.id)), sorted = byRating && ready, rows = listRows(games, sorted);
     return `
       <button class="ghostlink" data-listback>← All lists</button>
       <div class="list-head"><h2>${esc(L.name)}</h2><span class="uacts"><button class="cta ghost sm" data-listimg="${L.id}">Save as image</button>${isMe ? `<button class="cta ghost sm" data-listedit="${L.id}">Edit</button><button class="cta ghost sm danger-btn" data-listdel="${L.id}">Delete</button>` : (LIVE && me ? `<button class="cta ghost sm" data-listreport="${L.id}" title="Report this list">\u2691 Report</button>` : "")}</span></div>
       <div class="hint" style="margin-bottom:14px">${games.length} game${games.length===1?"":"s"}${L.numbered?" · ranked":""} · by ${esc(P.username)}</div>
-      ${games.length ? `<div class="listrows">${games.map((g,i)=>{ const lg=P.logs[g.id]; return `
+      ${games.length ? `<div class="listsorts">${games.length>1 ? [["order","List order"],["high","Highest rated"],["low","Lowest rated"]].map(([k,t])=>`<button class="gchip ${listSort===k?"on":""}" data-lsort="${k}"${k==="order" ? "" : ` title="By the Joystickd average of everyone's ratings"`}>${t}</button>`).join("") : ""}<span class="lopts">${byRating ? "" : `<button class="gchip ${listComm?"on":""}" id="listCommBtn" aria-pressed="${listComm}" title="Show or hide the Joystickd average for each game">${listComm ? "Community ratings on" : "Community ratings off"}</button>`}${showComm ? `<button class="gchip ${listCounts?"on":""}" id="listCountBtn" aria-pressed="${listCounts}" title="Show or hide how many ratings each average comes from">${listCounts ? "Counts on" : "Counts off"}</button>` : ""}</span></div>` : ""}
+      ${showComm && !ready && listStats.failedAt ? `<div class="hint" style="margin:-6px 0 12px">Couldn't load the community ratings. <button class="ghostlink" data-lstatretry>Try again</button></div>` : ""}
+      ${games.length ? `<div class="listrows">${rows.map(({ g, place, rank })=>{ const lg=P.logs[g.id]; return `
         <button class="lrow" ${isMe ? `data-open="${g.id}"` : `data-plog="${g.id}"`}>
-          ${L.numbered ? `<span class="lrank">${i+1}</span>` : ""}
+          ${sorted ? `<span class="lrank">${rank ?? ""}</span>` : L.numbered ? `<span class="lrank">${place+1}</span>` : ""}
           ${g.cover ? `<img class="lcover" src="${esc(g.cover)}" alt="" loading="lazy">` : `<span class="lcover" style="${coverStyle(g)}"></span>`}
-          <span class="lname">${esc(g.title)}<small>${g.year||""}</small></span>
+          <span class="lname">${esc(g.title)}<small>${[g.year||"", sorted && L.numbered ? `List #${place+1}` : ""].filter(Boolean).join(" \u00b7 ")}</small></span>
           ${(()=>{ const sp = L.show_plats!==false && lg && lg.platinum;
             if (L.show_ratings && lg) return lg.rating!=null ? `<span class="badge lbadge" style="${ratingBadge(lg.rating)}">${sp ? PLAT_IMG(lg.rating,"inbadge") : ""}${lg.rating}</span>` : `<span class="badge played lbadge">${sp ? PLAT_IMG(null,"inbadge") : ""}✓</span>`;
             return sp ? `<span class="badge played lbadge">${PLAT_IMG(lg.rating,"inbadge")}</span>` : ""; })()}
+          ${showComm ? listAvgHtml(listStat(g.id)) : ""}
         </button>`; }).join("")}</div>` : `<div class="empty small">${isMe ? "No games yet — tap Edit to add some." : "Nothing here yet."}</div>`}`;
   }
   return `
@@ -5462,6 +5520,10 @@ function listsTab(P, isMe){
 function wireLists(app, P, isMe){
   app.querySelectorAll("[data-listopen]").forEach(b=> b.onclick = ()=>{ listView=+b.dataset.listopen; render(); window.scrollTo(0,0); });
   app.querySelectorAll("[data-listback]").forEach(b=> b.onclick = ()=>{ listView=null; route.backish = true; render(); });
+  app.querySelectorAll("[data-lsort]").forEach(b=> b.onclick = ()=>{ listSort = b.dataset.lsort; render(); });
+  const lcomm = app.querySelector("#listCommBtn"); if (lcomm) lcomm.onclick = ()=>{ listComm = !listComm; try { localStorage.setItem("jd_listComm", listComm ? "1" : "0"); } catch(e){} render(); };
+  const lcount = app.querySelector("#listCountBtn"); if (lcount) lcount.onclick = ()=>{ listCounts = !listCounts; try { localStorage.setItem("jd_listCounts", listCounts ? "1" : "0"); } catch(e){} render(); };
+  app.querySelectorAll("[data-lstatretry]").forEach(b=> b.onclick = ()=>{ listStats.failedAt = 0; render(); });
   app.querySelectorAll("[data-listnew]").forEach(b=> b.onclick = ()=>{ if (requireAuth()) openListEditor(null); });
   app.querySelectorAll("[data-listimg]").forEach(b=> b.onclick = e=>{ e.stopPropagation(); const L=(P.lists||[]).find(x=>x.id===+b.dataset.listimg); if (L) openListImg(L, P); });
   app.querySelectorAll("[data-listreport]").forEach(b=> b.onclick = e=>{ e.stopPropagation(); const L=(P.lists||[]).find(x=>x.id===+b.dataset.listreport); if (L) openReport({ type:"list", targetUser:P.id, label:`List \u201c${L.name}\u201d by ${P.username}` }); });
@@ -5740,6 +5802,159 @@ function ratingFillCtx(x, v, x0, y0, x1, y1){
 
 let listImgCtx = null;
 function openListImg(L, P){ listImgCtx = { L, P }; $("#listImgWrap").classList.add("open"); }
+
+// "Cinematic" layout: the list as a film poster. The first game takes top billing over a blurred backdrop made from its own
+// cover, the next four follow as big numbered posters, the rest fill a wall of smaller ones, and a credits line closes it.
+// No canvas filters or canvas letter-spacing are used (some phones lack them): the blur is the cover drawn tiny and scaled
+// back up in steps, and spaced-out text is drawn a character at a time.
+async function saveListCineImage(L, P){
+  try { await document.fonts.ready; } catch(e){}
+  const all = L.games||[]; if (!all.length){ toast("This list is empty"); return; }
+  const MAX = 29, games = all.slice(0, MAX), extra = all.length - games.length, ranked = !!L.numbered, n = games.length;
+  const covers = await Promise.all(games.map(g=> g.cover ? loadImg(coverHi(g.cover), true) : Promise.resolve(null)));
+  const plats = await loadPlatTrophies(L, P, games);
+  const showPlats = L.show_plats !== false, gold = "#f0b429", ink = "#05070c", W = 720, PAD = 44, BAR = 38;
+  const c = document.createElement("canvas"); let x = c.getContext("2d");
+  const F = (wt, px, fam="Outfit") => `${wt} ${px}px ${fam}, sans-serif`;
+  const trackW = (t, sp) => { let w = -sp; for (const ch of t) w += x.measureText(ch).width + sp; return Math.max(0, w); };
+  const tracked = (t, px, py, sp, align="left") => { let cx = align==="center" ? px - trackW(t, sp)/2 : align==="right" ? px - trackW(t, sp) : px; x.textAlign = "left"; for (const ch of t){ x.fillText(ch, cx, py); cx += x.measureText(ch).width + sp; } };
+  const wrapTracked = (t, sp, maxW) => { const out = []; let cur = ""; t.split(/\s+/).forEach(w=>{ const nx = cur ? cur + " " + w : w; if (cur && trackW(nx, sp) > maxW){ out.push(cur); cur = w; } else cur = nx; }); if (cur) out.push(cur); return out; };
+  const clipLine = (t, maxW) => { if (x.measureText(t).width <= maxW) return t; while (t.length > 2 && x.measureText(t + "\u2026").width > maxW) t = t.slice(0, -1); return t.trimEnd() + "\u2026"; };
+  const clipTracked = (t, sp, maxW) => { if (trackW(t, sp) <= maxW) return t; while (t.length > 2 && trackW(t + "\u2026", sp) > maxW) t = t.slice(0, -1); return t.trimEnd() + "\u2026"; };
+
+  // ---- measure: the title, the first game's name, and from them the height of the picture ----
+  const title = (L.name||"Untitled list").toUpperCase().trim(); let tSize = 46, tLines = [title];
+  for (; tSize >= 28; tSize -= 2){ x.font = F(800, tSize); tLines = wrapTracked(title, tSize*.07, W - 2*PAD - 20); if (tLines.length <= 2) break; }
+  if (tLines.length > 3){ tLines = tLines.slice(0, 3); x.font = F(800, tSize); tLines[2] = clipTracked(tLines[2] + " \u2026", tSize*.07, W - 2*PAD - 20).replace(/\s+\u2026$/, "\u2026"); }
+  const tLH = Math.round(tSize*1.14), titleTop = BAR + 58, titleBottom = titleTop + tLines.length*tLH - (tLH - tSize);
+  const heroTop = titleBottom + 74, HW = 204, HH = 272, heroX = ranked ? PAD + 92 : PAD, textX = heroX + HW + 30, textW = W - PAD - textX;
+  let hSize = 34; x.font = F(800, hSize); let hLines = wrapText(x, games[0].title||"", textW);
+  if (hLines.length > 3){ hSize = 27; x.font = F(800, hSize); hLines = wrapText(x, games[0].title||"", textW); }
+  if (hLines.length > 4){ hLines = hLines.slice(0, 4); hLines[3] = clipLine(hLines[3], textW - 10); }
+  const heroBottom = heroTop + HH;
+  const t2 = games.slice(1, 5).length, t3 = Math.max(0, n - 5), COLS3 = 6, rows3 = Math.ceil(t3/COLS3);
+  const C2W = ranked ? 104 : 132, C2H = ranked ? 139 : 176, cell2 = (W - 2*PAD)/4, C3W = 94, C3H = 125, cell3 = (W - 2*PAD)/COLS3, row3H = C3H + 14;
+  const t2Top = heroBottom + 104, t2Bottom = t2 ? t2Top + C2H + 46 : heroBottom + 40;
+  const t3Top = t2Bottom + 18, t3Bottom = rows3 ? t3Top + rows3*row3H - 14 : t2Bottom - 10;
+  const moreY = t3Bottom + 34, creditsTop = (extra > 0 ? moreY : t3Bottom) + 50, H = Math.round(creditsTop + 74 + BAR);
+  const S = exportScale(W, H); c.width = Math.round(W*S); c.height = Math.round(H*S); x = c.getContext("2d"); x.scale(S, S); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+
+  // ---- helpers that draw ----
+  const fitInto = (ctx, im, dx, dy, dw, dh) => { const r = Math.max(dw/im.width, dh/im.height), sw = dw/r, sh = dh/r; ctx.drawImage(im, (im.width - sw)/2, (im.height - sh)/2, sw, sh, dx, dy, dw, dh); };
+  const smooth = (w, h) => { const k = document.createElement("canvas"); k.width = Math.max(1, Math.round(w)); k.height = Math.max(1, Math.round(h)); const kx = k.getContext("2d"); kx.imageSmoothingEnabled = true; kx.imageSmoothingQuality = "high"; return [k, kx]; };
+  // a soft blur of a picture, wd:ht in shape: stepped down to a few pixels, then stepped back up
+  const blurOf = (im, wd, ht) => { const ar = ht/wd; let [a, ax] = smooth(96, 96*ar); fitInto(ax, im, 0, 0, a.width, a.height);
+    for (const w of [36, 14]){ const [b, bx] = smooth(w, w*ar); bx.drawImage(a, 0, 0, b.width, b.height); a = b; }
+    const tiny = a; for (const w of [42, 126, 378]){ const [b, bx] = smooth(w, w*ar); bx.drawImage(a, 0, 0, b.width, b.height); a = b; } return { tiny, big: a }; };
+  const tintOf = tiny => { try { const d = tiny.getContext("2d").getImageData(0, 0, tiny.width, tiny.height).data; let r = 0, g = 0, b = 0, m = 0; for (let i = 0; i < d.length; i += 4){ const w = 1 + Math.max(d[i], d[i+1], d[i+2]) - Math.min(d[i], d[i+1], d[i+2]); r += d[i]*w; g += d[i+1]*w; b += d[i+2]*w; m += w; }
+      r /= m; g /= m; b /= m; const mx = Math.max(r, g, b, 1), k = 235/mx; return [Math.min(255, r*k)|0, Math.min(255, g*k)|0, Math.min(255, b*k)|0]; } catch(e){ return [240, 180, 41]; } };
+  const rgba = (c3, a) => `rgba(${c3[0]},${c3[1]},${c3[2]},${a})`;
+  const poster = (i, dx, dy, dw, dh, rad, shadow) => { const g = games[i];
+    x.save(); x.shadowColor = "rgba(0,0,0,.7)"; x.shadowBlur = shadow; x.shadowOffsetY = shadow*.4; x.fillStyle = "#000"; x.beginPath(); x.roundRect(dx, dy, dw, dh, rad); x.fill(); x.restore();
+    x.save(); x.beginPath(); x.roundRect(dx, dy, dw, dh, rad); x.clip();
+    if (covers[i]) fitInto(x, covers[i], dx, dy, dw, dh);
+    else { const gr = x.createLinearGradient(dx, dy, dx + dw, dy + dh); gr.addColorStop(0, "#2a3a60"); gr.addColorStop(1, "#141c30"); x.fillStyle = gr; x.fillRect(dx, dy, dw, dh);
+      x.fillStyle = "rgba(255,255,255,.55)"; x.textAlign = "center"; x.font = F(800, dw*.34); x.fillText((g.title||"?")[0].toUpperCase(), dx + dw/2, dy + dh/2 + dw*.12); x.textAlign = "left"; }
+    const sh = x.createLinearGradient(0, dy, 0, dy + dh); sh.addColorStop(0, "rgba(255,255,255,.10)"); sh.addColorStop(.25, "rgba(255,255,255,0)"); sh.addColorStop(.7, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.28)"); x.fillStyle = sh; x.fillRect(dx, dy, dw, dh);
+    x.restore(); x.strokeStyle = "rgba(255,255,255,.22)"; x.lineWidth = 1; x.beginPath(); x.roundRect(dx + .5, dy + .5, dw - 1, dh - 1, rad); x.stroke(); };
+  const numeral = (t, px, base, size) => { x.save(); x.font = F(800, size); x.textAlign = "left"; x.lineJoin = "round";
+    const g = x.createLinearGradient(0, base - size*.74, 0, base); g.addColorStop(0, "#fff0bf"); g.addColorStop(.5, gold); g.addColorStop(1, "#8a5a00");
+    x.fillStyle = "rgba(5,7,12,.42)"; x.fillText(t, px, base); x.shadowColor = "rgba(240,180,41,.5)"; x.shadowBlur = size*.08; x.strokeStyle = g; x.lineWidth = Math.max(1.5, size*.013); x.strokeText(t, px, base); x.restore(); };
+  const ratingPaint = (v, x0, y0, x1, y1) => { if (v === 10){ const g = x.createLinearGradient(x0, y0, x1, y1); ["#c9960c", "#ffd84d", "#fff1a8"].forEach((cl, i)=> g.addColorStop(i/2, cl)); return g; } return ratingFillCtx(x, v, x0, y0, x1, y1); };
+  // the list maker's own rating (and platinum) in a small tag, its right edge at rx and its bottom at by
+  const tag = (i, rx, by) => { const lg = P.logs[games[i].id]; if (!lg) return; const plat = showPlats && lg.platinum, show = !!L.show_ratings; if (!show && !plat) return;
+    const txt = show ? (lg.rating != null ? String(lg.rating) : "PLAYED") : "", played = txt === "PLAYED"; x.font = played ? F(800, 8.5) : F(800, 13);
+    const tw = txt ? x.measureText(txt).width : 0, tim = plat ? plats[i] : null; let pw = 0, ph = 0; if (plat){ if (tim && tim.width && tim.height){ ph = 14; pw = 14*tim.width/tim.height; if (pw > 20){ pw = 20; ph = 20*tim.height/tim.width; } } else { pw = 13; ph = 13; } }
+    const h = 22, w = 7 + pw + (pw && tw ? 4 : 0) + tw + 7, px0 = rx - w, py0 = by - h, rated = show && lg.rating != null;
+    x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 8; x.fillStyle = rated ? ratingPaint(lg.rating, px0, py0, px0 + w, py0 + h) : "rgba(8,11,20,.9)"; x.beginPath(); x.roundRect(px0, py0, w, h, 7); x.fill(); x.restore();
+    if (!rated){ x.strokeStyle = "rgba(255,255,255,.25)"; x.lineWidth = 1; x.beginPath(); x.roundRect(px0 + .5, py0 + .5, w - 1, h - 1, 7); x.stroke(); }
+    let tx = px0 + 7; if (plat){ if (tim && tim.width && tim.height) x.drawImage(tim, tx, py0 + (h - ph)/2, pw, ph); else { x.save(); x.font = "12px sans-serif"; x.fillStyle = "#e5e4e2"; x.textAlign = "left"; x.fillText("\u{1F3C6}", tx, py0 + h/2 + 4); x.restore(); } tx += pw + (tw ? 4 : 0); }
+    if (txt){ x.font = played ? F(800, 8.5) : F(800, 13); x.textAlign = "left"; x.fillStyle = rated ? ratingInk(snapHalf(lg.rating)) : "#c9d3ea"; x.fillText(txt, tx, py0 + h/2 + (played ? 3 : 4.6)); } };
+
+  // ---- the backdrop ----
+  x.fillStyle = ink; x.fillRect(0, 0, W, H);
+  const sceneH = Math.min(H, heroBottom + 130); let tint = [240, 180, 41];
+  if (covers[0]){ const b = blurOf(covers[0], W, sceneH); tint = tintOf(b.tiny); x.globalAlpha = .95; x.drawImage(b.big, 0, 0, W, sceneH); x.globalAlpha = 1; }
+  else { const g0 = x.createRadialGradient(W*.3, heroTop + HH*.4, 20, W*.3, heroTop + HH*.4, 520); g0.addColorStop(0, "#24345c"); g0.addColorStop(1, ink); x.fillStyle = g0; x.fillRect(0, 0, W, sceneH); }
+  let g = x.createLinearGradient(0, 0, 0, sceneH); g.addColorStop(0, "rgba(5,7,12,.78)"); g.addColorStop(.3, "rgba(5,7,12,.5)"); g.addColorStop(.62, "rgba(5,7,12,.52)"); g.addColorStop(1, "rgba(5,7,12,1)"); x.fillStyle = g; x.fillRect(0, 0, W, sceneH);
+  // a wash of the cover's own colour behind the first game, and a much fainter one under the rest
+  x.save(); x.globalCompositeOperation = "screen"; g = x.createRadialGradient(heroX + HW*.5, heroTop + HH*.5, 30, heroX + HW*.5, heroTop + HH*.5, 360); g.addColorStop(0, rgba(tint, .34)); g.addColorStop(.5, rgba(tint, .1)); g.addColorStop(1, rgba(tint, 0)); x.fillStyle = g; x.fillRect(0, 0, W, sceneH);
+  if (H > sceneH + 60){ g = x.createRadialGradient(W*.5, H - 40, 10, W*.5, H - 40, W*.9); g.addColorStop(0, rgba(tint, .13)); g.addColorStop(1, rgba(tint, 0)); x.fillStyle = g; x.fillRect(0, sceneH - 80, W, H - sceneH + 80); } x.restore();
+  // the edges fall away into the dark
+  g = x.createRadialGradient(W/2, H*.42, Math.min(W, H)*.3, W/2, H*.42, Math.max(W, H)*.78); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.62)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // film grain
+  { const [k, kx] = smooth(180, 180), d = kx.createImageData(180, 180); let s = 7; for (let i = 0; i < d.data.length; i += 4){ s = (s*1664525 + 1013904223) >>> 0; const v = s >>> 24; d.data[i] = d.data[i+1] = d.data[i+2] = v; d.data[i+3] = 20; } kx.putImageData(d, 0, 0);
+    x.save(); x.globalCompositeOperation = "overlay"; x.fillStyle = x.createPattern(k, "repeat"); x.fillRect(0, 0, W, H); x.restore(); }
+  // the bars of a wide screen, top and bottom
+  x.fillStyle = "#000"; x.fillRect(0, 0, W, BAR); x.fillRect(0, H - BAR, W, BAR);
+  x.fillStyle = "rgba(255,255,255,.09)"; x.fillRect(0, BAR, W, 1); x.fillRect(0, H - BAR - 1, W, 1);
+  x.font = F(800, 12); { const a = "JOYSTICK", sp = 2.6, wA = trackW(a, sp), wD = x.measureText("D").width, pr = "PRESENTS", wP = trackW(pr, sp), tot = wA + sp + wD + 14 + wP; let cx = W/2 - tot/2;
+    x.fillStyle = "#e6ebf4"; tracked(a, cx, BAR/2 + 4.5, sp); cx += wA + sp; x.fillStyle = gold; x.fillText("D", cx, BAR/2 + 4.5); cx += wD + 14; x.fillStyle = "rgba(230,235,244,.5)"; tracked(pr, cx, BAR/2 + 4.5, sp); }
+  x.font = F(700, 10.5, "Manrope"); x.fillStyle = "rgba(230,235,244,.55)"; tracked("JOYSTICKD.COM", W/2, H - BAR/2 + 4, 3, "center");
+
+  // ---- the title ----
+  x.font = F(700, 11, "Manrope"); x.fillStyle = "rgba(230,235,244,.78)"; { const t = clipTracked(`A LIST BY ${String(P.username||"").toUpperCase()}`, 3.2, W - 2*PAD - 110), w = trackW(t, 3.2); tracked(t, W/2, BAR + 34, 3.2, "center");
+    x.fillStyle = rgba([240, 180, 41], .8); x.fillRect(W/2 - w/2 - 46, BAR + 30, 30, 1); x.fillRect(W/2 + w/2 + 16, BAR + 30, 30, 1); }
+  x.save(); x.font = F(800, tSize); x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 18; x.shadowOffsetY = 3; x.fillStyle = "#fff"; tLines.forEach((t, i)=> tracked(t, W/2, titleTop + tSize - 6 + i*tLH, tSize*.07, "center")); x.restore();
+  { const y = titleBottom + 20; g = x.createLinearGradient(W/2 - 170, 0, W/2 + 170, 0); g.addColorStop(0, "rgba(240,180,41,0)"); g.addColorStop(.5, "rgba(240,180,41,.95)"); g.addColorStop(1, "rgba(240,180,41,0)"); x.fillStyle = g; x.fillRect(W/2 - 170, y, 340, 1.2);
+    x.save(); x.translate(W/2, y + .6); x.rotate(Math.PI/4); x.fillStyle = gold; x.fillRect(-3.2, -3.2, 6.4, 6.4); x.restore();
+    x.font = F(700, 11, "Manrope"); x.fillStyle = "rgba(230,235,244,.62)"; tracked(`${all.length} GAME${all.length===1?"":"S"}${ranked ? "  \u00b7  RANKED" : ""}`, W/2, y + 24, 2.8, "center"); }
+
+  // ---- top billing: the first game ----
+  { // a soft band of light across the scene behind the cover, the way a wide lens flares
+    const fy = heroTop + HH*.4; x.save(); x.globalCompositeOperation = "screen"; const gv = x.createLinearGradient(0, fy - 26, 0, fy + 26); gv.addColorStop(0, rgba(tint, 0)); gv.addColorStop(.5, rgba(tint, .16)); gv.addColorStop(1, rgba(tint, 0)); x.fillStyle = gv; x.fillRect(0, fy - 26, W, 52);
+    x.restore(); }
+  if (ranked) numeral("1", PAD - 8, heroBottom + 6, 330);
+  poster(0, heroX, heroTop, HW, HH, 10, 44);
+  // its reflection on the floor
+  if (covers[0]){ const RH = 60, [k, kx] = smooth(HW*2, RH*2); kx.scale(2, 2); kx.translate(0, HH); kx.scale(1, -1); fitInto(kx, covers[0], 0, 0, HW, HH); kx.setTransform(1, 0, 0, 1, 0, 0);
+    const m = kx.createLinearGradient(0, 0, 0, RH*2); m.addColorStop(0, "rgba(0,0,0,.42)"); m.addColorStop(.5, "rgba(0,0,0,.12)"); m.addColorStop(1, "rgba(0,0,0,0)"); kx.globalCompositeOperation = "destination-in"; kx.fillStyle = m; kx.fillRect(0, 0, HW*2, RH*2);
+    x.drawImage(k, heroX, heroBottom + 4, HW, RH); }
+  { const g0 = games[0], lg = P.logs[g0.id], show = !!L.show_ratings && lg, plat = showPlats && lg && lg.platinum, hLH = Math.round(hSize*1.13);
+    const meta = [g0.year, g0.dev].filter(Boolean).join("  \u00b7  "), blockH = 22 + hLines.length*hLH + (meta ? 26 : 0) + (show || plat ? 92 : 0); let y = heroTop + Math.max(6, (HH - blockH)/2);
+    x.font = F(700, 11, "Manrope"); x.fillStyle = gold; tracked(ranked ? "NUMBER ONE" : "TOP BILLING", textX, y + 10, 3); y += 22;
+    x.save(); x.font = F(800, hSize); x.fillStyle = "#fff"; x.shadowColor = "rgba(0,0,0,.65)"; x.shadowBlur = 14; x.shadowOffsetY = 2; x.textAlign = "left"; hLines.forEach((t, i)=> x.fillText(t, textX, y + hSize - 4 + i*hLH)); x.restore(); y += hLines.length*hLH;
+    if (meta){ x.font = F(600, 14, "Manrope"); x.fillStyle = "rgba(230,235,244,.76)"; x.textAlign = "left"; x.fillText(clipLine(meta, textW), textX, y + 16); y += 26; }
+    if (show || plat){ y += 22; x.fillStyle = "rgba(255,255,255,.16)"; x.fillRect(textX, y - 8, 46, 1);
+      x.font = F(700, 9.5, "Manrope"); x.fillStyle = "rgba(230,235,244,.6)"; { const own = `${String(P.username||"").toUpperCase()}\u2019S RATING`; tracked(show ? (trackW(own, 2.4) <= textW ? own : "THEIR RATING") : "PLATINUM EARNED", textX, y + 10, 2.4); } let rx = textX;
+      if (show && lg.rating != null){ const t = String(lg.rating); x.font = F(800, 54); const tw = x.measureText(t).width; x.save(); x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 12; x.fillStyle = ratingPaint(lg.rating, rx, y + 20, rx + tw, y + 62); x.textAlign = "left"; x.fillText(t, rx, y + 62); x.restore(); rx += tw + 6;
+        x.font = F(700, 15, "Manrope"); x.fillStyle = "rgba(230,235,244,.5)"; x.fillText("/ 10", rx, y + 62); rx += x.measureText("/ 10").width + 16; }
+      else if (show){ x.font = F(800, 22); x.fillStyle = "#c9d3ea"; x.textAlign = "left"; x.fillText("PLAYED", rx, y + 56); rx += x.measureText("PLAYED").width + 16; }
+      if (plat){ const tim = plats[0]; if (tim && tim.width && tim.height){ const th = 40, tw2 = th*tim.width/tim.height; x.drawImage(tim, rx, y + 24, tw2, th); } else drawTrophy(x, null, rx + 36, y + 44, 34); } } }
+
+  // ---- the next four, as big numbered posters ----
+  if (t2){ const y = t2Top - 44; x.font = F(700, 10.5, "Manrope"); const lab = "ALSO STARRING", lw = trackW(lab, 3.4), gap = lw/2 + 18;
+    g = x.createLinearGradient(PAD, 0, W - PAD, 0); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, "rgba(255,255,255,.22)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(PAD, y, W/2 - gap - PAD, 1); x.fillRect(W/2 + gap, y, W/2 - gap - PAD, 1);
+    x.fillStyle = "rgba(230,235,244,.66)"; tracked(lab, W/2, y + 4, 3.4, "center");
+    const x0 = PAD + (4 - t2)*cell2/2;
+    for (let k = 0; k < t2; k++){ const i = k + 1, cx = x0 + k*cell2, px = ranked ? cx + cell2 - C2W - 4 : cx + (cell2 - C2W)/2;
+      if (ranked) numeral(String(i + 1), cx - 2, t2Top + C2H + 3, 172);
+      poster(i, px, t2Top, C2W, C2H, 7, 22); tag(i, px + C2W - 5, t2Top + C2H - 5);
+      x.font = F(700, 11.5, "Manrope"); x.fillStyle = "rgba(240,243,250,.9)"; x.textAlign = "center"; const mid = ranked ? px + C2W/2 - 12 : px + C2W/2, tw = ranked ? cell2 - 14 : cell2 - 12; let ls = wrapText(x, games[i].title||"", tw); if (ls.length > 2){ ls = ls.slice(0, 2); ls[1] = clipLine(ls[1] + "\u2026", tw); }
+      ls.forEach((t, j)=> x.fillText(t, mid, t2Top + C2H + 20 + j*14.5)); x.textAlign = "left"; } }
+
+  // ---- the rest: a wall of posters ----
+  for (let k = 0; k < t3; k++){ const i = k + 5, r = (k/COLS3)|0, inRow = Math.min(COLS3, t3 - r*COLS3), x0 = PAD + (COLS3 - inRow)*cell3/2, px = x0 + (k % COLS3)*cell3 + (cell3 - C3W)/2, py = t3Top + r*row3H;
+    poster(i, px, py, C3W, C3H, 6, 14); tag(i, px + C3W - 4, py + C3H - 4);
+    if (ranked){ const t = String(i + 1); x.font = F(800, 12); const w = Math.max(20, x.measureText(t).width + 11); x.fillStyle = "rgba(5,7,12,.86)"; x.beginPath(); x.roundRect(px + 4, py + 4, w, 20, 6); x.fill(); x.strokeStyle = "rgba(240,180,41,.75)"; x.lineWidth = 1; x.beginPath(); x.roundRect(px + 4.5, py + 4.5, w - 1, 19, 6); x.stroke();
+      x.fillStyle = gold; x.textAlign = "center"; x.fillText(t, px + 4 + w/2, py + 18.5); x.textAlign = "left"; } }
+  if (extra > 0){ x.font = F(700, 11, "Manrope"); x.fillStyle = "rgba(230,235,244,.62)"; tracked(`AND ${extra} MORE ON JOYSTICKD`, W/2, moreY, 2.8, "center"); }
+
+  // ---- the credits, squeezed tall and narrow the way a poster's are ----
+  { const SQ = .6, maxW = (W - 2*PAD - 10)/SQ, small = F(700, 9.5), big = F(800, 19), sep = 11;
+    const runs = [["A", 0], ["JOYSTICKD", 1], ["LIST", 0], ["CURATED BY", 0], [String(P.username||"").toUpperCase(), 1], [`${ranked ? "RANKING" : "FEATURING"}`, 0], [`${all.length} GAME${all.length===1?"":"S"}`, 1]];
+    const stars = games.slice(0, 3).map(g=> (g.title||"").toUpperCase()).filter(Boolean); if (stars.length){ runs.push(["STARRING", 0]); stars.forEach((t, i)=>{ if (i) runs.push(["AND", 0]); runs.push([t, 1]); }); }
+    const wOf = ([t, b]) => { x.font = b ? big : small; return trackW(t, b ? 1.2 : 1.6); };
+    const lines = [[]]; let lw = 0; runs.forEach(r=>{ const w = wOf(r); if (lines[lines.length - 1].length && lw + sep + w > maxW){ lines.push([]); lw = 0; } lines[lines.length - 1].push(r); lw += (lw ? sep : 0) + w; });
+    const use = lines.slice(0, 2); x.save(); x.translate(W/2, 0); x.scale(SQ, 1); x.fillStyle = "rgba(230,235,244,.6)";
+    use.forEach((ln, li)=>{ const tot = ln.reduce((s, r, i)=> s + wOf(r) + (i ? sep : 0), 0); let cx = -tot/2; const base = creditsTop + 18 + li*25;
+      ln.forEach(r=>{ const w = wOf(r); x.font = r[1] ? big : small; tracked(r[0], cx, base - (r[1] ? 0 : 6.5), r[1] ? 1.2 : 1.6); cx += w + sep; }); }); x.restore(); }
+
+  // this picture is photographic (blur, grain, covers), so it is saved as a JPEG: about a tenth of the size it would be as a PNG
+  const blob = await new Promise(res=> c.toBlob(res, "image/jpeg", .93));
+  if (!blob){ toast("Couldn't create the image"); return; }
+  await deliverImage(blob, `joystickd-${L.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-cinematic.jpg`);
+}
 
 // Cover-grid layout: 5 columns of covers, rank/rating strip under each.
 async function saveListGridImage(L, P){
@@ -7106,7 +7321,7 @@ async function deliverImage(blob, filename){
       if (cap.Plugins.Share){ await cap.Plugins.Share.share({ files: [w.uri] }); return; }
     } catch(e){ if (e && /cancel/i.test(String(e.message||e))) return; console.warn("native share:", e); }
   }
-  const file = new File([blob], filename, { type:"image/png" });
+  const file = new File([blob], filename, { type: blob.type || "image/png" });
   if (navigator.canShare && navigator.canShare({ files:[file] })){ try { await navigator.share({ files:[file] }); return; } catch(e){ if (e && e.name==="AbortError") return; } }
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
   toast("Image saved");
@@ -8110,12 +8325,12 @@ function rowToLog(r){ return { game:r.game, rating: r.rating==null ? null : +r.r
   platDiff:r.plat_diff==null?null:+r.plat_diff, platFun:r.plat_fun==null?null:+r.plat_fun, platHours:r.plat_hours==null?null:+r.plat_hours, platNum:r.plat_num==null?null:+r.plat_num, platLabel:r.plat_label||null, plat2Num:r.plat2_num==null?null:+r.plat2_num, plat2On:r.plat2_on||null, plat2Label:r.plat2_label||null, plat3Num:r.plat3_num==null?null:+r.plat3_num, plat3On:r.plat3_on||null, plat3Label:r.plat3_label||null, showPlatStats:r.show_plat_stats!==false, showAwards:r.show_awards!==false, spoiler:r.spoiler===true }; }
 function logToRow(id, l){ return { user_id:me.id, game_id:id, game:l.game, rating:l.rating, review:l.review, played_on:l.date||null, first_trophy_on:l.firstTrophy||null, platinum_on:l.platDate||null, subs:l.subs, platinum:l.platinum, platinum_verified:false,
   plat_diff:l.platDiff, plat_fun:l.platFun??null, plat_hours:l.platHours, plat_num:l.platNum, plat_label:l.platLabel||null, plat2_num:l.plat2Num||null, plat2_on:l.plat2On||null, plat2_label:l.plat2Label||null, plat3_num:l.plat3Num||null, plat3_on:l.plat3On||null, plat3_label:l.plat3Label||null, show_plat_stats:l.showPlatStats, show_awards:l.showAwards, ...(spoilerCol ? { spoiler: !!l.spoiler } : {}), updated_at:new Date().toISOString() }; }
-async function saveLogRow(id){ if (!LIVE||!me) return; invalidateCommunity(id); stats.rows=null; let { error } = await sb.from("logs").upsert(logToRow(id, logs[id]));
+async function saveLogRow(id){ if (!LIVE||!me) return; invalidateCommunity(id); stats.rows=null; listStats.by={}; let { error } = await sb.from("logs").upsert(logToRow(id, logs[id]));
   // The spoiler column comes from spoiler-tags.sql. If that hasn't been run, the log still saves - just without the tag.
   if (error && spoilerCol && /spoiler/i.test(error.message||"")){ spoilerCol = false; const wanted = !!logs[id]?.spoiler; ({ error } = await sb.from("logs").upsert(logToRow(id, logs[id])));
     if (!error && wanted) toast("Saved, but spoiler tags aren't switched on yet"); }
   if (error) dbFail(error); }
-async function deleteLogRow(id){ if (!LIVE||!me) return; invalidateCommunity(id); stats.rows=null; const { error } = await sb.from("logs").delete().match({user_id:me.id, game_id:id}); if (error) dbFail(error); }
+async function deleteLogRow(id){ if (!LIVE||!me) return; invalidateCommunity(id); stats.rows=null; listStats.by={}; const { error } = await sb.from("logs").delete().match({user_id:me.id, game_id:id}); if (error) dbFail(error); }
 async function saveTop5(slot, id){ if (!LIVE||!me) return;
   const { error } = id ? await sb.from("top5").upsert({user_id:me.id, slot, game_id:id, game:getGame(id)}) : await sb.from("top5").delete().match({user_id:me.id, slot});
   if (error) dbFail(error); }
@@ -8176,6 +8391,7 @@ function wirePwUI(){
   $("#listImgCancel").onclick = ()=> $("#listImgWrap").classList.remove("open");
   $("#listImgList").onclick = ()=>{ $("#listImgWrap").classList.remove("open"); if (listImgCtx) saveListImage(listImgCtx.L, listImgCtx.P); };
   $("#listImgGrid").onclick = ()=>{ $("#listImgWrap").classList.remove("open"); if (listImgCtx) saveListGridImage(listImgCtx.L, listImgCtx.P); };
+  $("#listImgCine").onclick = async ()=>{ $("#listImgWrap").classList.remove("open"); if (!requirePro("cards") || !listImgCtx) return; try { await saveListCineImage(listImgCtx.L, listImgCtx.P); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
   $("#awardsImgCancel").onclick = ()=> $("#awardsImgWrap").classList.remove("open");
   const goAwardsImg = async cols => { $("#awardsImgWrap").classList.remove("open"); const c = awardsImgCtx; if (!c) return;
     try { if (c.community) await saveCommunityAwardsImage(c.year, cols); else await saveAwardsImage(c.P, c.year, cols); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
