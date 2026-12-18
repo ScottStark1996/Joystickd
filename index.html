@@ -1029,7 +1029,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
     <h2 id="cardTitle">Image style</h2>
     <div class="g" id="cardSub">How the images you save look. Pro only.</div>
-    <div class="seg" id="cardTabs" style="margin:12px 0 2px"><button class="segb" data-ctab="review">Review images</button><button class="segb" data-ctab="snap">Profile snapshot</button></div>
+    <div class="seg" id="cardTabs" style="margin:12px 0 2px"><button class="segb" data-ctab="review">Review images</button><button class="segb" data-ctab="snap">Profile snapshot</button><button class="segb" data-ctab="list">List images</button></div>
     <div class="look-prev" id="cardPrev" style="padding:0;overflow:hidden"></div>
     <div class="look-sec"><h3>Card color</h3><div class="chips" id="cardBg"></div></div>
     <div class="look-sec"><h3>Background</h3><div class="g" id="cardStyleHint" style="margin:-2px 0 8px" hidden>Blurred cover uses the first game in your Top 5.</div><div class="chips" id="cardStyle"></div></div>
@@ -1235,6 +1235,7 @@
     <h2 id="listImgTitle">Save list as image</h2>
     <div class="g">Pick a layout. Cinematic is a film poster for Pro members: the first game on the list gets top billing.</div>
     <div class="actions img-pick"><button class="cta ghost" id="listImgList">Vertical list</button><button class="cta" id="listImgGrid">Cover grid</button><button class="cta ghost" id="listImgCine">Cinematic <span class="protag">Pro</span></button></div>
+    <button class="set-row" id="listStyleBtn" style="margin-top:12px" hidden>List image style… <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Card color, background, pattern and highlight color for the pictures of your lists.</small></button>
     <div class="actions"><button class="cta ghost" id="listImgCancel">Cancel</button></div>
   </div>
 </div>
@@ -3415,7 +3416,10 @@ function cleanTheme(t){ t = t && typeof t==="object" ? t : {}; return {
           textBox: t.card?.textBox !== false },                                 // panel behind the review text on review cards (on unless switched off)
   // the profile snapshot's own style; null = not set yet, so it follows the review image style (as it always did)
   snap: t.snap && typeof t.snap==="object" ? { bg: PAGE_BGS[t.snap.bg] ? t.snap.bg : "navy", accent: /^#[0-9a-f]{6}$/i.test(t.snap.accent||"") ? t.snap.accent.toLowerCase() : "#f0b429",
-          style: ["solid","cover","glow"].includes(t.snap.style) ? t.snap.style : "solid", pattern: PATTERNS[t.snap.pattern] ? t.snap.pattern : "none" } : null }; }
+          style: ["solid","cover","glow"].includes(t.snap.style) ? t.snap.style : "solid", pattern: PATTERNS[t.snap.pattern] ? t.snap.pattern : "none" } : null,
+  // the style of saved list pictures; null = not set, so they keep the standard look
+  list: t.list && typeof t.list==="object" ? { bg: PAGE_BGS[t.list.bg] ? t.list.bg : "navy", accent: /^#[0-9a-f]{6}$/i.test(t.list.accent||"") ? t.list.accent.toLowerCase() : "#f0b429",
+          style: ["solid","cover","glow"].includes(t.list.style) ? t.list.style : "solid", pattern: PATTERNS[t.list.pattern] ? t.list.pattern : "none" } : null }; }
 // Colors for the images a Pro user saves (review cards, continuation cards, profile snapshot).
 const CARD_STYLES = { solid:"Solid", cover:"Blurred cover", glow:"Accent glow" };
 // The profile snapshot's look: its own style once the owner has set one, otherwise the same as their review images.
@@ -3423,6 +3427,11 @@ function snapThemeFor(uid, P){
   const t = themeFor(uid, P), ct = cardThemeFor(uid, P); if (!t || !t.snap) return ct;
   const b = PAGE_BGS[t.snap.bg] || PAGE_BGS.navy;
   return { ...ct, bg: b.bg, panel: b.panel, panel2: b.panel2, line: b.line, accent: t.snap.accent, style: t.snap.style, pattern: t.snap.pattern, own: true };
+}
+// The look of a saved list picture: the list maker's own list style once they have set one (Pro), otherwise the standard look.
+function listThemeFor(uid, P){
+  const t = themeFor(uid, P), s = t && t.list, b = PAGE_BGS[s ? s.bg : "navy"] || PAGE_BGS.navy;
+  return { bg: b.bg, panel: b.panel, panel2: b.panel2, line: b.line, accent: s ? s.accent : "#f0b429", style: s ? s.style : "solid", pattern: s ? s.pattern : "none", own: !!s };
 }
 function cardThemeFor(uid, P){
   const t = themeFor(uid, P); const b = PAGE_BGS[t?.card?.bg] || PAGE_BGS.navy;
@@ -3658,14 +3667,15 @@ function paintLook(){
 // Two tabs: "review" edits the style of review cards, posters and comparison cards (theme.card); "snap" edits the profile
 // snapshot's own style (theme.snap), which starts as a copy of the review style the first time it is opened.
 let cardDraft = null, cardTab = "review";
-function openCardStyle(tab){ if (!requirePro("cards")) return; cardDraft = cleanTheme(me.theme); cardTab = tab === "snap" ? "snap" : "review"; paintCardStyle(); $("#cardWrap").classList.add("open"); }
+function openCardStyle(tab){ if (!requirePro("cards")) return; cardDraft = cleanTheme(me.theme); cardTab = tab === "snap" ? "snap" : tab === "list" ? "list" : "review"; paintCardStyle(); $("#cardWrap").classList.add("open"); }
 const snapView = ()=> cardDraft.snap || { bg: cardDraft.card.bg, accent: cardDraft.card.accent, style: cardDraft.card.style, pattern: cardDraft.card.pattern || "none" };   // what the snapshot looks like right now
-const cardEdit = ()=> cardTab === "snap" ? (cardDraft.snap ||= snapView()) : cardDraft.card;                    // the style being changed (looking at the snapshot tab changes nothing; the first edit there gives it its own style)
+const listStyleView = ()=> cardDraft.list || { bg:"navy", accent:"#f0b429", style:"solid", pattern:"none" };                    // what list pictures look like right now
+const cardEdit = ()=> cardTab === "snap" ? (cardDraft.snap ||= snapView()) : cardTab === "list" ? (cardDraft.list ||= listStyleView()) : cardDraft.card;                    // the style being changed (looking at the snapshot tab changes nothing; the first edit there gives it its own style)
 function paintCardStyle(){
-  const snap = cardTab === "snap", t = snap ? { ...cardDraft, card: snapView() } : cardDraft, b = PAGE_BGS[t.card.bg], acc = t.card.accent;
+  const snap = cardTab === "snap", lst = cardTab === "list", own = snap || lst, t = snap ? { ...cardDraft, card: snapView() } : lst ? { ...cardDraft, card: listStyleView() } : cardDraft, b = PAGE_BGS[t.card.bg], acc = t.card.accent;
   $("#cardTabs").querySelectorAll("[data-ctab]").forEach(x=>{ x.classList.toggle("on", x.dataset.ctab === cardTab); x.onclick = ()=>{ cardTab = x.dataset.ctab; paintCardStyle(); }; });
-  $("#cardTextSec").hidden = snap; $("#cardScoreSec").hidden = snap; $("#cardStyleHint").hidden = !snap;
-  $("#cardSub").textContent = snap ? "How your saved profile snapshot looks. It has its own style, separate from your review images. Pro only." : "How your review cards, posters and comparison cards look. Pro only.";
+  $("#cardTextSec").hidden = own; $("#cardScoreSec").hidden = own; $("#cardStyleHint").hidden = !own; $("#cardStyleHint").textContent = lst ? "Blurred cover uses the first game on the list." : "Blurred cover uses the first game in your Top 5.";
+  $("#cardSub").textContent = snap ? "How your saved profile snapshot looks. It has its own style, separate from your review images. Pro only." : lst ? "How the pictures of your lists look. They have their own style, separate from your review images. Pro only." : "How your review cards, posters and comparison cards look. Pro only.";
   const bgCss = t.card.style==="glow" ? `radial-gradient(circle at 15% 10%, ${rgba(acc,.3)}, ${rgba(acc,.05)} 45%, transparent 70%), ${b.panel}`
               : t.card.style==="cover" ? `linear-gradient(${rgba(b.bg,.55)},${rgba(b.bg,.55)}), linear-gradient(135deg,#3b4a7a,#7a3b5a 60%,#2a6a5a)` : b.panel;
   const [patImg, patSz, patRep, patPos] = patternCss({ accent: acc, pattern: t.card.pattern||"none" }, true);
@@ -3674,6 +3684,10 @@ function paintCardStyle(){
     $("#cardPrev").innerHTML = `<div style="background:${b.bg};padding:12px"><div style="background:${bgCss};border:1px solid ${b.line};border-radius:14px;padding:14px 16px 46px;font-size:12px;position:relative;overflow:hidden;isolation:isolate"><div style="position:absolute;inset:0;z-index:-1;${patCss}pointer-events:none"></div>
       <div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:50%;background:#233150;color:${acc};display:grid;place-items:center;font:800 16px Outfit,sans-serif;flex:none">${esc((me.username[0]||"?").toUpperCase())}</span><b style="font-family:Outfit;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(me.username)}</b><span style="font-family:Outfit;font-weight:800">JOYSTICK<span style="color:${acc}">D</span></span></div>
       <div style="color:var(--muted);font:700 10px Outfit,sans-serif;letter-spacing:.04em;margin:12px 0 6px">TOP 5</div><div style="display:flex;gap:6px">${tiles}</div></div></div>`; }
+  else if (lst){ const rows = [["First game on the list", 9.5], ["Second game", 9], ["Third game", 8]].map(([n, r], i)=> `<div style="display:flex;align-items:center;gap:10px;padding:5px 0"><b style="font-family:Outfit;color:${acc};width:14px;text-align:center">${i+1}</b><span style="width:22px;height:29px;border-radius:4px;background:${b.panel2};border:1px solid ${b.line};flex:none"></span><span style="flex:1;font-weight:700">${n}</span><span style="font-family:Outfit;font-weight:800;font-size:15px;${ratingText(r)}">${r}</span></div>`).join("");
+    $("#cardPrev").innerHTML = `<div style="background:${b.bg};padding:12px"><div style="background:${bgCss};border:1px solid ${b.line};border-radius:14px;padding:14px 16px 10px;font-size:12px;position:relative;overflow:hidden;isolation:isolate"><div style="position:absolute;inset:0;z-index:-1;${patCss}pointer-events:none"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-family:Outfit;font-size:16px">My list, ranked</b><span style="font-family:Outfit;font-weight:800">JOYSTICK<span style="color:${acc}">D</span></span></div>
+      <div style="color:var(--muted);margin:2px 0 6px">by ${esc(me.username)} \u00b7 3 games \u00b7 ranked</div>${rows}</div></div>`; }
   else $("#cardPrev").innerHTML = `<div style="background:${b.bg};padding:12px"><div style="background:${bgCss};border:1px solid ${b.line};border-radius:14px;padding:14px 16px;font-size:12px;position:relative;overflow:hidden;isolation:isolate"><div style="position:absolute;inset:0;z-index:-1;${patCss}pointer-events:none"></div>
       <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-family:Outfit;font-size:16px">${esc(getGame(Object.keys(logs)[0]||1)?.title || "Game title")}</b><span style="font-family:Outfit;font-weight:800">JOYSTICK<span style="color:${acc}">D</span></span></div>
       <div style="color:var(--muted);margin-top:2px">2026 \u00b7 Developer</div>
@@ -5801,7 +5815,8 @@ function ratingFillCtx(x, v, x0, y0, x1, y1){
 }
 
 let listImgCtx = null;
-function openListImg(L, P){ listImgCtx = { L: listImgView(L), P }; $("#listImgWrap").classList.add("open"); }
+function openListImg(L, P){ listImgCtx = { L: listImgView(L), P }; $("#listStyleBtn").hidden = !(me && P.id === me.id);   // only the owner can restyle the pictures of their lists
+  $("#listImgWrap").classList.add("open"); }
 // A saved picture follows what the list page is showing at that moment: the order (the maker's, or by Joystickd average) and,
 // when they are switched on, the community ratings and their counts. Returns the list itself when the page shows it as made;
 // otherwise a copy with its games in the shown order and a `view` the three layouts read:
@@ -5835,7 +5850,8 @@ async function saveListCineImage(L, P){
   const V = L.view || null, rankAt = i => V && V.ranks ? V.ranks[i] : (L.numbered ? i + 1 : null), ranked = rankAt(0) != null, CAP = V ? 17 : 0;
   const covers = await Promise.all(games.map(g=> g.cover ? loadImg(coverHi(g.cover), true) : Promise.resolve(null)));
   const plats = await loadPlatTrophies(L, P, games);
-  const showPlats = L.show_plats !== false, gold = "#f0b429", ink = "#05070c", W = 720, PAD = 44, BAR = 38;
+  // the highlight colour follows the list maker's list-image style (gold unless they chose another); the rest of the look is this layout's own
+  const showPlats = L.show_plats !== false, gold = listThemeFor(P.id, P).accent, AC = hexRgb(gold), ink = "#05070c", W = 720, PAD = 44, BAR = 38;
   const c = document.createElement("canvas"); let x = c.getContext("2d");
   const F = (wt, px, fam="Outfit") => `${wt} ${px}px ${fam}, sans-serif`;
   const trackW = (t, sp) => { let w = -sp; for (const ch of t) w += x.measureText(ch).width + sp; return Math.max(0, w); };
@@ -5885,8 +5901,8 @@ async function saveListCineImage(L, P){
     const lw = Math.max(1.6, size*.014), m = Math.ceil(lw + 4), bw = tw + 2*m, bh = size*1.1 + 2*m, by = m + size*.94, [k, kx] = smooth(bw*S, bh*S); kx.scale(S, S); kx.font = F(800, size); kx.textAlign = "left"; kx.fillStyle = "#000";
     for (let a = 0; a < 28; a++) kx.fillText(t, m + Math.cos(a*Math.PI/14)*lw, by + Math.sin(a*Math.PI/14)*lw);   // the number, grown outwards by the width of the line
     kx.globalCompositeOperation = "destination-out"; kx.fillText(t, m, by);                                         // ... with the number itself taken back out
-    kx.globalCompositeOperation = "source-in"; const g = kx.createLinearGradient(0, by - size*.74, 0, by); g.addColorStop(0, "#fff0bf"); g.addColorStop(.5, gold); g.addColorStop(1, "#8a5a00"); kx.fillStyle = g; kx.fillRect(0, 0, bw, bh);
-    x.save(); x.shadowColor = "rgba(240,180,41,.5)"; x.shadowBlur = size*.08; x.drawImage(k, px - m, base - by, bw, bh); x.restore(); };
+    kx.globalCompositeOperation = "source-in"; const g = kx.createLinearGradient(0, by - size*.74, 0, by); g.addColorStop(0, `rgb(${AC.map(v=> Math.round(v + (255 - v)*.72)).join(",")})`); g.addColorStop(.5, gold); g.addColorStop(1, `rgb(${AC.map(v=> Math.round(v*.56)).join(",")})`); kx.fillStyle = g; kx.fillRect(0, 0, bw, bh);
+    x.save(); x.shadowColor = rgba(AC, .5); x.shadowBlur = size*.08; x.drawImage(k, px - m, base - by, bw, bh); x.restore(); };
   const ratingPaint = (v, x0, y0, x1, y1) => { if (v === 10){ const g = x.createLinearGradient(x0, y0, x1, y1); ["#c9960c", "#ffd84d", "#fff1a8"].forEach((cl, i)=> g.addColorStop(i/2, cl)); return g; } return ratingFillCtx(x, v, x0, y0, x1, y1); };
   // the list maker's own rating (and platinum) in a small tag, its right edge at rx and its bottom at by
   const tag = (i, rx, by) => { const lg = P.logs[games[i].id]; if (!lg) return; const plat = showPlats && lg.platinum, show = !!L.show_ratings; if (!show && !plat) return;
@@ -5921,9 +5937,9 @@ async function saveListCineImage(L, P){
 
   // ---- the title ----
   x.font = F(700, 11, "Manrope"); x.fillStyle = "rgba(230,235,244,.78)"; { const t = clipTracked(`A LIST BY ${String(P.username||"").toUpperCase()}`, 3.2, W - 2*PAD - 110), w = trackW(t, 3.2); tracked(t, W/2, BAR + 34, 3.2, "center");
-    x.fillStyle = rgba([240, 180, 41], .8); x.fillRect(W/2 - w/2 - 46, BAR + 30, 30, 1); x.fillRect(W/2 + w/2 + 16, BAR + 30, 30, 1); }
+    x.fillStyle = rgba(AC, .8); x.fillRect(W/2 - w/2 - 46, BAR + 30, 30, 1); x.fillRect(W/2 + w/2 + 16, BAR + 30, 30, 1); }
   x.save(); x.font = F(800, tSize); x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 18; x.shadowOffsetY = 3; x.fillStyle = "#fff"; tLines.forEach((t, i)=> tracked(t, W/2, titleTop + tSize - 6 + i*tLH, tSize*.07, "center")); x.restore();
-  { const y = titleBottom + 20; g = x.createLinearGradient(W/2 - 170, 0, W/2 + 170, 0); g.addColorStop(0, "rgba(240,180,41,0)"); g.addColorStop(.5, "rgba(240,180,41,.95)"); g.addColorStop(1, "rgba(240,180,41,0)"); x.fillStyle = g; x.fillRect(W/2 - 170, y, 340, 1.2);
+  { const y = titleBottom + 20; g = x.createLinearGradient(W/2 - 170, 0, W/2 + 170, 0); g.addColorStop(0, rgba(AC, 0)); g.addColorStop(.5, rgba(AC, .95)); g.addColorStop(1, rgba(AC, 0)); x.fillStyle = g; x.fillRect(W/2 - 170, y, 340, 1.2);
     x.save(); x.translate(W/2, y + .6); x.rotate(Math.PI/4); x.fillStyle = gold; x.fillRect(-3.2, -3.2, 6.4, 6.4); x.restore();
     x.font = F(700, 11, "Manrope"); x.fillStyle = "rgba(230,235,244,.62)"; tracked(`${all.length} GAME${all.length===1?"":"S"}${V && V.sorted ? (V.sorted === "low" ? "  \u00b7  LOWEST RATED FIRST" : "  \u00b7  RANKED BY THE COMMUNITY") : ranked ? "  \u00b7  RANKED" : ""}`, W/2, y + 24, 2.8, "center"); }
 
@@ -5972,7 +5988,7 @@ async function saveListCineImage(L, P){
   for (let k = 0; k < t3; k++){ const i = k + 5, r = (k/COLS3)|0, inRow = Math.min(COLS3, t3 - r*COLS3), x0 = PAD + (COLS3 - inRow)*cell3/2, px = x0 + (k % COLS3)*cell3 + (cell3 - C3W)/2, py = t3Top + r*row3H;
     poster(i, px, py, C3W, C3H, 6, 14); tag(i, px + C3W - 4, py + C3H - 4);
     if (V) drawListAvg(x, V.stat(games[i].id), V.counts, px + C3W/2, py + C3H + 15, cell3 - 4, 12, 9.5);
-    if (rankAt(i) != null){ const t = String(rankAt(i)); x.font = F(800, 12); const w = Math.max(20, x.measureText(t).width + 11); x.fillStyle = "rgba(5,7,12,.86)"; x.beginPath(); x.roundRect(px + 4, py + 4, w, 20, 6); x.fill(); x.strokeStyle = "rgba(240,180,41,.75)"; x.lineWidth = 1; x.beginPath(); x.roundRect(px + 4.5, py + 4.5, w - 1, 19, 6); x.stroke();
+    if (rankAt(i) != null){ const t = String(rankAt(i)); x.font = F(800, 12); const w = Math.max(20, x.measureText(t).width + 11); x.fillStyle = "rgba(5,7,12,.86)"; x.beginPath(); x.roundRect(px + 4, py + 4, w, 20, 6); x.fill(); x.strokeStyle = rgba(AC, .75); x.lineWidth = 1; x.beginPath(); x.roundRect(px + 4.5, py + 4.5, w - 1, 19, 6); x.stroke();
       x.fillStyle = gold; x.textAlign = "center"; x.fillText(t, px + 4 + w/2, py + 18.5); x.textAlign = "left"; } }
   if (extra > 0){ x.font = F(700, 11, "Manrope"); x.fillStyle = "rgba(230,235,244,.62)"; tracked(`AND ${extra} MORE ON JOYSTICKD`, W/2, moreY, 2.8, "center"); }
 
@@ -5991,7 +6007,7 @@ async function saveListGridImage(L, P){
   const plats = await loadPlatTrophies(L, P, games);
   const showPlats = L.show_plats !== false;
   const anyPlat = showPlats && games.some(g=> P.logs[g.id]?.platinum);
-  const gold="#f0b429", text="#e6ebf4", mut="#8b98b5", line="#28365a";
+  const ct = listThemeFor(P.id, P), gold=ct.accent, text="#e6ebf4", mut="#8b98b5", line=ct.line, bandCol = ct.own ? rgba(ct.bg, .92) : "#0b1222";   // ct: the list maker's list-image style
   const W=720, cols=5, cellW=115, gapX=10, gapY=14, gridX=52;
   const V = L.view || null, rankAt = i => V && V.ranks ? V.ranks[i] : (L.numbered ? i+1 : null), band2 = V ? 22 : 0;   // V: follow what the list page is showing
   const coverH=153, band=((V && V.ranks) || L.numbered || L.show_ratings || anyPlat) ? 26 : 0, cellH=coverH+band+band2;
@@ -6003,9 +6019,10 @@ async function saveListGridImage(L, P){
   const gridY = 84 + titleLines.length*32;
   const H = gridY + rows*(cellH+gapY) - gapY + 56;
   const S=exportScale(W,H); c.width=W*S; c.height=H*S; x.scale(S,S);
-  x.fillStyle="#0e1526"; x.fillRect(0,0,W,H);
-  x.fillStyle="#161f35"; x.strokeStyle=line; x.lineWidth=1;
-  x.beginPath(); x.roundRect(20,20,W-40,H-40,18); x.fill(); x.stroke();
+  if (ct.own) paintCardBg(x, W, H, ct, covers.find(Boolean) || null);            // "Blurred cover" = the first game on the list
+  else { x.fillStyle="#0e1526"; x.fillRect(0,0,W,H);
+    x.fillStyle="#161f35"; x.strokeStyle=line; x.lineWidth=1;
+    x.beginPath(); x.roundRect(20,20,W-40,H-40,18); x.fill(); x.stroke(); }
   x.textAlign="right"; x.font="800 16px Outfit, sans-serif";
   x.fillStyle=text; x.fillText("JOYSTICK", W-56, 56); x.fillStyle=gold; x.fillText("D", W-44, 56);
   x.textAlign="left";
@@ -6021,7 +6038,7 @@ async function saveListGridImage(L, P){
       x.fillStyle=mut; x.textAlign="center"; x.font="800 38px Outfit, sans-serif";
       x.fillText((g.title||"?")[0].toUpperCase(), cx+cellW/2, cy+coverH/2+13); x.textAlign="left"; }
     if (band){
-      x.fillStyle="#0b1222"; x.fillRect(cx, cy+coverH, cellW, band);
+      x.fillStyle=bandCol; x.fillRect(cx, cy+coverH, cellW, band);
       const lg = P.logs[g.id], showScore = L.show_ratings && lg;
       const isPlat = showPlats && lg && lg.platinum;
       const numTxt = rankAt(i)!=null ? "#"+rankAt(i) : "";
@@ -6055,7 +6072,7 @@ async function saveListGridImage(L, P){
         x.fillStyle = rateTxt==="PLAYED" ? mut : ratingFillCtx(x, lg.rating, tx, ty-12, tx+wRate, ty);
         x.fillText(rateTxt, tx, ty); }
     }
-    if (band2){ x.fillStyle="#0b1222"; x.fillRect(cx, cy+coverH+band, cellW, band2); if (band){ x.fillStyle="rgba(255,255,255,.07)"; x.fillRect(cx+10, cy+coverH+band, cellW-20, 1); }
+    if (band2){ x.fillStyle=bandCol; x.fillRect(cx, cy+coverH+band, cellW, band2); if (band){ x.fillStyle="rgba(255,255,255,.07)"; x.fillRect(cx+10, cy+coverH+band, cellW-20, 1); }
       drawListAvg(x, V.stat(g.id), V.counts, cx+cellW/2, cy+coverH+band+band2/2+4.5, cellW-8, 12.5, 9.5); }
     x.restore();
     x.strokeStyle=line; x.beginPath(); x.roundRect(cx, cy, cellW, cellH, 8); x.stroke();
@@ -6079,10 +6096,11 @@ async function saveListImage(L, P){
   const startY = 96 + titleLines.length*32;                 // rows begin below the full header
   let H = startY + games.length*rowH + (extra>0?30:0) + 66;
   const S=exportScale(W,H); c.width=W*S; c.height=H*S; x.scale(S,S);
-  const gold="#f0b429", text="#e6ebf4", mut="#8b98b5";
-  x.fillStyle="#0e1526"; x.fillRect(0,0,W,H);
-  x.fillStyle="#161f35"; x.strokeStyle="#28365a"; x.lineWidth=1;
-  x.beginPath(); x.roundRect(20,20,W-40,H-40,18); x.fill(); x.stroke();
+  const ct = listThemeFor(P.id, P), gold=ct.accent, text="#e6ebf4", mut="#8b98b5";   // ct: the list maker's list-image style
+  if (ct.own) paintCardBg(x, W, H, ct, covers.find(Boolean) || null);              // "Blurred cover" = the first game on the list
+  else { x.fillStyle="#0e1526"; x.fillRect(0,0,W,H);
+    x.fillStyle="#161f35"; x.strokeStyle="#28365a"; x.lineWidth=1;
+    x.beginPath(); x.roundRect(20,20,W-40,H-40,18); x.fill(); x.stroke(); }
   x.textAlign="right"; x.font="800 16px Outfit, sans-serif";
   x.fillStyle=text; x.fillText("JOYSTICK", W-56, 56); x.fillStyle=gold; x.fillText("D", W-44, 56);
   x.textAlign="left";
@@ -8425,6 +8443,7 @@ function wirePwUI(){
   $("#listImgCancel").onclick = ()=> $("#listImgWrap").classList.remove("open");
   $("#listImgList").onclick = ()=>{ $("#listImgWrap").classList.remove("open"); if (listImgCtx) saveListImage(listImgCtx.L, listImgCtx.P); };
   $("#listImgGrid").onclick = ()=>{ $("#listImgWrap").classList.remove("open"); if (listImgCtx) saveListGridImage(listImgCtx.L, listImgCtx.P); };
+  $("#listStyleBtn").onclick = ()=>{ $("#listImgWrap").classList.remove("open"); openCardStyle("list"); };
   $("#listImgCine").onclick = async ()=>{ $("#listImgWrap").classList.remove("open"); if (!requirePro("cards") || !listImgCtx) return; try { await saveListCineImage(listImgCtx.L, listImgCtx.P); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
   $("#awardsImgCancel").onclick = ()=> $("#awardsImgWrap").classList.remove("open");
   const goAwardsImg = async cols => { $("#awardsImgWrap").classList.remove("open"); const c = awardsImgCtx; if (!c) return;
@@ -8641,7 +8660,7 @@ function wireSettingsUI(){
   $("#cardWrap").addEventListener("click", e=>{ if(e.target.id==="cardWrap") $("#cardWrap").classList.remove("open"); });
   $("#cardSave").onclick = ()=>{ $("#cardWrap").classList.remove("open"); saveLook(cleanTheme(cardDraft)); };
   $("#cardReset").onclick = ()=>{ $("#cardWrap").classList.remove("open"); const t=cleanTheme(me.theme);       // resets only the tab you are on
-    if (cardTab === "snap") t.snap = { bg:"navy", accent:"#f0b429", style:"solid", pattern:"none" }; else { t.card={ bg:"navy", accent:"#f0b429", style:"solid", pattern:"none", textBox:true }; t.score="gradient"; }
+    if (cardTab === "snap") t.snap = { bg:"navy", accent:"#f0b429", style:"solid", pattern:"none" }; else if (cardTab === "list") t.list = null; else { t.card={ bg:"navy", accent:"#f0b429", style:"solid", pattern:"none", textBox:true }; t.score="gradient"; }
     saveLook(t); };
   $("#lookReset").onclick = ()=> saveLook(null);
   $("#proClose").onclick = ()=> $("#proWrap").classList.remove("open");
