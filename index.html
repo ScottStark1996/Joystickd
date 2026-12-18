@@ -5824,7 +5824,7 @@ function drawListAvg(x, st, counts, midX, y, maxW, big=12, small=10){
 }
 
 // "Cinematic" layout: the list as a film poster. The first game takes top billing over a blurred backdrop made from its own
-// cover, the next four follow as big numbered posters, the rest fill a wall of smaller ones, and a credits line closes it.
+// cover, the next four follow as big numbered posters, and the rest fill a wall of smaller ones.
 // No canvas filters or canvas letter-spacing are used (some phones lack them): the blur is the cover drawn tiny and scaled
 // back up in steps, and spaced-out text is drawn a character at a time.
 async function saveListCineImage(L, P){
@@ -5858,7 +5858,7 @@ async function saveListCineImage(L, P){
   const C2W = ranked ? 104 : 132, C2H = ranked ? 139 : 176, cell2 = (W - 2*PAD)/4, C3W = 94, C3H = 125, cell3 = (W - 2*PAD)/COLS3, row3H = C3H + 14 + CAP;
   const t2Top = heroBottom + 104, t2Bottom = t2 ? t2Top + C2H + 46 + CAP : heroBottom + 40;
   const t3Top = t2Bottom + 18, t3Bottom = rows3 ? t3Top + rows3*row3H - 14 : t2Bottom - 10;
-  const moreY = t3Bottom + 34, creditsTop = (extra > 0 ? moreY : t3Bottom) + 50, H = Math.round(creditsTop + 74 + BAR);
+  const moreY = t3Bottom + 34, H = Math.round((extra > 0 ? moreY : t3Bottom) + 40 + BAR);
   const S = exportScale(W, H); c.width = Math.round(W*S); c.height = Math.round(H*S); x = c.getContext("2d"); x.scale(S, S); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
 
   // ---- helpers that draw ----
@@ -5975,16 +5975,6 @@ async function saveListCineImage(L, P){
     if (rankAt(i) != null){ const t = String(rankAt(i)); x.font = F(800, 12); const w = Math.max(20, x.measureText(t).width + 11); x.fillStyle = "rgba(5,7,12,.86)"; x.beginPath(); x.roundRect(px + 4, py + 4, w, 20, 6); x.fill(); x.strokeStyle = "rgba(240,180,41,.75)"; x.lineWidth = 1; x.beginPath(); x.roundRect(px + 4.5, py + 4.5, w - 1, 19, 6); x.stroke();
       x.fillStyle = gold; x.textAlign = "center"; x.fillText(t, px + 4 + w/2, py + 18.5); x.textAlign = "left"; } }
   if (extra > 0){ x.font = F(700, 11, "Manrope"); x.fillStyle = "rgba(230,235,244,.62)"; tracked(`AND ${extra} MORE ON JOYSTICKD`, W/2, moreY, 2.8, "center"); }
-
-  // ---- the credits, squeezed tall and narrow the way a poster's are ----
-  { const SQ = .6, maxW = (W - 2*PAD - 10)/SQ, small = F(700, 9.5), big = F(800, 19), sep = 11;
-    const runs = [["A", 0], ["JOYSTICKD", 1], ["LIST", 0], ["CURATED BY", 0], [String(P.username||"").toUpperCase(), 1], [V && V.sorted ? "RANKED BY EVERYONE" : ranked ? "RANKING" : "FEATURING", 0], [`${all.length} GAME${all.length===1?"":"S"}`, 1]];
-    const stars = games.slice(0, 3).map(g=> (g.title||"").toUpperCase()).filter(Boolean); if (stars.length){ runs.push(["STARRING", 0]); stars.forEach((t, i)=>{ if (i) runs.push(["AND", 0]); runs.push([t, 1]); }); }
-    const wOf = ([t, b]) => { x.font = b ? big : small; return trackW(t, b ? 1.2 : 1.6); };
-    const lines = [[]]; let lw = 0; runs.forEach(r=>{ const w = wOf(r); if (lines[lines.length - 1].length && lw + sep + w > maxW){ lines.push([]); lw = 0; } lines[lines.length - 1].push(r); lw += (lw ? sep : 0) + w; });
-    const use = lines.slice(0, 2); x.save(); x.translate(W/2, 0); x.scale(SQ, 1); x.fillStyle = "rgba(230,235,244,.6)";
-    use.forEach((ln, li)=>{ const tot = ln.reduce((s, r, i)=> s + wOf(r) + (i ? sep : 0), 0); let cx = -tot/2; const base = creditsTop + 18 + li*25;
-      ln.forEach(r=>{ const w = wOf(r); x.font = r[1] ? big : small; tracked(r[0], cx, base - (r[1] ? 0 : 6.5), r[1] ? 1.2 : 1.6); cx += w + sep; }); }); x.restore(); }
 
   // this picture is photographic (blur, grain, covers), so it is saved as a JPEG: about a tenth of the size it would be as a PNG
   const blob = await new Promise(res=> c.toBlob(res, "image/jpeg", .93));
