@@ -3608,6 +3608,9 @@ let swatchRaf = 0;
 function swatchRepaint(paint){ if (swatchRaf) return; swatchRaf = requestAnimationFrame(()=>{ swatchRaf = 0; paint(); }); }
 let lookDraft = null;
 function openLook(){ if (!requirePro("theme")) return; lookDraft = cleanTheme(me.theme); paintLook(); $("#lookWrap").classList.add("open"); }
+// joystickd.com/?look=1 (announcement links): your own profile with the Profile look sheet open. Signed out, it asks you
+// to sign in; without Pro, it opens the Pro sheet at the banners line (openLook does both).
+function lookLink(){ if (me){ view.tab = "logs"; view.user = null; view.gameId = null; profileTab = "overview"; render(); window.scrollTo(0, 0); } openLook(); }
 function paintLook(){
   const t = lookDraft, P = { id: me.id, username: me.username, proUntil: me.proUntil, theme: t };
   const plats = Object.values(logs).filter(l=> l.platinum).length;
@@ -8942,6 +8945,7 @@ wirePushListeners();
     if (proBack){ history.replaceState(null, "", location.pathname + (u ? "?u="+encodeURIComponent(u) : g ? "?g="+g : "")); 
       if (proBack==="success" && me){ waitForPro().then(()=> render()); } else if (proBack==="cancel"){ toast("Checkout cancelled \u2014 no charge"); }
       else if (proBack==="1" || proBack==="open"){ setTimeout(()=> openPro().catch(()=>{}), 400); } }   // joystickd.com/?pro=1 (announcement links) opens the Pro sheet
+    if (!reloaded && params.get("look")){ history.replaceState(null, "", location.pathname); setTimeout(lookLink, 400); }   // joystickd.com/?look=1 (announcement links): see lookLink
     paintAuthBtn();
     sb.auth.onAuthStateChange((evt, s)=>{ if (evt==="PASSWORD_RECOVERY"){ onAuth(s); openPw(); return; } if (evt==="SIGNED_IN"||evt==="SIGNED_OUT"||evt==="USER_UPDATED") onAuth(s); });
     if (AUTH_LINK.error){
