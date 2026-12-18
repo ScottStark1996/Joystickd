@@ -5850,8 +5850,10 @@ async function saveListCineImage(L, P){
   const V = L.view || null, rankAt = i => V && V.ranks ? V.ranks[i] : (L.numbered ? i + 1 : null), ranked = rankAt(0) != null, CAP = V ? 17 : 0;
   const covers = await Promise.all(games.map(g=> g.cover ? loadImg(coverHi(g.cover), true) : Promise.resolve(null)));
   const plats = await loadPlatTrophies(L, P, games);
-  // the highlight colour follows the list maker's list-image style (gold unless they chose another); the rest of the look is this layout's own
-  const showPlats = L.show_plats !== false, gold = listThemeFor(P.id, P).accent, AC = hexRgb(gold), ink = "#05070c", W = 720, PAD = 44, BAR = 38;
+  // The list maker's list-image style (Pro) shapes this layout too: the highlight colour, the card colour (the dark the picture
+  // fades into), the background (blurred cover, the card colour, or a glow of the highlight colour) and a pattern over it.
+  // With no style set it is the standard look: gold, near-black and the blurred cover.
+  const ct = listThemeFor(P.id, P), showPlats = L.show_plats !== false, gold = ct.accent, AC = hexRgb(gold), IK = ct.own ? hexRgb(ct.bg).map(v=> Math.round(v*.5)) : [5, 7, 12], ink = `rgb(${IK.join(",")})`, backdrop = ct.own ? ct.style : "cover", W = 720, PAD = 44, BAR = 38;
   const c = document.createElement("canvas"); let x = c.getContext("2d");
   const F = (wt, px, fam="Outfit") => `${wt} ${px}px ${fam}, sans-serif`;
   const trackW = (t, sp) => { let w = -sp; for (const ch of t) w += x.measureText(ch).width + sp; return Math.max(0, w); };
@@ -5897,7 +5899,7 @@ async function saveListCineImage(L, P){
     x.restore(); x.strokeStyle = "rgba(255,255,255,.22)"; x.lineWidth = 1; x.beginPath(); x.roundRect(dx + .5, dy + .5, dw - 1, dh - 1, rad); x.stroke(); };
   // A big outlined number. The outline is built from filled copies of the number, never a stroked one: the site's font draws
   // some digits out of overlapping pieces, and stroking the text shows the edge of every piece (boxes inside the 1, and so on).
-  const numeral = (t, px, base, size) => { x.save(); x.font = F(800, size); x.textAlign = "left"; const tw = x.measureText(t).width; x.fillStyle = "rgba(5,7,12,.42)"; x.fillText(t, px, base); x.restore();
+  const numeral = (t, px, base, size) => { x.save(); x.font = F(800, size); x.textAlign = "left"; const tw = x.measureText(t).width; x.fillStyle = rgba(IK, .42); x.fillText(t, px, base); x.restore();
     const lw = Math.max(1.6, size*.014), m = Math.ceil(lw + 4), bw = tw + 2*m, bh = size*1.1 + 2*m, by = m + size*.94, [k, kx] = smooth(bw*S, bh*S); kx.scale(S, S); kx.font = F(800, size); kx.textAlign = "left"; kx.fillStyle = "#000";
     for (let a = 0; a < 28; a++) kx.fillText(t, m + Math.cos(a*Math.PI/14)*lw, by + Math.sin(a*Math.PI/14)*lw);   // the number, grown outwards by the width of the line
     kx.globalCompositeOperation = "destination-out"; kx.fillText(t, m, by);                                         // ... with the number itself taken back out
@@ -5917,14 +5919,18 @@ async function saveListCineImage(L, P){
   // ---- the backdrop ----
   x.fillStyle = ink; x.fillRect(0, 0, W, H);
   const sceneH = Math.min(H, heroBottom + 130); let tint = [240, 180, 41];
-  if (covers[0]){ const b = blurOf(covers[0], W, sceneH); tint = tintOf(b.tiny); x.globalAlpha = .95; x.drawImage(b.big, 0, 0, W, sceneH); x.globalAlpha = 1; }
+  if (backdrop === "cover" && covers[0]){ const b = blurOf(covers[0], W, sceneH); tint = tintOf(b.tiny); x.globalAlpha = .95; x.drawImage(b.big, 0, 0, W, sceneH); x.globalAlpha = 1; }
+  else if (backdrop === "glow"){ tint = AC; const g0 = x.createRadialGradient(W*.32, heroTop + HH*.42, 20, W*.32, heroTop + HH*.42, 640); g0.addColorStop(0, rgba(AC.map(v=> Math.round(v*.8)), 1)); g0.addColorStop(.45, rgba(AC.map(v=> Math.round(v*.34)), 1)); g0.addColorStop(1, ink); x.fillStyle = g0; x.fillRect(0, 0, W, sceneH); }
+  else if (backdrop === "solid"){ const pc = hexRgb(ct.line), lift = pc.map(v=> Math.min(255, Math.round(v*1.7))); tint = lift; const g0 = x.createLinearGradient(0, 0, W, sceneH); g0.addColorStop(0, rgba(lift, 1)); g0.addColorStop(.6, rgba(pc, 1)); g0.addColorStop(1, rgba(hexRgb(ct.panel), 1)); x.fillStyle = g0; x.fillRect(0, 0, W, sceneH); }
   else { const g0 = x.createRadialGradient(W*.3, heroTop + HH*.4, 20, W*.3, heroTop + HH*.4, 520); g0.addColorStop(0, "#24345c"); g0.addColorStop(1, ink); x.fillStyle = g0; x.fillRect(0, 0, W, sceneH); }
-  let g = x.createLinearGradient(0, 0, 0, sceneH); g.addColorStop(0, "rgba(5,7,12,.78)"); g.addColorStop(.3, "rgba(5,7,12,.5)"); g.addColorStop(.62, "rgba(5,7,12,.52)"); g.addColorStop(1, "rgba(5,7,12,1)"); x.fillStyle = g; x.fillRect(0, 0, W, sceneH);
+  let g = x.createLinearGradient(0, 0, 0, sceneH); g.addColorStop(0, rgba(IK, .78)); g.addColorStop(.3, rgba(IK, .5)); g.addColorStop(.62, rgba(IK, .52)); g.addColorStop(1, rgba(IK, 1)); x.fillStyle = g; x.fillRect(0, 0, W, sceneH);
   // a wash of the cover's own colour behind the first game, and a much fainter one under the rest
   x.save(); x.globalCompositeOperation = "screen"; g = x.createRadialGradient(heroX + HW*.5, heroTop + HH*.5, 30, heroX + HW*.5, heroTop + HH*.5, 360); g.addColorStop(0, rgba(tint, .34)); g.addColorStop(.5, rgba(tint, .1)); g.addColorStop(1, rgba(tint, 0)); x.fillStyle = g; x.fillRect(0, 0, W, sceneH);
   if (H > sceneH + 60){ g = x.createRadialGradient(W*.5, H - 40, 10, W*.5, H - 40, W*.9); g.addColorStop(0, rgba(tint, .13)); g.addColorStop(1, rgba(tint, 0)); x.fillStyle = g; x.fillRect(0, sceneH - 80, W, H - sceneH + 80); } x.restore();
   // the edges fall away into the dark
   g = x.createRadialGradient(W/2, H*.42, Math.min(W, H)*.3, W/2, H*.42, Math.max(W, H)*.78); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.62)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // the chosen pattern, laid over the whole scene between the two bars
+  if (ct.own && ct.pattern && ct.pattern !== "none"){ x.save(); x.translate(0, BAR); x.beginPath(); x.rect(0, 0, W, H - 2*BAR); x.clip(); paintPattern(x, W, H - 2*BAR, ct.pattern, gold, { inset: 0 }); x.restore(); }
   // film grain
   { const [k, kx] = smooth(180, 180), d = kx.createImageData(180, 180); let s = 7; for (let i = 0; i < d.data.length; i += 4){ s = (s*1664525 + 1013904223) >>> 0; const v = s >>> 24; d.data[i] = d.data[i+1] = d.data[i+2] = v; d.data[i+3] = 20; } kx.putImageData(d, 0, 0);
     x.save(); x.globalCompositeOperation = "overlay"; x.fillStyle = x.createPattern(k, "repeat"); x.fillRect(0, 0, W, H); x.restore(); }
@@ -5988,7 +5994,7 @@ async function saveListCineImage(L, P){
   for (let k = 0; k < t3; k++){ const i = k + 5, r = (k/COLS3)|0, inRow = Math.min(COLS3, t3 - r*COLS3), x0 = PAD + (COLS3 - inRow)*cell3/2, px = x0 + (k % COLS3)*cell3 + (cell3 - C3W)/2, py = t3Top + r*row3H;
     poster(i, px, py, C3W, C3H, 6, 14); tag(i, px + C3W - 4, py + C3H - 4);
     if (V) drawListAvg(x, V.stat(games[i].id), V.counts, px + C3W/2, py + C3H + 15, cell3 - 4, 12, 9.5);
-    if (rankAt(i) != null){ const t = String(rankAt(i)); x.font = F(800, 12); const w = Math.max(20, x.measureText(t).width + 11); x.fillStyle = "rgba(5,7,12,.86)"; x.beginPath(); x.roundRect(px + 4, py + 4, w, 20, 6); x.fill(); x.strokeStyle = rgba(AC, .75); x.lineWidth = 1; x.beginPath(); x.roundRect(px + 4.5, py + 4.5, w - 1, 19, 6); x.stroke();
+    if (rankAt(i) != null){ const t = String(rankAt(i)); x.font = F(800, 12); const w = Math.max(20, x.measureText(t).width + 11); x.fillStyle = rgba(IK, .86); x.beginPath(); x.roundRect(px + 4, py + 4, w, 20, 6); x.fill(); x.strokeStyle = rgba(AC, .75); x.lineWidth = 1; x.beginPath(); x.roundRect(px + 4.5, py + 4.5, w - 1, 19, 6); x.stroke();
       x.fillStyle = gold; x.textAlign = "center"; x.fillText(t, px + 4 + w/2, py + 18.5); x.textAlign = "left"; } }
   if (extra > 0){ x.font = F(700, 11, "Manrope"); x.fillStyle = "rgba(230,235,244,.62)"; tracked(`AND ${extra} MORE ON JOYSTICKD`, W/2, moreY, 2.8, "center"); }
 
