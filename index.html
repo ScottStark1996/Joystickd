@@ -807,7 +807,8 @@
   .gh-scores.one{grid-template-columns:1fr}
   .gs{position:relative;display:block;min-width:0;padding:14px 10px;color:inherit;text-decoration:none;text-align:center}
   .gs+.gs{border-left:1px solid var(--line)}
-  a.gs:hover{background:var(--panel2)}
+  a.gs:hover,button.gs:hover{background:var(--panel2)}
+  button.gs{width:100%;font:inherit;border-radius:0}
   .gs-top{display:flex;align-items:baseline;justify-content:center;gap:6px;height:38px}
   .gs-top small{font-size:13px;font-weight:500;color:var(--muted)}
   .gs-n{font-family:Outfit;font-weight:800;font-size:36px;line-height:38px;color:var(--plat)}
@@ -7143,6 +7144,23 @@ function gameReviews(g){
 }
 
 // ---- game page -----------------------------------------------------------
+// Game page: tapping the user average goes to the rating distribution. That section is on the Overview tab, so from the
+// Reviews tab the page switches to Overview first. The heading stops a little below the top of the screen, or just under
+// the top bar when the bar is staying on screen.
+// The top bar is "sticky", but that only holds when the window itself is what scrolls; with overflow set on both the page
+// and its body (as now) the bar scrolls away with everything else. So: how much of the top the bar covers after a scroll.
+function topBarCover(){ const bar = document.querySelector("header"); if (!bar) return 0; const r = bar.getBoundingClientRect();
+  if (getComputedStyle(bar).position === "fixed") return r.height;
+  if (window.scrollY > 2) return r.top > -2 && r.bottom > 0 ? r.height : 0;                        // already scrolled: seen directly
+  const o = e => getComputedStyle(e).overflowY; return o(document.documentElement) !== "visible" && o(document.body) !== "visible" ? 0 : r.height; }   // at the very top: by the rule that decides it
+function gotoRatingDist(){
+  if (gameTab !== "overview"){ gameTab = "overview"; render(); }
+  const calm = (()=>{ try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){ return false; } })();
+  const go = tries => { const el = $("#ratingDist");
+    if (!el){ if (tries > 0) setTimeout(()=> go(tries - 1), 60); return; }                 // the page is still being drawn
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - topBarCover() - 16), behavior: calm ? "auto" : "smooth" }); };
+  go(15);
+}
 // The game page's own cover is drawn about twice as large as a card's, so it uses the sharper 2x file; the regular one
 // (usually downloaded already for the lists) sits underneath and shows until the 2x arrives, or if it never does.
 const coverStyleSharp = g => { if (!g.cover) return coverStyle(g); const hi = coverHi(g.cover); return hi === g.cover ? coverStyle(g) : `background:url('${hi}') center/cover, url('${g.cover}') center/cover`; };
@@ -7166,7 +7184,10 @@ function closeCoverZoom(){ const w = $("#cvZoom"); if (!w || w.hidden) return; w
 function gameHead(g){
   const u = userAverage(g.id), oc = criticCache[g.id], tags = tagsOf(g), plats = g.platforms || [], scores = [];
   const EXT = `<svg class="gs-ext" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5H2.5v9h9V9M8 2.5h3.5V6M11.5 2.5L6.5 7.5"/></svg>`;
-  if (u) scores.push(`<div class="gs"><div class="gs-top"><span class="gs-n" style="${ratingText(snapHalf(+u.avg))}">${u.avg}</span><small>/ 10</small></div><div class="gs-l">User average</div><div class="gs-s">${u.count} rating${u.count===1?"":"s"}</div></div>`);
+  // The user average is a button when the page has a rating distribution to show: tapping it goes there (gotoRatingDist).
+  const hasDist = Object.values(distCounts(g.id)).reduce((a, b)=> a + b, 0) > 0, DOWN = `<svg class="gs-ext" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2.5v9M3 7.5l4 4 4-4"/></svg>`;
+  if (u){ const inner = `<div class="gs-top"><span class="gs-n" style="${ratingText(snapHalf(+u.avg))}">${u.avg}</span><small>/ 10</small></div><div class="gs-l">User average</div><div class="gs-s">${u.count} rating${u.count===1?"":"s"}</div>`;
+    scores.push(hasDist ? `<button type="button" class="gs gs-user" id="userAvgBtn" title="See the rating distribution" aria-label="User average ${u.avg} out of 10, ${u.count} rating${u.count===1?"":"s"}. See the rating distribution">${inner}${DOWN}</button>` : `<div class="gs">${inner}</div>`); }
   if (oc && oc.score!=null) scores.push(`<a class="gs gs-crit" href="${esc(oc.url||"https://opencritic.com")}" target="_blank" rel="noopener" title="OpenCritic top critic average. Opens OpenCritic"><div class="gs-top"><span class="critic-box ${oc.score>=75?"good":oc.score>=50?"mixed":"bad"}">${oc.score}</span><small>/ 100</small></div><div class="gs-l">OpenCritic${oc.tier ? ` · ${esc(oc.tier)}` : oc.review_count ? " average" : ""}</div><div class="gs-s">${oc.review_count ? oc.review_count+" critic reviews" : "Top critic average"}</div>${EXT}</a>`);
   else if (g.critic) scores.push(`<div class="gs gs-crit"><div class="gs-top"><span class="critic-box ${g.critic>=75?"good":g.critic>=50?"mixed":"bad"}">${g.critic}</span><small>/ 100</small></div><div class="gs-l">Critic average</div><div class="gs-s">${g.criticCount ? g.criticCount+" reviews · " : ""}via IGDB${oc?.error ? " · OpenCritic unavailable" : oc ? " · not on OpenCritic" : ""}</div></div>`);
   const date = g.released ? "Released " + fmtDate(g.released) : (g.year ? String(g.year) : "");
@@ -7244,7 +7265,7 @@ async function renderGame(app){
           <div class="pcount">Based on ${p.count} platinum report${p.count===1?"":"s"}</div>
         </section>` : ""; })()}
         ${(()=>{ const dc = distCounts(g.id), n = Object.values(dc).reduce((a,b)=>a+b,0);
-          return n ? `<section class="breakdown"><h3>Rating distribution<span class="hint" style="margin-left:8px">${n} rating${n===1?"":"s"}</span></h3>${distChart(dc)}</section>` : ""; })()}
+          return n ? `<section class="breakdown" id="ratingDist"><h3>Rating distribution<span class="hint" style="margin-left:8px">${n} rating${n===1?"":"s"}</span></h3>${distChart(dc)}</section>` : ""; })()}
         <section class="breakdown">
           <h3>User ratings by category</h3>
           ${SUBS.map(s=>{ const a=subAverage(g.id,s.key); return `
@@ -7259,6 +7280,7 @@ async function renderGame(app){
       </div>
     </div>`;
   $("#back").onclick = closeGame;
+  $("#userAvgBtn") && ($("#userAvgBtn").onclick = gotoRatingDist);
   if (g.cover && $("#gameCover")){ $("#gameCover").onclick = ()=> openCoverZoom(g); $("#gameCover").onkeydown = e=>{ if (e.key==="Enter" || e.key===" "){ e.preventDefault(); openCoverZoom(g); } }; }
   app.querySelectorAll("[data-gtab]").forEach(b=> b.onclick = ()=>{ gameTab=b.dataset.gtab; render(); });
   app.querySelectorAll("[data-like]").forEach(b=> b.onclick = ()=> toggleLike(g.id, b.dataset.like));
