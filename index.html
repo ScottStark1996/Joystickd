@@ -776,6 +776,15 @@
   @media(max-width:340px){.tab{padding:5px 6px;font-size:12.5px}.brand{font-size:20px}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+  /* The game page's cover, enlarged over the whole screen (see openCoverZoom) */
+  .game .gh .cover.zoomable{cursor:zoom-in}
+  .cvzoom{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(5,8,15,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:zoom-out;touch-action:none;overscroll-behavior:contain;animation:cvzIn .16s ease-out}
+  .cvzoom[hidden]{display:none}
+  .cvzoom img{display:block;object-fit:cover;border-radius:14px;background:var(--panel2);box-shadow:0 24px 70px rgba(0,0,0,.7);animation:cvzPop .18s ease-out}
+  .cvz-x{position:absolute;top:calc(12px + env(safe-area-inset-top, 0px));right:14px;width:40px;height:40px;border-radius:50%;background:rgba(30,42,71,.9);color:#fff;font-size:26px;line-height:1;display:grid;place-items:center}
+  @keyframes cvzIn{from{opacity:0}to{opacity:1}}
+  @keyframes cvzPop{from{transform:scale(.94)}to{transform:scale(1)}}
+  @media(prefers-reduced-motion:reduce){.cvzoom,.cvzoom img{animation:none}}
   /* Image style editor: on phones its four tabs share the full row, so they never run past the edge */
   @media(max-width:640px){ #cardTabs{display:flex} #cardTabs .segb{flex:1 1 auto;padding:7px 5px;white-space:nowrap} }
   /* ---- Game page header: the cover over a blurred, darkened copy of itself (.gh-bd), then the title, the details, both
@@ -1268,6 +1277,11 @@
     <button class="set-row" id="listStyleBtn" style="margin-top:12px" hidden>List image style… <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Card color, background, pattern and highlight color for the pictures of your lists.</small></button>
     <div class="actions"><button class="cta ghost" id="listImgCancel">Cancel</button></div>
   </div>
+</div>
+
+<div class="cvzoom" id="cvZoom" role="dialog" aria-modal="true" aria-label="Cover art" hidden>
+  <img id="cvZoomImg" alt="">
+  <button class="cvz-x" id="cvZoomClose" aria-label="Close">&times;</button>
 </div>
 
 <div class="sheet-wrap" id="commImgWrap">
@@ -4514,6 +4528,7 @@ window.addEventListener("popstate", e=>{
   if (route.selfPops){ route.selfPops--; if (st) route.n = st.n; route.url = location.pathname + location.search;
     if (!route.selfPops){ syncRoute(); routeScrollTo((route.mem[route.n] || {}).y || 0); } return; }                     // an in-app Back landed: back to the spot you left
   routeLeave();                                                   // the browser's Back or Forward button
+  closeCoverZoom();
   document.querySelectorAll(".sheet-wrap.open").forEach(w=>{ if (!["wallWrap","authWrap","pwWrap"].includes(w.id)) w.classList.remove("open"); });
   routeApply(st && st.v ? st.v : routeParse());
   if (me && view.user && view.user.toLowerCase() === String(me.username||"").toLowerCase()) view.user = null;
@@ -7120,6 +7135,24 @@ function gameReviews(g){
 }
 
 // ---- game page -----------------------------------------------------------
+// The game page's own cover is drawn about twice as large as a card's, so it uses the sharper 2x file; the regular one
+// (usually downloaded already for the lists) sits underneath and shows until the 2x arrives, or if it never does.
+const coverStyleSharp = g => { if (!g.cover) return coverStyle(g); const hi = coverHi(g.cover); return hi === g.cover ? coverStyle(g) : `background:url('${hi}') center/cover, url('${g.cover}') center/cover`; };
+// ---- Cover art, enlarged (game page): tap the cover to see it big; tap anywhere, the X or Esc to close. It opens at once
+// with the 2x cover the page already has, then swaps in the largest version (IGDB's 1080p size) when that has loaded.
+// The frame keeps the shape of the first picture, so nothing jumps at the swap (the 1080p file is the uncropped artwork,
+// a touch wider than a cover; it is trimmed to the frame the same way every cover on the site is).
+const coverMaxUrl = url => typeof url==="string" ? url.replace(/\/t_cover_big(_2x)?\//, "/t_1080p/") : url;
+let cvZoomFor = null, cvZoomRatio = 264/374;
+function cvZoomFit(){ const im = $("#cvZoomImg"), r = cvZoomRatio, mw = Math.min(innerWidth*.92, 900), mh = innerHeight*.86;
+  let w = mw, h = w/r; if (h > mh){ h = mh; w = h*r; } im.style.width = Math.round(w)+"px"; im.style.height = Math.round(h)+"px"; }
+function openCoverZoom(g){ if (!g?.cover) return; const w = $("#cvZoom"), im = $("#cvZoomImg"), hi = coverHi(g.cover), max = coverMaxUrl(g.cover);
+  cvZoomFor = g.id; cvZoomRatio = 264/374; im.removeAttribute("src"); im.alt = `${g.title} cover art`; cvZoomFit();
+  im.onload = ()=>{ if (im.getAttribute("src") === hi && im.naturalWidth){ cvZoomRatio = im.naturalWidth/im.naturalHeight; cvZoomFit(); } };
+  im.src = hi; w.hidden = false; $("#cvZoomClose").focus({ preventScroll: true });
+  if (max !== hi){ const big = new Image(); big.onload = ()=>{ if (cvZoomFor === g.id && !w.hidden) im.src = max; }; big.src = max; } }
+function closeCoverZoom(){ const w = $("#cvZoom"); if (!w || w.hidden) return; w.hidden = true; cvZoomFor = null; $("#cvZoomImg").removeAttribute("src");
+  try { $("#gameCover")?.focus({ preventScroll: true }); } catch(e){} }                 // back to the cover, for keyboard users
 // The game page's header: the cover over a blurred backdrop made from it, then the title, the developer, the release
 // date and platforms, the two scores in one bar (user average, critics), and the genres. Styling: ".gh" rules.
 function gameHead(g){
@@ -7132,7 +7165,7 @@ function gameHead(g){
   const fix = `${overrides[g.id] ? ` <span class="hint" title="Corrected by an admin">· corrected</span>` : ""}${me?.isAdmin ? ` <button class="linklike bio-edit" id="fixDate">fix date</button>` : ""}`;
   return `<div class="gh">
         <div class="gh-bd" aria-hidden="true"><i style="${coverStyle(g)}"></i></div>
-        <div class="cover" style="${coverStyle(g)}">${coverText(g)}</div>
+        <div class="cover${g.cover ? " zoomable" : ""}" id="gameCover"${g.cover ? ` role="button" tabindex="0" aria-label="Enlarge the cover art"` : ""} style="${coverStyleSharp(g)}">${coverText(g)}</div>
         <div class="gh-id">
           <h1>${esc(g.title)}</h1>
           ${g.dev ? `<div class="gh-dev">${esc(g.dev)}</div>` : ""}
@@ -7218,6 +7251,7 @@ async function renderGame(app){
       </div>
     </div>`;
   $("#back").onclick = closeGame;
+  if (g.cover && $("#gameCover")){ $("#gameCover").onclick = ()=> openCoverZoom(g); $("#gameCover").onkeydown = e=>{ if (e.key==="Enter" || e.key===" "){ e.preventDefault(); openCoverZoom(g); } }; }
   app.querySelectorAll("[data-gtab]").forEach(b=> b.onclick = ()=>{ gameTab=b.dataset.gtab; render(); });
   app.querySelectorAll("[data-like]").forEach(b=> b.onclick = ()=> toggleLike(g.id, b.dataset.like));
   app.querySelectorAll(".crev [data-user]").forEach(b=> b.onclick = ()=>{ view.tab="logs"; view.gameId=null; view.user=b.dataset.user; otherProfile=null; profileTab="overview"; render(); window.scrollTo(0,0); });
@@ -7355,7 +7389,9 @@ function openSheet(g){
 function closeSheet(){ $("#sheetWrap").classList.remove("open"); }
 $("#cancelLog").onclick = closeSheet;
 $("#sheetWrap").addEventListener("click", e=>{ if(e.target.id==="sheetWrap") closeSheet(); });
-document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeSheet(); closePicker(); } });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeSheet(); closePicker(); closeCoverZoom(); } });
+$("#cvZoom").onclick = closeCoverZoom;                                    // anywhere: the picture, the X or the dark area around it
+addEventListener("resize", ()=>{ if (!$("#cvZoom").hidden) cvZoomFit(); });
 
 $("#saveLog").onclick = async ()=>{
   if (draft.rating==null && !draft.playedOnly){ toast("Pick a rating, or mark it as played"); return; }
