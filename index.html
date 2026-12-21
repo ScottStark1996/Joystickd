@@ -93,9 +93,7 @@
 
   /* game page */
   .back{color:var(--muted);font-weight:600;font-size:14px;margin-bottom:18px;display:inline-flex;gap:6px;align-items:center}
-  .game{display:grid;grid-template-columns:220px 1fr;gap:28px}
   .game .cover{border-radius:var(--radius);aspect-ratio:3/4}
-  .game h1{font-size:40px;line-height:1.02;font-weight:800}
   .sub{color:var(--muted);margin-top:8px;font-size:15px}
   .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   .chip{font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--panel2);color:var(--plat)}
@@ -104,17 +102,8 @@
   .cta.ghost{background:var(--panel2);color:var(--text)}
   .cta+.cta{margin-left:10px}
 
-  .avg{display:flex;align-items:center;gap:14px;margin-top:18px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);width:fit-content}
-  .avg-n{font-family:Outfit;font-weight:800;font-size:36px;color:var(--plat);line-height:1}
-  .avg-n small{font-size:14px;color:var(--muted);font-weight:500}
-  .avg-l{font-weight:600;font-size:14px;line-height:1.3}
-  .avg-l span{color:var(--muted);font-weight:500;font-size:12px}
-
-  .critic{display:flex;align-items:center;gap:12px;margin-top:30px;padding-top:18px;border-top:1px solid var(--line);width:fit-content}
   .critic-box{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;font-family:Outfit;font-weight:800;font-size:18px;color:#fff}
   .critic-box.good{background:#5f9d3a}.critic-box.mixed{background:#c9a028}.critic-box.bad{background:#c0392b}
-  .critic-l{font-size:13px;font-weight:600;line-height:1.3;color:#c4cddd}
-  .critic-l span{color:var(--muted);font-weight:500;font-size:12px}
 
   /* sub-ratings in the sheet */
   .toggle{display:flex;align-items:center;gap:8px;width:100%;margin-top:20px;padding:12px 14px;border-radius:10px;background:var(--panel2);font-weight:600;font-size:14px;text-align:left}
@@ -409,8 +398,6 @@
   img.plat.inbadge{height:14px;width:auto;vertical-align:-2px;margin-right:3px;filter:none}
   img.plat.inrev{height:40px;width:auto;max-width:52px}
   .platnum{display:inline-block;margin-top:10px;font-family:Outfit;font-weight:700;font-size:13px;color:var(--plat);background:var(--panel2);padding:4px 10px;border-radius:999px}
-  a.critic{text-decoration:none;color:inherit}
-  a.critic:hover .critic-l{color:var(--text)}
   .gseg{margin-top:18px}
   .crev{margin-top:16px;max-width:640px}
   .crev .yourlog{margin-top:8px}
@@ -441,9 +428,6 @@
   .revfull-head{display:flex;align-items:flex-start;gap:12px}
   .revfull-head .cta,.revfull-head .revfull-acts{margin-left:auto;flex-shrink:0}
   .revfull-acts{display:flex;gap:6px}.revfull-acts .cta{margin-left:0}
-  .scores{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch;margin-top:18px}
-  .scores .avg{margin-top:0}
-  .scores .critic{margin-top:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
   .cmts{margin-top:10px}
   .cmt-toggle{font-size:13px;font-weight:600;color:var(--muted);padding:6px 10px;border-radius:999px}
   .cmt-toggle:hover,.cmt-toggle.on{background:var(--panel2);color:var(--text)}
@@ -775,9 +759,6 @@
   .toast.show{opacity:1;transform:translateX(-50%)}
 
   @media(max-width:640px){
-    .game{grid-template-columns:1fr}
-    .game .cover{max-width:180px}
-    .game h1{font-size:32px}
     .bar{padding:12px 14px}
     .tab{padding:7px 10px;font-size:13px}
     /* Phones: two rows. Logo + search / bell / settings on top, the four tabs spread across underneath (all visible, no scrolling). */
@@ -794,6 +775,53 @@
   @media(max-width:380px){.tab{padding:5px 8px;font-size:13px}}
   @media(max-width:340px){.tab{padding:5px 6px;font-size:12.5px}.brand{font-size:20px}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+  /* ---- Game page header: the cover over a blurred, darkened copy of itself (.gh-bd), then the title, the details, both
+     scores in one bar, and the genres. Phones: one centred column. Wider screens: the cover keeps its own column on the
+     left, and the header text plus the rest of the page (.gbody) sit beside it. ---- */
+  .game{position:relative}
+  .gh{display:flex;flex-direction:column;align-items:center;text-align:center}
+  .gh>*:not(.gh-bd),.gbody{position:relative;z-index:1}
+  .gh-bd{position:absolute;z-index:0;left:50%;top:-70px;width:100vw;height:330px;transform:translateX(-50%);overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 34%,transparent);mask-image:linear-gradient(#000 34%,transparent)}
+  .gh-bd i{position:absolute;top:-56px;right:-56px;bottom:-56px;left:-56px;background-size:cover;background-position:center;filter:blur(30px) saturate(1.4) brightness(.58)}
+  .gh-bd::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(14,21,38,.16)}
+  .back.on-bd{position:relative;z-index:2;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}   /* the Back button sits on the backdrop */
+  .game .gh .cover{width:164px;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 40px rgba(0,0,0,.55)}
+  .gh-id{margin-top:16px}
+  .gh h1{font-size:30px;line-height:1.06;font-weight:800;overflow-wrap:anywhere}
+  .gh-dev{margin-top:8px;font-size:15px;font-weight:600;color:#c4cddd}
+  .gh-meta,.gh-plat{margin-top:3px;font-size:13px;color:var(--muted)}
+  .gh-meta .hint{margin:0}
+  .gh-scores{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .gh-scores.one{grid-template-columns:1fr}
+  .gs{position:relative;display:block;min-width:0;padding:14px 10px;color:inherit;text-decoration:none;text-align:center}
+  .gs+.gs{border-left:1px solid var(--line)}
+  a.gs:hover{background:var(--panel2)}
+  .gs-top{display:flex;align-items:baseline;justify-content:center;gap:6px;height:38px}
+  .gs-top small{font-size:13px;font-weight:500;color:var(--muted)}
+  .gs-n{font-family:Outfit;font-weight:800;font-size:36px;line-height:38px;color:var(--plat)}
+  .gs-crit .gs-top{align-items:center}
+  .gs-l{margin-top:7px;font-size:13.5px;font-weight:600;line-height:1.25}
+  .gs-s{margin-top:1px;font-size:12px;color:var(--muted)}
+  .gs-ext{position:absolute;top:12px;right:12px;width:13px;height:13px;color:var(--muted)}
+  .gh-genres{justify-content:center}
+  @media(max-width:640px){
+    .game .gseg{display:flex}
+    .game .gseg .segb{flex:1}
+  }
+  @media(min-width:641px){
+    .game{display:grid;grid-template-columns:220px minmax(0,1fr);column-gap:28px;row-gap:0;align-items:start}
+    .gh{display:contents;text-align:left}
+    .game .gh .cover{grid-column:1;grid-row:1/span 8;width:auto}
+    .gh-id,.gh-scores,.gh-genres,.gbody{grid-column:2}
+    .gh-id{margin-top:6px}
+    .gh h1{font-size:40px;line-height:1.04;text-shadow:0 2px 16px rgba(0,0,0,.55)}
+    .gh-dev{color:#e6ebf4}
+    .gh-meta,.gh-plat{color:#c4cddd}
+    .gh-scores{max-width:520px;margin-top:20px}
+    .gh-genres{justify-content:flex-start}
+    .gh-bd{height:380px}
+  }
 </style>
 </head>
 <body>
@@ -7060,6 +7088,29 @@ function gameReviews(g){
 }
 
 // ---- game page -----------------------------------------------------------
+// The game page's header: the cover over a blurred backdrop made from it, then the title, the developer, the release
+// date and platforms, the two scores in one bar (user average, critics), and the genres. Styling: ".gh" rules.
+function gameHead(g){
+  const u = userAverage(g.id), oc = criticCache[g.id], tags = tagsOf(g), plats = g.platforms || [], scores = [];
+  const EXT = `<svg class="gs-ext" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5H2.5v9h9V9M8 2.5h3.5V6M11.5 2.5L6.5 7.5"/></svg>`;
+  if (u) scores.push(`<div class="gs"><div class="gs-top"><span class="gs-n" style="${ratingText(snapHalf(+u.avg))}">${u.avg}</span><small>/ 10</small></div><div class="gs-l">User average</div><div class="gs-s">${u.count} rating${u.count===1?"":"s"}</div></div>`);
+  if (oc && oc.score!=null) scores.push(`<a class="gs gs-crit" href="${esc(oc.url||"https://opencritic.com")}" target="_blank" rel="noopener" title="OpenCritic top critic average. Opens OpenCritic"><div class="gs-top"><span class="critic-box ${oc.score>=75?"good":oc.score>=50?"mixed":"bad"}">${oc.score}</span><small>/ 100</small></div><div class="gs-l">OpenCritic${oc.tier ? ` · ${esc(oc.tier)}` : oc.review_count ? " average" : ""}</div><div class="gs-s">${oc.review_count ? oc.review_count+" critic reviews" : "Top critic average"}</div>${EXT}</a>`);
+  else if (g.critic) scores.push(`<div class="gs gs-crit"><div class="gs-top"><span class="critic-box ${g.critic>=75?"good":g.critic>=50?"mixed":"bad"}">${g.critic}</span><small>/ 100</small></div><div class="gs-l">Critic average</div><div class="gs-s">${g.criticCount ? g.criticCount+" reviews · " : ""}via IGDB${oc?.error ? " · OpenCritic unavailable" : oc ? " · not on OpenCritic" : ""}</div></div>`);
+  const date = g.released ? "Released " + fmtDate(g.released) : (g.year ? String(g.year) : "");
+  const fix = `${overrides[g.id] ? ` <span class="hint" title="Corrected by an admin">· corrected</span>` : ""}${me?.isAdmin ? ` <button class="linklike bio-edit" id="fixDate">fix date</button>` : ""}`;
+  return `<div class="gh">
+        <div class="gh-bd" aria-hidden="true"><i style="${coverStyle(g)}"></i></div>
+        <div class="cover" style="${coverStyle(g)}">${coverText(g)}</div>
+        <div class="gh-id">
+          <h1>${esc(g.title)}</h1>
+          ${g.dev ? `<div class="gh-dev">${esc(g.dev)}</div>` : ""}
+          ${date || fix ? `<div class="gh-meta">${esc(date)}${fix}</div>` : ""}
+          ${plats.length ? `<div class="gh-plat">${plats.map(esc).join(" · ")}</div>` : ""}
+        </div>
+        ${scores.length ? `<div class="gh-scores${scores.length===1 ? " one" : ""}">${scores.join("")}</div>` : ""}
+        ${tags.length ? `<div class="chips gh-genres">${tags.map(x=>`<button class="chip genre" data-gofilter="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
+      </div>`;
+}
 async function renderGame(app){
   let g = getGame(view.gameId);
   if (!g){
@@ -7078,32 +7129,10 @@ async function renderGame(app){
   }
   const l = logs[g.id];
   app.innerHTML = `
-    <button class="back" id="back">← Back</button>
+    <button class="back on-bd" id="back">← Back</button>
     <div class="game">
-      <div class="cover" style="${coverStyle(g)}">${coverText(g)}</div>
-      <div>
-        <h1>${esc(g.title)}</h1>
-        <div class="sub">${[g.released ? "Released " + fmtDate(g.released) : g.year, g.dev].filter(Boolean).map(esc).join(" · ")}${overrides[g.id] ? ` <span class="hint" title="Corrected by an admin">· corrected</span>` : ""}${me?.isAdmin ? ` <button class="linklike bio-edit" id="fixDate">fix date</button>` : ""}</div>
-        <div class="chips">${g.platforms.map(p=>`<span class="chip">${esc(p)}</span>`).join("")}${tagsOf(g).map(x=>`<button class="chip genre" data-gofilter="${esc(x)}">${esc(x)}</button>`).join("")}</div>
-        <div class="scores">
-        ${(()=>{ const u=userAverage(g.id); return u ? `
-          <div class="avg">
-            <div class="avg-n"><span style="${ratingText(snapHalf(+u.avg))}">${u.avg}</span><small> / 10</small></div>
-            <div class="avg-l">User average<br><span>${u.count} rating${u.count===1?"":"s"}</span></div>
-          </div>` : ""; })()}
-        ${(()=>{ const oc = criticCache[g.id];
-          if (oc && oc.score!=null) return `
-          <a class="critic" href="${esc(oc.url||"https://opencritic.com")}" target="_blank" rel="noopener">
-            <div class="critic-box ${oc.score>=75?"good":oc.score>=50?"mixed":"bad"}">${oc.score}</div>
-            <div class="critic-l">OpenCritic top critic average${oc.tier ? ` · ${esc(oc.tier)}` : ""}<br><span>${oc.review_count ? oc.review_count+" critic reviews · " : ""}out of 100 · tap to open</span></div>
-          </a>`;
-          if (g.critic) return `
-          <div class="critic">
-            <div class="critic-box ${g.critic>=75?"good":g.critic>=50?"mixed":"bad"}">${g.critic}</div>
-            <div class="critic-l">Critic average<br><span>${g.criticCount ? g.criticCount+" reviews · " : ""}via IGDB${oc?.error ? " · OpenCritic unavailable" : oc ? " · not on OpenCritic" : ""}, out of 100</span></div>
-          </div>`;
-          return ""; })()}
-        </div>
+      ${gameHead(g)}
+      <div class="gbody">
         ${(()=>{ const n=+(summaryOf(g.id)?.review_count||0); return `
         <div class="seg gseg">
           <button class="segb ${gameTab==="overview"?"on":""}" data-gtab="overview">Overview</button>
