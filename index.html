@@ -950,9 +950,10 @@
       <button class="set-row" id="revStylePoster">Poster <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Big cover art, the score and trophy, your name — no review text</small></button>
       <button class="set-row" id="revStyleCine">Cinematic <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Widescreen art banner up top, then the full review</small></button>
       <button class="set-row" id="revStyleMag">Magazine <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Two columns — art, title and boxed review left; score, trophy and sub-ratings right</small></button>
+      <button class="set-row" id="revStyleCollector">Collector card <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">A foil-framed trading card in your rating's color — big art, score medallion, stat bars and a quote from your review</small></button>
     </div>
     <button class="set-row" id="revStyleEdit" style="margin-top:10px">Image style… <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Card color, background, pattern and highlight color for everything you save</small></button>
-    <div class="set-sub" style="padding-top:14px">Banner art focus <span style="font-weight:500;letter-spacing:0;text-transform:none">(Cinematic &amp; Magazine)</span></div>
+    <div class="set-sub" style="padding-top:14px">Banner art focus <span style="font-weight:500;letter-spacing:0;text-transform:none">(Cinematic, Magazine &amp; Collector card)</span></div>
     <div class="chips" id="revHeroFocus" style="padding:0 2px">
       <button class="chip" data-rhf="top">Top</button><button class="chip" data-rhf="middle">Middle</button><button class="chip" data-rhf="bottom">Bottom</button>
     </div>
@@ -1273,7 +1274,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="listImgTitle">
     <h2 id="listImgTitle">Save list as image</h2>
     <div class="g">Pick a layout. Cinematic is a film poster for Pro members: the first game on the list gets top billing.</div>
-    <div class="actions img-pick"><button class="cta ghost" id="listImgList">Vertical list</button><button class="cta" id="listImgGrid">Cover grid</button><button class="cta ghost" id="listImgCine">Cinematic <span class="protag">Pro</span></button></div>
+    <div class="actions img-pick"><button class="cta ghost" id="listImgList">Vertical list</button><button class="cta ghost" id="listImgGrid">Cover grid</button><button class="cta ghost" id="listImgCine">Cinematic <span class="protag">Pro</span></button></div>
     <button class="set-row" id="listStyleBtn" style="margin-top:12px" hidden>List image style… <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Card color, background, pattern and highlight color for the pictures of your lists.</small></button>
     <div class="actions"><button class="cta ghost" id="listImgCancel">Cancel</button></div>
   </div>
@@ -1340,7 +1341,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="awardsImgTitle">
     <h2 id="awardsImgTitle">Save awards as image</h2>
     <div class="g" id="awardsImgLbl">Pick a layout.</div>
-    <div class="actions img-pick"><button class="cta ghost" id="awardsImgTall">Tall (2 columns)</button><button class="cta" id="awardsImgWide">Wide (3 columns)</button></div>
+    <div class="actions img-pick"><button class="cta ghost" id="awardsImgTall">Tall (2 columns)</button><button class="cta ghost" id="awardsImgWide">Wide (3 columns)</button></div>
     <div id="gotyYearsBox" hidden>
       <div class="g" id="gotyYearsLbl" style="margin-top:20px">Game of the Year for every year on one page, each on a podium with 2nd and 3rd place.</div>
       <div class="actions img-pick"><button class="cta ghost" id="gotyYearsGo">Every year's Game of the Year</button></div>
@@ -1353,7 +1354,8 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="awardOneTitle">
     <h2 id="awardOneTitle">Save this award as an image</h2>
     <div class="g" id="awardOneSub">Pick a layout. Spotlight is wide (16:9); Marquee is a tall poster (4:5).</div>
-    <div class="actions" style="flex-wrap:wrap"><button class="cta ghost" id="awardOneCancel">Cancel</button><button class="cta ghost" id="awardOneWide">Spotlight (wide)</button><button class="cta ghost" id="awardOneTall">Marquee (poster)</button><button class="cta" id="awardOnePodium" hidden>Top 3 (with votes)</button></div>
+    <div class="actions img-pick"><button class="cta ghost" id="awardOneWide">Spotlight (wide)</button><button class="cta ghost" id="awardOneTall">Marquee (poster)</button><button class="cta ghost" id="awardOnePodium" hidden>Top 3 (with votes)</button></div>
+    <div class="actions"><button class="cta ghost" id="awardOneCancel">Cancel</button></div>
   </div>
 </div>
 
@@ -1499,7 +1501,7 @@ const PRO_FEATURES = [
   { key:"stats",   name:"Stats tab on your profile",            desc:"Games per year, rating spread, genres, platinum hours, streaks and more.", built:true },
   { key:"frames",  name:"Custom avatar frames",                   desc:"Shown everywhere your avatar appears, including share images.", built:true },
   { key:"theme",   name:"Profile look, banners & username color", desc:"Pick an accent for your profile page and your name across Joystickd, and put a banner behind your name: Skyline, Forest, Graveyard, Lakeside and many more.", built:true },
-  { key:"cards",   name:"Review and list image styles",    desc:"Poster, Cinematic and Magazine layouts for reviews and a Cinematic film poster for your lists, plus colors, backgrounds and patterns for every image you save.", built:true },
+  { key:"cards",   name:"Review and list image styles",    desc:"Poster, Cinematic, Magazine and Collector card layouts for reviews and a Cinematic film poster for your lists, plus colors, backgrounds and patterns for every image you save.", built:true },
   { key:"shelves", name:"Two extra shelves on your profile", desc:"Your own titled Top 5s \u2014 \u201cBest soundtracks\u201d, \u201cComfort games\u201d, anything.", built:true },
   { key:"compare", name:"Comparison cards",                       desc:"Side-by-side review and profile images with people you follow.", built:true },
 ];
@@ -5794,6 +5796,7 @@ function wireSnapUI(){
   $("#revStyleMag").onclick = async ()=>{ if (!requirePro("cards")) return; $("#revStyleWrap").classList.remove("open"); const c=revStyleCtx; if (!c) return; try { await saveReviewMagazine(c.g, c.saved, c.who); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
   $("#revStyleCine").onclick = async ()=>{ if (!requirePro("cards")) return; $("#revStyleWrap").classList.remove("open"); const c=revStyleCtx; if (!c) return; try { await saveReviewCinematic(c.g, c.saved, c.who); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
   $("#revStylePoster").onclick = async ()=>{ if (!requirePro("cards")) return; $("#revStyleWrap").classList.remove("open"); const c=revStyleCtx; if (!c) return; try { await saveReviewPoster(c.g, c.saved, c.who); } catch(e){ console.error(e); toast("Couldn't build the poster"); } };
+  $("#revStyleCollector").onclick = async ()=>{ if (!requirePro("cards")) return; $("#revStyleWrap").classList.remove("open"); const c=revStyleCtx; if (!c) return; try { await saveReviewCollector(c.g, c.saved, c.who); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
   $("#snapCancel").onclick = ()=> $("#snapWrap").classList.remove("open");
   $("#snapWrap").addEventListener("click", e=>{ if(e.target.id==="snapWrap") $("#snapWrap").classList.remove("open"); });
   $("#snapChart").onclick = ()=>{ snapChartOn=!snapChartOn; $("#snapChart").classList.toggle("on", snapChartOn); $("#snapChart").setAttribute("aria-checked", snapChartOn); };
@@ -6507,7 +6510,7 @@ function openAwardOne(ctx){
   $("#awardOneTitle").textContent = `Save “${a.label}” as an image`;
   // The Top 3 layout: community results (with votes), or a personal pick that has a 2nd (and maybe 3rd) place.
   const d = awardOneData(ctx), n = d && d.places ? d.places.length : 0, top3 = ctx.community ? n > 0 : n > 1;
-  $("#awardOnePodium").hidden = !top3; $("#awardOneTall").classList.toggle("ghost", top3);
+  $("#awardOnePodium").hidden = !top3;
   $("#awardOnePodium").textContent = ctx.community ? "Top 3 (with votes)" : `Top ${n}`;
   $("#awardOneSub").textContent = !top3 ? "Pick a layout. Spotlight is wide (16:9); Marquee is a tall poster (4:5)."
     : ctx.community ? "Pick a layout. Spotlight is wide (16:9), Marquee is a tall poster (4:5), and Top 3 shows first, second and third place with their votes."
@@ -7827,6 +7830,165 @@ async function saveReviewMagazine(g, saved, who){
   const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/png")); if (!blob){ toast("Couldn't create the image"); return; }
   await deliverImage(blob, `joystickd-${(g.title||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-magazine.png`);
 }
+// Collector card: the review as a foil-framed trading card. The frame, the score medallion and the light around the card
+// take the rating's own colour (gold for a 10, purple for a 9, ...; steel when the game is only marked Played). Inside:
+// the title, a large window onto the cover art, the platinum line (or the genres), the sub-ratings as stat bars, a pull
+// quote from the written review, and the reviewer. The card colour, highlight colour, backdrop and score style come from
+// the saver's Image style, like the other Pro layouts. The art window uses the "Banner art focus" setting.
+async function saveReviewCollector(g, saved, who){
+  try { await document.fonts.ready; } catch(e){}
+  const l = saved ? logForExport(saved) : sheetLog();
+  const author = who || { id: me?.id, username: me?.username || "a Joystickd player", ballot: ballots.me };
+  const isMine = !who || (me && who.id===me.id);
+  const ct = cardThemeFor(me?.id, me);                                          // saver's Image style
+  const W = 1080, H = 1500, X0 = 54, Y0 = 52, CW = W - 2*X0, CH = H - 2*Y0, R = 56, T = 24;
+  const art = g.cover ? await loadCoverMax(g.cover) : null;
+  const trophy = l.platinum ? await loadImg(`${TROPHY_BASE}${l.rating!=null && l.rating>=1 ? l.rating : 10}.png`, true) : null;
+  const tags = (!saved || saved.showAwards!==false) ? awardsFor(author.ballot || {}, g.id) : [];
+  const c = document.createElement("canvas"), x = c.getContext("2d"), S = Math.min(2.5, exportScale(W, H)); c.width = W*S; c.height = H*S; x.scale(S, S);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  // ---- colours: the foil is the rating's colour ----
+  const cols = l.rating!=null ? ratingColors(snapHalf(+l.rating)) : ["#e3e9f4", "#7f8ba5"], cA = cols[0], cB = cols[cols.length-1];
+  const lite = (h, k)=> mixHex(h, "#ffffff", k), dark = (h, k)=> mixHex(h, "#000000", k), text = "#eef2f9", soft = "#c4cddd", mut = "#8b98b5";
+  const lift = h => lum(h) < 0.28 ? mixHex(h, "#aab4c8", 0.45) : h;            // the two darkest ratings: lifted so the frame still reads as metal
+  const fA = lift(cA), fB = lift(cB), paleFace = l.rating!=null && cols.reduce((t, h)=> t + lum(h), 0)/cols.length < 0.34;        // 1 to 3.5: the number is too dark for a dark medallion, so its face turns pale
+  const liftFill = (v, x0, x1)=>{ const cc = ratingColors(snapHalf(v)), gr = x.createLinearGradient(x0, 0, x1, 0); cc.forEach((col, j)=> gr.addColorStop(cc.length === 1 ? 0 : j/(cc.length-1), lum(col) < .3 ? mixHex(col, "#c3ccdc", .5) : col)); return gr; };
+  const foil = (x0, y0, x1, y1)=>{ const gr = x.createLinearGradient(x0, y0, x1, y1);
+    [[0, lite(fA,.62)], [.1, fA], [.27, fB], [.4, lite(fB,.55)], [.5, dark(fB,.12)], [.63, fA], [.78, lite(fA,.7)], [.9, fB], [1, dark(fB,.3)]].forEach(([p, col])=> gr.addColorStop(p, col)); return gr; };
+  const rr = (px, py, pw, ph, r)=>{ x.beginPath(); x.roundRect(px, py, pw, ph, r); };
+  const clipText = (s, maxW)=>{ s = String(s); if (x.measureText(s).width <= maxW) return s; while (s.length > 1 && x.measureText(s + "\u2026").width > maxW) s = s.slice(0, -1); return s.replace(/[\s,.;:\u00b7-]+$/, "") + "\u2026"; };
+  const star = (cx, cy, r, a)=>{ x.save(); x.translate(cx, cy); x.globalAlpha = a; x.fillStyle = "#fff"; x.shadowColor = "rgba(255,255,255,.95)"; x.shadowBlur = r*.9*S;
+    x.beginPath(); for (let i=0; i<8; i++){ const q = i%2 ? r*.17 : r, an = i*Math.PI/4 - Math.PI/2; x.lineTo(Math.cos(an)*q, Math.sin(an)*q); } x.closePath(); x.fill(); x.restore(); };
+
+  // ---- backdrop (Image style), then the rating-coloured light behind the card ----
+  paintCinematic(x, W, H, art, ct, true);
+  { const a = x.createRadialGradient(W/2, H*.42, 120, W/2, H*.42, 900); a.addColorStop(0, rgba(fA, .42)); a.addColorStop(.45, rgba(fB, .16)); a.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = a; x.fillRect(0, 0, W, H); }
+
+  // ---- the card: shadow, foil frame, face ----
+  x.save(); x.shadowColor = "rgba(0,0,0,.7)"; x.shadowBlur = 46*S; x.shadowOffsetY = 18*S; x.fillStyle = "#000"; rr(X0, Y0, CW, CH, R); x.fill(); x.restore();
+  x.save(); x.shadowColor = rgba(lite(fA, .15), .9); x.shadowBlur = 30*S; x.fillStyle = fA; rr(X0 + 4, Y0 + 4, CW - 8, CH - 8, R - 4); x.fill(); x.shadowColor = rgba(fB, .8); x.shadowBlur = 58*S; x.fill(); x.restore();
+  x.save(); rr(X0, Y0, CW, CH, R); x.clip();
+  x.fillStyle = foil(X0, Y0, X0 + CW, Y0 + CH); x.fillRect(X0, Y0, CW, CH);
+  // light catching the foil: soft diagonal bands
+  x.globalCompositeOperation = "screen";
+  [[-.08, .10, .5], [.3, .05, .34], [.56, .14, .42], [.9, .06, .3]].forEach(([at, wd, al])=>{ const d = CW + CH, p0 = (at - wd)*d, p1 = (at + wd)*d;
+    const gr = x.createLinearGradient(X0 + p0, Y0, X0 + p1, Y0 + (p1 - p0)*.55); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(.5, `rgba(255,255,255,${al})`); gr.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = gr; x.beginPath(); x.moveTo(X0 + p0, Y0); x.lineTo(X0 + p1, Y0); x.lineTo(X0 + p1 - CH*.62, Y0 + CH); x.lineTo(X0 + p0 - CH*.62, Y0 + CH); x.closePath(); x.fill(); });
+  x.globalCompositeOperation = "source-over";
+  x.strokeStyle = "rgba(255,255,255,.16)"; x.lineWidth = 1; x.beginPath(); for (let d = -CH; d < CW; d += 7){ x.moveTo(X0 + d, Y0 + CH); x.lineTo(X0 + d + CH, Y0); } x.stroke();        // fine etched lines, as on foil
+  x.restore();
+  x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 1.5; rr(X0 + 1.2, Y0 + 1.2, CW - 2.4, CH - 2.4, R - 1); x.stroke();
+  x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 2; rr(X0 + 9, Y0 + 9, CW - 18, CH - 18, R - 8); x.stroke();                // engraved line in the frame
+  const FX = X0 + T, FY = Y0 + T, FW = CW - 2*T, FH = CH - 2*T, FR = R - T + 6;
+  x.save(); rr(FX, FY, FW, FH, FR); x.clip();
+  { const gr = x.createLinearGradient(0, FY, 0, FY + FH); gr.addColorStop(0, mixHex(ct.panel, fB, .13)); gr.addColorStop(.5, ct.panel); gr.addColorStop(1, ct.bg); x.fillStyle = gr; x.fillRect(FX, FY, FW, FH);
+    const hl = x.createRadialGradient(FX + 80, FY + 20, 10, FX + 80, FY + 20, 620); hl.addColorStop(0, rgba(fA, .2)); hl.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = hl; x.fillRect(FX, FY, FW, FH); }
+  x.restore();
+  x.strokeStyle = "rgba(0,0,0,.6)"; x.lineWidth = 3; rr(FX, FY, FW, FH, FR); x.stroke();
+  x.strokeStyle = rgba(lite(fA, .5), .5); x.lineWidth = 1; rr(FX + 3, FY + 3, FW - 6, FH - 6, FR - 3); x.stroke();
+
+  // ---- title ----
+  const AX = FX + 20, AW = FW - 40, MR = 92, MX = FX + FW - 26 - MR, MY = FY + 22 + MR, titleW = AW - 2*MR - 34;
+  let ts = 52; x.font = `800 ${ts}px Outfit, sans-serif`; while (ts > 36 && x.measureText(g.title).width > titleW){ ts -= 2; x.font = `800 ${ts}px Outfit, sans-serif`; }
+  let titleLines = [g.title]; if (x.measureText(g.title).width > titleW){ const wl = wrapText(x, g.title, titleW); titleLines = wl.slice(0, 2); if (wl.length > 2) titleLines[1] = clipText(wl.slice(1).join(" "), titleW); }
+  x.fillStyle = text; x.textAlign = "left"; x.save(); x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 8*S; x.shadowOffsetY = 2*S;
+  let ty = FY + (titleLines.length === 1 ? 66 : 54); titleLines.forEach(ln=>{ x.fillText(ln, AX + 6, ty); ty += ts + 2; }); x.restore();
+  x.font = "600 21px Manrope, sans-serif"; x.fillStyle = "#b7c2d8"; const meta = [g.year, g.dev].filter(Boolean).join(" \u00b7 "); if (meta) x.fillText(clipText(meta, titleW), AX + 6, ty - ts + 30);
+  const AT = FY + (titleLines.length === 1 ? 124 : 124 + ts - 6);
+
+  // ---- what goes under the art, measured first so the art can take the rest ----
+  const rated = SUBS.filter(sc=> l.subs[sc.key]!=null), ROW = 44, statsH = rated.length ? Math.ceil(rated.length/2)*ROW + 14 : 0;
+  const platBits = l.platinum ? [`Platinum${platNumText(l) ? " " + platNumText(l) : ""}`].concat(l.showPlatStats ? [l.platDiff!=null ? `difficulty ${l.platDiff}/10` : null, l.platFun!=null ? `enjoyability ${l.platFun}/10` : null, l.platHours!=null ? `${l.platHours} hrs` : null].filter(Boolean) : []) : tagsOf(g).slice(0, 4);
+  const barH = platBits.length ? 60 : 0, footTop = FY + FH - 104;
+  const QF = { s: 22, m: 25, l: 28 }[revTextSize] || 25, QLH = Math.round(QF*1.52); x.font = `500 ${QF}px Manrope, sans-serif`;   // follows the sheet's "Review text size"
+  const quoteAll = l.review ? wrapText(x, l.review.replace(/\s+/g, " ").trim(), AW - 74) : [];
+  const under0 = (barH ? barH/2 + 18 : 22) + statsH;
+  const maxQ = Math.max(3, Math.min(8, Math.floor((footTop - AT - (art ? 650 : 540) - under0 - 6 - 66)/QLH)));   // the excerpt gives way so the art keeps its size
+  const quote = quoteAll.slice(0, maxQ), cut = quoteAll.length > maxQ; if (cut) quote[maxQ-1] = clipText(quote[maxQ-1] + " " + (quoteAll[maxQ] || ""), AW - 74 - 4).replace(/\u2026?$/, "\u2026");
+  const quoteH = quote.length ? quote.length*QLH + 40 + (cut ? 26 : 0) : 0;
+  const AH = Math.round(footTop - AT - under0 - quoteH - 6);
+
+  // ---- art window ----
+  x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 16*S; x.shadowOffsetY = 6*S; x.fillStyle = "#000"; rr(AX, AT, AW, AH, 22); x.fill(); x.restore();
+  x.save(); rr(AX, AT, AW, AH, 22); x.clip();
+  if (art){ const sc = Math.max(AW/art.width, AH/art.height), dw = art.width*sc, dh = art.height*sc; x.drawImage(art, AX + (AW - dw)/2, AT - (dh - AH)*({ top: .06, middle: .5, bottom: .94 }[revHeroFocus] ?? .06), dw, dh); }
+  else { const gr = x.createLinearGradient(AX, AT, AX + AW, AT + AH); gr.addColorStop(0, dark(fA, .35)); gr.addColorStop(1, dark(fB, .7)); x.fillStyle = gr; x.fillRect(AX, AT, AW, AH);
+    x.fillStyle = "rgba(255,255,255,.16)"; x.font = "800 170px Outfit, sans-serif"; x.textAlign = "center"; x.fillText(initials(g.title) || "?", AX + AW/2, AT + AH/2 + 58); x.textAlign = "left"; }
+  { const v = x.createLinearGradient(0, AT + AH*.5, 0, AT + AH); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(4,6,12,.72)"); x.fillStyle = v; x.fillRect(AX, AT + AH*.5, AW, AH*.5);
+    const v2 = x.createLinearGradient(0, AT, 0, AT + 150); v2.addColorStop(0, "rgba(4,6,12,.5)"); v2.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = v2; x.fillRect(AX, AT, AW, 150);
+    // gloss: a soft sheet of light across the upper left, as on a sleeved card
+    x.globalCompositeOperation = "screen"; const gl = x.createLinearGradient(AX, AT, AX + AW*.75, AT + AH*.8); gl.addColorStop(0, "rgba(255,255,255,.2)"); gl.addColorStop(.38, "rgba(255,255,255,.05)"); gl.addColorStop(.4, "rgba(255,255,255,0)"); x.fillStyle = gl; x.fillRect(AX, AT, AW, AH); x.globalCompositeOperation = "source-over"; }
+  x.restore();
+  x.strokeStyle = foil(AX, AT, AX + AW, AT + AH); x.lineWidth = 3.5; rr(AX, AT, AW, AH, 22); x.stroke();
+  x.strokeStyle = "rgba(0,0,0,.5)"; x.lineWidth = 1; rr(AX + 2.5, AT + 2.5, AW - 5, AH - 5, 20); x.stroke();
+  // awards, as tags on the art
+  if (tags.length){ x.font = "800 17px Outfit, sans-serif"; let py = AT + 20;
+    tags.slice(0, 2).forEach(t=>{ const goty = t.key === "goty", lb = `${isMine ? "my" : "their"} ${t.year} ${goty ? "Game of the Year" : t.label.replace(/^Best /, "best ").replace(/^Most /, "most ")}`, s2 = clipText(lb, AW*.55), pw = x.measureText(s2).width + (goty ? 56 : 32);
+      x.save(); x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 10*S; x.shadowOffsetY = 3*S; if (goty){ const gg = x.createLinearGradient(AX + 18, py, AX + 18 + pw, py + 38); gg.addColorStop(0, "#fff1a8"); gg.addColorStop(.5, "#ffd84d"); gg.addColorStop(1, "#c9960c"); x.fillStyle = gg; } else x.fillStyle = "rgba(8,12,22,.82)";
+      rr(AX + 18, py, pw, 38, 19); x.fill(); x.restore(); if (!goty){ x.strokeStyle = "rgba(255,255,255,.3)"; x.lineWidth = 1; x.stroke(); }
+      x.fillStyle = goty ? "#1a1200" : text; if (goty){ x.font = "800 19px Outfit, sans-serif"; x.fillText("\u2605", AX + 32, py + 26); x.font = "800 17px Outfit, sans-serif"; } x.fillText(s2, AX + 18 + (goty ? 40 : 16), py + 25); py += 46; }); }
+
+  // ---- the line under the art: platinum details, or the genres ----
+  let y = AT + AH;
+  if (barH){ const bx = AX + 16, bw = AW - 32, by = y - barH/2;
+    x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 14*S; x.shadowOffsetY = 5*S; x.fillStyle = mixHex(ct.bg, "#000000", .25); rr(bx, by, bw, barH, barH/2); x.fill(); x.restore();
+    x.strokeStyle = foil(bx, by, bx + bw, by + barH); x.lineWidth = 2.5; rr(bx, by, bw, barH, barH/2); x.stroke();
+    const tw = trophy && trophy.width ? 176*trophy.width/trophy.height : 0, room = bw - 60 - (l.platinum ? tw*.82 : 0); let tx = bx + 30;
+    platBits.forEach((b, i)=>{ const first = i === 0 && l.platinum; x.font = first ? "800 23px Outfit, sans-serif" : "600 20px Manrope, sans-serif"; const s2 = (i ? "\u00b7  " : "") + b, w2 = x.measureText(s2).width;
+      if (tx + w2 > bx + 30 + room) return; if (i){ x.fillStyle = mut; x.fillText("\u00b7", tx, by + 38); } x.fillStyle = first ? ct.accent : l.platinum ? soft : text; x.fillText(b, tx + (i ? x.measureText("\u00b7  ").width : 0), by + (first ? 39 : 38)); tx += w2 + 16; });
+    if (l.platinum && trophy && trophy.width){ x.save(); x.shadowColor = rgba(fA, .55); x.shadowBlur = 26*S; drawTrophy(x, trophy, bx + bw - 14, y - 34, 176); x.restore(); }
+    y += barH/2 + 18; } else y += 22;
+
+  // ---- sub-ratings as stat bars ----
+  if (rated.length){ const SHORT = { visuals:"Visuals", sound:"Soundtrack", gameplay:"Gameplay", animation:"Cinematic flair", levels:"Pacing", narrative:"Narrative", fun:"Fun factor", original:"Originality" };
+    const gap = 46, colW = (AW - 12 - gap)/2, lw = 154, vw = 58, segs = 10, sg = 4, sw = (colW - lw - vw - (segs-1)*sg)/segs;
+    rated.forEach((sc, i)=>{ const v = +l.subs[sc.key], cx0 = AX + 6 + (i%2)*(colW + gap), cy = y + 14 + Math.floor(i/2)*ROW;
+      x.font = "600 20px Manrope, sans-serif"; x.fillStyle = soft; x.fillText(SHORT[sc.key] || sc.label.split(/[,(&]/)[0].trim(), cx0, cy + 7);
+      const bx = cx0 + lw, gr = liftFill(v, bx, bx + segs*(sw + sg));
+      for (let k=0; k<segs; k++){ const sx = bx + k*(sw + sg), fill = Math.max(0, Math.min(1, v - k)); x.fillStyle = "rgba(255,255,255,.09)"; rr(sx, cy - 6, sw, 13, 3.5); x.fill();
+        if (fill > 0){ x.save(); x.beginPath(); x.rect(sx, cy - 8, sw*fill, 17); x.clip(); x.fillStyle = gr; rr(sx, cy - 6, sw, 13, 3.5); x.fill(); x.restore(); } }
+      const t2 = String(v); x.font = "800 24px Outfit, sans-serif"; const w2 = x.measureText(t2).width, rx = cx0 + colW; x.fillStyle = liftFill(v, rx - w2, rx); x.textAlign = "right"; x.fillText(t2, rx, cy + 8); x.textAlign = "left"; });
+    y += statsH; }
+
+  // ---- pull quote ----
+  if (quote.length){ const ln = x.createLinearGradient(AX, 0, AX + AW, 0); ln.addColorStop(0, "rgba(255,255,255,0)"); ln.addColorStop(.5, rgba(lite(fA, .4), .55)); ln.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = ln; x.fillRect(AX, y + 6, AW, 1.5);
+    x.font = "800 120px Outfit, sans-serif"; x.fillStyle = rgba(lite(fA, .25), .85); x.fillText("\u201C", AX - 2, y + 118);
+    x.font = `500 ${QF}px Manrope, sans-serif`; x.fillStyle = "#e3e8f2"; quote.forEach((q, i)=> x.fillText(q, AX + 70, y + 54 + i*QLH));
+    if (cut){ x.font = "600 16px Manrope, sans-serif"; x.fillStyle = mut; x.textAlign = "right"; x.fillText("Full review on Joystickd", AX + AW - 6, y + 54 + quote.length*QLH - 6); x.textAlign = "left"; } }
+
+  // ---- footer: the reviewer, and the wordmark ----
+  { const ln = x.createLinearGradient(AX, 0, AX + AW, 0); ln.addColorStop(0, rgba(lite(fA, .4), .7)); ln.addColorStop(1, rgba(lite(fB, .4), .15)); x.fillStyle = ln; x.fillRect(AX, footTop, AW, 1.5); }
+  const fmt = d => d ? fmtDate(d) : null, cap = [isMine ? "my review" : "their review", l.datePlayed ? `Played ${fmt(l.datePlayed)}` : null, l.platinum && l.datePlat ? `Platinum ${fmt(l.datePlat)}` : null].filter(Boolean).join("  \u00b7  ");
+  await drawPersonRow(x, author.id, author.username, AX + 6, footTop + 22, 60, "", ct.accent, ct);
+  x.font = "600 16px Manrope, sans-serif"; x.fillStyle = mut; x.fillText(clipText(cap, AW - 300), AX + 6 + 60 + 16, footTop + 22 + 30 + 26);
+  x.textAlign = "right"; x.font = "800 26px Outfit, sans-serif"; const dw = x.measureText("D").width; x.fillStyle = ct.accent; x.fillText("D", AX + AW - 6, footTop + 56); x.fillStyle = text; x.fillText("JOYSTICK", AX + AW - 6 - dw, footTop + 56);
+  x.font = "600 15px Manrope, sans-serif"; x.fillStyle = mut; x.fillText("joystickd.com", AX + AW - 6, footTop + 80); x.textAlign = "left";
+
+  // ---- score medallion, hanging over the corner of the art ----
+  x.save(); x.shadowColor = "rgba(0,0,0,.65)"; x.shadowBlur = 22*S; x.shadowOffsetY = 8*S; x.fillStyle = "#000"; x.beginPath(); x.arc(MX, MY, MR, 0, 7); x.fill(); x.restore();
+  x.fillStyle = foil(MX + MR, MY - MR, MX - MR, MY + MR); x.beginPath(); x.arc(MX, MY, MR, 0, 7); x.fill();
+  x.strokeStyle = "rgba(255,255,255,.6)"; x.lineWidth = 1.5; x.beginPath(); x.arc(MX, MY, MR - 1, 0, 7); x.stroke();
+  x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 1.5; x.beginPath(); x.arc(MX, MY, MR - 7, 0, 7); x.stroke();
+  { const IR = MR - 14, d = x.createRadialGradient(MX - IR*.3, MY - IR*.45, 6, MX, MY, IR); if (paleFace){ d.addColorStop(0, "#f4f7fc"); d.addColorStop(.6, "#c9d2e2"); d.addColorStop(1, "#8793ab"); } else { d.addColorStop(0, mixHex(ct.panel, fA, .22)); d.addColorStop(.6, mixHex(ct.bg, "#000000", .15)); d.addColorStop(1, mixHex(ct.bg, "#000000", .45)); } x.fillStyle = d; x.beginPath(); x.arc(MX, MY, IR, 0, 7); x.fill();
+    x.strokeStyle = "rgba(0,0,0,.7)"; x.lineWidth = 2.5; x.stroke();
+    x.save(); x.beginPath(); x.arc(MX, MY, IR - 2, 0, 7); x.clip(); x.globalCompositeOperation = "screen"; const sh = x.createLinearGradient(0, MY - IR, 0, MY); sh.addColorStop(0, "rgba(255,255,255,.2)"); sh.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = sh; x.beginPath(); x.ellipse(MX, MY - IR*.62, IR*.92, IR*.6, 0, 0, 7); x.fill(); x.restore();
+    if (l.rating != null){ const txt = String(l.rating); let sz = 84; x.font = `800 ${sz}px Outfit, sans-serif`; while (sz > 50 && x.measureText(txt).width > IR*1.62){ sz -= 2; x.font = `800 ${sz}px Outfit, sans-serif`; }
+      x.save(); x.shadowColor = paleFace ? "rgba(255,255,255,.5)" : "rgba(0,0,0,.6)"; x.shadowBlur = 8*S; x.shadowOffsetY = (paleFace ? 1 : 3)*S; bigScore(x, l.rating, MX, MY + sz*.3, sz, ct.score); x.restore();
+      x.textAlign = "center"; x.font = "700 15px Outfit, sans-serif"; x.fillStyle = paleFace ? "#3a4560" : "#aab4c8"; x.fillText("/ 10", MX, MY + sz*.3 + 24); x.textAlign = "left"; }
+    else { x.textAlign = "center"; x.font = "800 30px Outfit, sans-serif"; x.fillStyle = "#dfe6f2"; x.fillText("Played", MX, MY + 11); x.textAlign = "left"; } }
+
+  // ---- finish: light across the whole card, a few glints, fine grain ----
+  x.save(); rr(X0, Y0, CW, CH, R); x.clip(); x.globalCompositeOperation = "screen";
+  { const gr = x.createLinearGradient(X0, Y0 + CH*.05, X0 + CW, Y0 + CH*.75); gr.addColorStop(.3, "rgba(255,255,255,0)"); gr.addColorStop(.47, "rgba(255,255,255,.07)"); gr.addColorStop(.5, "rgba(255,255,255,.13)"); gr.addColorStop(.53, "rgba(255,255,255,.07)"); gr.addColorStop(.7, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(X0, Y0, CW, CH); }
+  x.globalCompositeOperation = "source-over"; x.restore();
+  star(X0 + 40, Y0 + 30, 26, .95); star(X0 + CW - 22, Y0 + CH - 150, 18, .8); star(MX + MR*.66, MY - MR*.7, 15, .9); star(X0 + 14, Y0 + CH*.62, 12, .7);
+  { const n = document.createElement("canvas"); n.width = n.height = 192; const nx = n.getContext("2d"), id = nx.createImageData(192, 192); let s = 9001;
+    for (let i = 0; i < id.data.length; i += 4){ s = (s*1664525 + 1013904223) >>> 0; const v = s >>> 24; id.data[i] = id.data[i+1] = id.data[i+2] = v; id.data[i+3] = 255; } nx.putImageData(id, 0, 0);
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "soft-light"; x.globalAlpha = .07; x.fillStyle = x.createPattern(n, "repeat"); x.fillRect(0, 0, c.width, c.height); x.restore(); }
+
+  const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/jpeg", 0.92)); if (!blob){ toast("Couldn't create the image"); return; }
+  await deliverImage(blob, `joystickd-${(g.title||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-collector.jpg`);
+}
 async function saveReviewImage(g, saved, who){
   try { await document.fonts.ready; } catch(e){}
   const l = saved ? logForExport(saved) : sheetLog(), W=720;
@@ -8021,7 +8183,7 @@ function openCompare(kind, g){
 // Cinematic backdrop: letterbox bars + blurred art + vignette
 // Backdrop for the wide "cinematic" cards (comparisons, posters). Follows the saver's Image style:
 // card color, background (solid / blurred cover / accent glow) and pattern — so it's theirs to design.
-function paintCinematic(x, W, H, art, ct){
+function paintCinematic(x, W, H, art, ct, bare){
   ct = ct || cardThemeFor(me?.id, me);
   const bgTop = mixHex(ct.bg, ct.panel, 0.5);
   const g0 = x.createLinearGradient(0,0,0,H); g0.addColorStop(0, bgTop); g0.addColorStop(1, ct.bg); x.fillStyle = g0; x.fillRect(0,0,W,H);
@@ -8040,6 +8202,7 @@ function paintCinematic(x, W, H, art, ct){
   }
   paintPattern(x, W, H, ct.pattern, ct.accent);
   const v = x.createRadialGradient(W/2, H/2, Math.min(W,H)*0.3, W/2, H/2, Math.max(W,H)*0.85); v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1, rgba(ct.bg, .7)); x.fillStyle=v; x.fillRect(0,0,W,H);
+  if (bare) return;                                                             // just the backdrop
   // no bands: the background runs edge to edge; the wordmark and URL sit straight on it with a soft shadow
   x.save(); x.shadowColor="rgba(0,0,0,.7)"; x.shadowBlur=10; x.shadowOffsetY=2;
   x.textAlign="right"; x.font="800 17px Outfit, sans-serif"; x.fillStyle="#e6ebf4"; x.fillText("JOYSTICK", W-50, 34); x.fillStyle=ct.accent; x.fillText("D", W-38, 34); x.textAlign="left";
