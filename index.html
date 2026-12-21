@@ -957,6 +957,10 @@
     <div class="chips" id="revHeroFocus" style="padding:0 2px">
       <button class="chip" data-rhf="top">Top</button><button class="chip" data-rhf="middle">Middle</button><button class="chip" data-rhf="bottom">Bottom</button>
     </div>
+    <div class="set-sub" style="padding-top:14px">Collector card shows</div>
+    <div class="chips" id="revCollShow" style="padding:0 2px">
+      <button class="chip" data-rcs="quote" aria-pressed="true">Review quote</button><button class="chip" data-rcs="subs" aria-pressed="true">Sub-ratings</button>
+    </div>
     <div class="set-sub" style="padding-top:14px">Image size</div>
     <div class="chips" id="revFormat" style="padding:0 2px">
       <button class="chip" data-rfmt="auto">Adaptive</button><button class="chip" data-rfmt="letter">8.5 × 11</button><button class="chip" data-rfmt="square">IG square</button><button class="chip" data-rfmt="portrait">IG portrait</button>
@@ -5787,6 +5791,7 @@ function wireSnapUI(){
   $("#spLink").onclick = ()=>{ $("#shareProfWrap").classList.remove("open"); if (me) shareUrl(location.origin + location.pathname + "?u=" + encodeURIComponent(me.username), `${me.username} on Joystickd`, "Profile link copied"); };
   $("#spSnap").onclick = ()=>{ $("#shareProfWrap").classList.remove("open"); $("#snapBtn").click(); };
   $("#revHeroFocus").querySelectorAll("[data-rhf]").forEach(b=> b.onclick = ()=>{ revHeroFocus = b.dataset.rhf; try { localStorage.setItem("jd_revHeroFocus", revHeroFocus); } catch(e){} paintRevHeroFocus(); });
+  $("#revCollShow").querySelectorAll("[data-rcs]").forEach(b=> b.onclick = ()=>{ collShow[b.dataset.rcs] = !collShow[b.dataset.rcs]; try { localStorage.setItem("jd_revCollShow", JSON.stringify(collShow)); } catch(e){} paintRevCollShow(); });
   $("#revFormat").querySelectorAll("[data-rfmt]").forEach(b=> b.onclick = ()=>{ revFormat = b.dataset.rfmt; try { localStorage.setItem("jd_revFormat", revFormat); } catch(e){} paintRevFormat(); });
   $("#revTextSize").querySelectorAll("[data-rts]").forEach(b=> b.onclick = ()=>{ revTextSize = b.dataset.rts; try { localStorage.setItem("jd_revTextSize", revTextSize); } catch(e){} paintRevTextSize(); });
   $("#revStyleEdit").onclick = ()=>{ $("#revStyleWrap").classList.remove("open"); openCardStyle(); };
@@ -7565,11 +7570,15 @@ function fitCanvasToFormat(c, W, H, S, ct, fmt){
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(c, dx, dy, dw, dh);
   return out;
 }
+// What the Collector card includes besides the art and the score: the quote from the written review, and the sub-ratings
+// as stat bars. Both on unless switched off in the sheet; whatever is left out, the art window grows to fill.
+const collShow = (()=>{ const o = { quote: true, subs: true }; try { const v = JSON.parse(localStorage.getItem("jd_revCollShow") || "null"); if (v && typeof v==="object"){ if (v.quote === false) o.quote = false; if (v.subs === false) o.subs = false; } } catch(e){} return o; })();
+function paintRevCollShow(){ $("#revCollShow").querySelectorAll("[data-rcs]").forEach(b=>{ const on = !!collShow[b.dataset.rcs]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
 function paintRevTextSize(){ $("#revTextSize").querySelectorAll("[data-rts]").forEach(b=> b.classList.toggle("on", b.dataset.rts===revTextSize)); }
 function chooseReviewImage(g, saved, who){
   if (!g) return;
   revStyleCtx = { g, saved, who };
-  paintRevTextSize(); paintRevFormat(); paintRevHeroFocus();
+  paintRevTextSize(); paintRevFormat(); paintRevHeroFocus(); paintRevCollShow();
   $("#revStyleWrap").classList.add("open");
 }
 // Poster: big cover art, the score (with trophy), awards, and the reviewer — no review text.
@@ -7834,7 +7843,8 @@ async function saveReviewMagazine(g, saved, who){
 // take the rating's own colour (gold for a 10, purple for a 9, ...; steel when the game is only marked Played). Inside:
 // the title, a large window onto the cover art, the platinum line (or the genres), the sub-ratings as stat bars, a pull
 // quote from the written review, and the reviewer. The card colour, highlight colour, backdrop and score style come from
-// the saver's Image style, like the other Pro layouts. The art window uses the "Banner art focus" setting.
+// the saver's Image style, like the other Pro layouts. The art window uses the "Banner art focus" setting, and the sheet's
+// "Collector card shows" switches can leave out the quote and the sub-ratings.
 async function saveReviewCollector(g, saved, who){
   try { await document.fonts.ready; } catch(e){}
   const l = saved ? logForExport(saved) : sheetLog();
@@ -7897,11 +7907,11 @@ async function saveReviewCollector(g, saved, who){
   const AT = FY + (titleLines.length === 1 ? 124 : 124 + ts - 6);
 
   // ---- what goes under the art, measured first so the art can take the rest ----
-  const rated = SUBS.filter(sc=> l.subs[sc.key]!=null), ROW = 44, statsH = rated.length ? Math.ceil(rated.length/2)*ROW + 14 : 0;
+  const rated = collShow.subs ? SUBS.filter(sc=> l.subs[sc.key]!=null) : [], ROW = 44, statsH = rated.length ? Math.ceil(rated.length/2)*ROW + 14 : 0;   // (sheet: "Collector card shows")
   const platBits = l.platinum ? [`Platinum${platNumText(l) ? " " + platNumText(l) : ""}`].concat(l.showPlatStats ? [l.platDiff!=null ? `difficulty ${l.platDiff}/10` : null, l.platFun!=null ? `enjoyability ${l.platFun}/10` : null, l.platHours!=null ? `${l.platHours} hrs` : null].filter(Boolean) : []) : tagsOf(g).slice(0, 4);
   const barH = platBits.length ? 60 : 0, footTop = FY + FH - 104;
   const QF = { s: 22, m: 25, l: 28 }[revTextSize] || 25, QLH = Math.round(QF*1.52); x.font = `500 ${QF}px Manrope, sans-serif`;   // follows the sheet's "Review text size"
-  const quoteAll = l.review ? wrapText(x, l.review.replace(/\s+/g, " ").trim(), AW - 74) : [];
+  const quoteAll = collShow.quote && l.review ? wrapText(x, l.review.replace(/\s+/g, " ").trim(), AW - 74) : [];
   const under0 = (barH ? barH/2 + 18 : 22) + statsH;
   const maxQ = Math.max(3, Math.min(8, Math.floor((footTop - AT - (art ? 650 : 540) - under0 - 6 - 66)/QLH)));   // the excerpt gives way so the art keeps its size
   const quote = quoteAll.slice(0, maxQ), cut = quoteAll.length > maxQ; if (cut) quote[maxQ-1] = clipText(quote[maxQ-1] + " " + (quoteAll[maxQ] || ""), AW - 74 - 4).replace(/\u2026?$/, "\u2026");
