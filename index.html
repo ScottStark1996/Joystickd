@@ -1016,7 +1016,7 @@
     </div>
     <div class="set-sub" style="padding-top:14px">Collector card shows</div>
     <div class="chips" id="revCollShow" style="padding:0 2px">
-      <button class="chip" data-rcs="quote" aria-pressed="true">Review quote</button><button class="chip" data-rcs="subs" aria-pressed="true">Sub-ratings</button>
+      <button class="chip" data-rcs="quote" aria-pressed="true">Review quote</button><button class="chip" data-rcs="subs" aria-pressed="true">Sub-ratings</button><button class="chip" data-rcs="goty" aria-pressed="true">Game of the Year tag</button>
     </div>
     <div class="set-sub" style="padding-top:14px">Image size</div>
     <div class="chips" id="revFormat" style="padding:0 2px">
@@ -7717,7 +7717,7 @@ function fitCanvasToFormat(c, W, H, S, ct, fmt){
 }
 // What the Collector card includes besides the art and the score: the quote from the written review, and the sub-ratings
 // as stat bars. Both on unless switched off in the sheet; whatever is left out, the art window grows to fill.
-const collShow = (()=>{ const o = { quote: true, subs: true }; try { const v = JSON.parse(localStorage.getItem("jd_revCollShow") || "null"); if (v && typeof v==="object"){ if (v.quote === false) o.quote = false; if (v.subs === false) o.subs = false; } } catch(e){} return o; })();
+const collShow = (()=>{ const o = { quote: true, subs: true, goty: true }; try { const v = JSON.parse(localStorage.getItem("jd_revCollShow") || "null"); if (v && typeof v==="object"){ if (v.quote === false) o.quote = false; if (v.subs === false) o.subs = false; if (v.goty === false) o.goty = false; } } catch(e){} return o; })();
 function paintRevCollShow(){ $("#revCollShow").querySelectorAll("[data-rcs]").forEach(b=>{ const on = !!collShow[b.dataset.rcs]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
 function paintRevTextSize(){ $("#revTextSize").querySelectorAll("[data-rts]").forEach(b=> b.classList.toggle("on", b.dataset.rts===revTextSize)); }
 function chooseReviewImage(g, saved, who){
@@ -7999,7 +7999,8 @@ async function saveReviewCollector(g, saved, who){
   const W = 1080, H = 1500, X0 = 54, Y0 = 52, CW = W - 2*X0, CH = H - 2*Y0, R = 56, T = 24;
   const art = g.cover ? await loadCoverMax(g.cover) : null;
   const trophy = l.platinum ? await loadImg(`${TROPHY_BASE}${l.rating!=null && l.rating>=1 ? l.rating : 10}.png`, true) : null;
-  const tags = (!saved || saved.showAwards!==false) ? awardsFor(author.ballot || {}, g.id) : [];
+  // The card has room for one award, so it carries the Game of the Year tag only (sheet: "Collector card shows").
+  const tags = (collShow.goty && (!saved || saved.showAwards!==false)) ? awardsFor(author.ballot || {}, g.id).filter(t=> t.key === "goty").slice(0, 1) : [];
   const c = document.createElement("canvas"), x = c.getContext("2d"), S = Math.min(2.5, exportScale(W, H)); c.width = W*S; c.height = H*S; x.scale(S, S);
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
   // ---- colours: the foil is the rating's colour ----
@@ -8076,9 +8077,9 @@ async function saveReviewCollector(g, saved, who){
   x.restore();
   x.strokeStyle = foil(AX, AT, AX + AW, AT + AH); x.lineWidth = 3.5; rr(AX, AT, AW, AH, 22); x.stroke();
   x.strokeStyle = "rgba(0,0,0,.5)"; x.lineWidth = 1; rr(AX + 2.5, AT + 2.5, AW - 5, AH - 5, 20); x.stroke();
-  // awards, as tags on the art
+  // the Game of the Year tag, on the art
   if (tags.length){ x.font = "800 17px Outfit, sans-serif"; let py = AT + 20;
-    tags.slice(0, 2).forEach(t=>{ const goty = t.key === "goty", lb = `${isMine ? "my" : "their"} ${t.year} ${goty ? "Game of the Year" : t.label.replace(/^Best /, "best ").replace(/^Most /, "most ")}`, s2 = clipText(lb, AW*.55), pw = x.measureText(s2).width + (goty ? 56 : 32);
+    tags.forEach(t=>{ const goty = t.key === "goty", lb = `${isMine ? "my" : "their"} ${t.year} ${goty ? "Game of the Year" : t.label.replace(/^Best /, "best ").replace(/^Most /, "most ")}`, s2 = clipText(lb, AW*.55), pw = x.measureText(s2).width + (goty ? 56 : 32);
       x.save(); x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 10*S; x.shadowOffsetY = 3*S; if (goty){ const gg = x.createLinearGradient(AX + 18, py, AX + 18 + pw, py + 38); gg.addColorStop(0, "#fff1a8"); gg.addColorStop(.5, "#ffd84d"); gg.addColorStop(1, "#c9960c"); x.fillStyle = gg; } else x.fillStyle = "rgba(8,12,22,.82)";
       rr(AX + 18, py, pw, 38, 19); x.fill(); x.restore(); if (!goty){ x.strokeStyle = "rgba(255,255,255,.3)"; x.lineWidth = 1; x.stroke(); }
       x.fillStyle = goty ? "#1a1200" : text; if (goty){ x.font = "800 19px Outfit, sans-serif"; x.fillText("\u2605", AX + 32, py + 26); x.font = "800 17px Outfit, sans-serif"; } x.fillText(s2, AX + 18 + (goty ? 40 : 16), py + 25); py += 46; }); }
