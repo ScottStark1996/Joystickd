@@ -2,7 +2,7 @@
 // Strategy: the page itself (index.html) is NETWORK-FIRST — every cold start fetches the latest version when
 // online and only falls back to the cached copy offline. That removes the old "launch twice to see an
 // update" behaviour. Images and other static files are cache-first (they never change under the same name).
-const CACHE = "joystickd-v3";
+const CACHE = "joystickd-v4";
 
 self.addEventListener("install", e => { self.skipWaiting(); });
 self.addEventListener("activate", e => {
@@ -32,10 +32,14 @@ self.addEventListener("fetch", e => {
     })());
     return;
   }
-  // static assets: cache-first, fill cache on first use
+  // static assets: cache-first, fill cache on first use.
+  // The host answers a request for a file that isn't there with the home page (200 OK, HTML). That answer is never kept
+  // or served from the cache for a picture or other file: otherwise a file uploaded later stays "missing" on every
+  // device that asked for it too early.
+  const isHtml = r => /^text\/html\b/i.test(r.headers.get("content-type") || "");
   e.respondWith((async () => {
-    const hit = await caches.match(req); if (hit) return hit;
-    try { const res = await fetch(req); if (res.ok){ const c = await caches.open(CACHE); c.put(req, res.clone()); } return res; }
+    const hit = await caches.match(req); if (hit && !isHtml(hit)) return hit;
+    try { const res = await fetch(req); if (res.ok && !isHtml(res)){ const c = await caches.open(CACHE); c.put(req, res.clone()); } return res; }
     catch (err) { return Response.error(); }
   })());
 });
