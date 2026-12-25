@@ -866,7 +866,7 @@
   .pro-feats .pp-fr small,.pro-feats figcaption{margin:0;font-size:11px;font-weight:600;color:var(--muted);text-align:center}
   .pp-shots{gap:10px;scroll-snap-type:x proximity}
   .pp-shots figure{flex:none;margin:0;scroll-snap-align:start}
-  .pp-shots img{display:block;height:200px;width:auto;margin-bottom:5px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+  .pp-shot{height:200px;margin:0 auto 5px;border-radius:10px;background-color:var(--panel);background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
   .pp-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .pp-stat{min-width:0;display:flex;flex-direction:column;padding:10px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
   .pp-stat>b{display:block;font-size:12px;line-height:1.25}
@@ -1570,10 +1570,8 @@ const PRO_FEATURES = [
 function requirePro(featureKey){ if (!LIVE) { toast("Pro needs the live site"); return false; } if (!me){ openAuth("signin"); return false; } if (isPro(me)) return true; openPro(featureKey); return false; }
 // ---- Pro page: a preview under each feature. A row says "See it"; tapping opens its preview and closes any other.
 // Arriving from a locked feature opens that feature's preview. The profile header, banners, frames and username styles
-// are drawn by the same code as the real ones. The saved-image examples are small pictures that sit next to index.html
-// (pro-collector.jpg and so on). Each picture is looked for first: one that isn't there is left out, and a feature with
-// none of its pictures stays a plain row with no "See it", so the page is never left with an empty or broken preview.
-let proOpenKey = null, proLook = 0, proTouched = false;
+// are drawn by the same code as the real ones.
+let proOpenKey = null, proLook = 0, proTouched = false, proHighlight = null;
 // The banner art is composed for the profile header as it is on a large phone (428px wide: the moon sits in its own gap
 // in the scene). The preview draws the header at exactly that width and scales the whole thing to the room there is,
 // so every banner looks as it was designed, whatever the screen.
@@ -1581,19 +1579,24 @@ const PRO_HEAD_W = 428;
 function fitProHead(){ const box = $("#proFeats .pp-head"), head = box && box.firstElementChild; if (!head || !box.clientWidth) return;
   const k = box.clientWidth / PRO_HEAD_W; head.style.transform = `scale(${k})`; box.style.height = Math.ceil(head.offsetHeight * k) + "px"; }
 window.addEventListener("resize", fitProHead);
-const PRO_SHOT_SETS = { cards:   [["collector", "Collector card"], ["cinematic", "Cinematic"], ["magazine", "Magazine"], ["poster", "Poster"], ["list", "Cinematic list"]],
+// The saved-image examples are ONE small picture file that sits next to index.html (PRO_SHEET.file): the examples side by
+// side at one height, with PRO_SHEET.at saying where each one is ([left, width] in the file's own pixels). The file is
+// looked for once per visit. If it isn't there, or isn't the size this page expects, the two features that use it stay
+// plain rows with no "See it", so the page is never left with an empty or broken preview. A new set of examples gets a
+// new file name, here and on the file, so the page and its pictures can't be mismatched.
+const PRO_SHEET = { file: "pro-previews-1.jpg", w: 2980, h: 520, at: { collector: [4, 374], cinematic: [386, 364], magazine: [758, 419], poster: [1185, 416], snapshot: [1609, 423], showdown: [2040, 482], "compare-poster": [2530, 446] } };
+const PRO_SHOT_H = 200;                                                  // the height the examples are shown at (CSS: .pp-shot)
+const PRO_SHOT_SETS = { cards:   [["collector", "Collector card"], ["cinematic", "Cinematic"], ["magazine", "Magazine"], ["poster", "Poster"], ["list", "Cinematic list"], ["snapshot", "Snapshot in your colors"]],
                         compare: [["showdown", "Showdown"], ["compare", "Comparison card"], ["compare-poster", "Poster"]] };
-const proShots = {};                                                     // file name -> true (there), false (missing), null (still looking)
-const proShotUrl = f => (isNativeApp() ? "https://joystickd.com/" : "") + "pro-" + f + ".jpg";   // the phone app has no copy of its own
-const proHasPreview = f => f.built && (!PRO_SHOT_SETS[f.key] || PRO_SHOT_SETS[f.key].some(([n])=> proShots[n] === true));
-function proFindShots(highlight){                                        // look once per visit; repaint when the answers are in
-  const want = Object.values(PRO_SHOT_SETS).flat().map(([n])=> n).filter(n=> !(n in proShots)); if (!want.length) return;
-  Promise.all(want.map(n=> new Promise(done=>{ proShots[n] = null; const im = new Image();
-    im.onload = ()=>{ proShots[n] = im.naturalWidth > 0; done(); }; im.onerror = ()=>{ proShots[n] = false; done(); }; im.src = proShotUrl(n); })))
-    .then(()=>{ if (!want.some(n=> proShots[n])) return;
-      if (!proTouched && !proOpenKey && PRO_FEATURES.some(f=> f.key === highlight && proHasPreview(f))) proOpenKey = highlight;   // arrived from that feature
-      if ($("#proWrap").classList.contains("open")) paintProFeats(highlight); });
-}
+let proSheet = null;                                                     // null: not looked for yet, "wait": looking, true: there, false: missing
+const proSheetUrl = () => (isNativeApp() ? "https://joystickd.com/" : "") + PRO_SHEET.file;   // the phone app has no copy of its own
+const proHasShot = n => proSheet === true && !!PRO_SHEET.at[n];
+const proHasPreview = f => f.built && (!PRO_SHOT_SETS[f.key] || PRO_SHOT_SETS[f.key].some(([n])=> proHasShot(n)));
+function proFindShots(){ if (proSheet !== null) return; proSheet = "wait"; const im = new Image();
+  im.onload = ()=>{ proSheet = im.naturalWidth === PRO_SHEET.w && im.naturalHeight === PRO_SHEET.h; if (!proSheet) return;
+    if (!proTouched && !proOpenKey && PRO_FEATURES.some(f=> f.key === proHighlight && proHasPreview(f))) proOpenKey = proHighlight;   // arrived from that feature
+    if ($("#proWrap").classList.contains("open")) paintProFeats(proHighlight); };
+  im.onerror = ()=>{ proSheet = false; }; im.src = proSheetUrl(); }
 const PRO_LOOKS = [
   { label: "Skyline",   t: { accent: "#f0b429", pattern: "skyline_detailed",   frame: "gold",    nameFx: "gold" } },
   { label: "Icebergs",  t: { accent: "#9be8ff", pattern: "icebergs_detailed",  frame: "ice",     nameFx: "ice" } },
@@ -1603,7 +1606,8 @@ const PRO_LOOKS = [
 ];
 function proPreview(key){
   const who = me ? { id: me.id, name: me.username } : { id: null, name: "YourName" };
-  const shots = list => `<div class="pp-row pp-shots">${list.filter(([f])=> proShots[f] === true).map(([f, l])=> `<figure><img src="${proShotUrl(f)}" alt="${l}, an example"><figcaption>${l}</figcaption></figure>`).join("")}</div>`;
+  const shots = list => { const k = PRO_SHOT_H / PRO_SHEET.h; return `<div class="pp-row pp-shots">${list.filter(([n])=> proHasShot(n)).map(([n, l])=>{ const [x, w] = PRO_SHEET.at[n];
+    return `<figure><div class="pp-shot" role="img" aria-label="${l}, an example" style="width:${Math.round(w*k)}px;background-image:url('${proSheetUrl()}');background-size:${(PRO_SHEET.w*k).toFixed(2)}px ${PRO_SHOT_H}px;background-position:-${(x*k).toFixed(2)}px 0"></div><figcaption>${l}</figcaption></figure>`; }).join("")}</div>`; };
   if (key === "theme"){ const t = cleanTheme(PRO_LOOKS[proLook].t), n = Object.keys(logs).length, plats = n ? Object.values(logs).reduce((k, l)=> k + (l.platinum ? platCount(l) : 0), 0) : 42;
     return `<div class="pp-head"><div class="profile-head themed${outlineClass(t)}" ${headStyle(t)}>
         <div class="avatar-wrap haspro">${avatarEl(who.id, who.name, "big", frameOf(t))}<span class="prounder" style="${badgeCss(t)}">PRO</span></div>
@@ -1637,7 +1641,7 @@ function paintProFeats(highlight){
 }
 async function openPro(highlight){
   const live = await proPurchaseLive();
-  proOpenKey = PRO_FEATURES.some(f=> f.key === highlight && proHasPreview(f)) ? highlight : null; proLook = 0; proTouched = false; paintProFeats(highlight); proFindShots(highlight);
+  proHighlight = highlight; proOpenKey = PRO_FEATURES.some(f=> f.key === highlight && proHasPreview(f)) ? highlight : null; proLook = 0; proTouched = false; paintProFeats(highlight); proFindShots();
   const pro = me && isPro(me);
   $("#proPlans").hidden = !!pro;
   $("#proLegal").hidden = !!pro || !isNativeApp();   // Apple requires the renewal terms + Terms/Privacy links on the in-app paywall
