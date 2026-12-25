@@ -856,8 +856,8 @@
   .pf-see svg{width:12px;height:12px;transition:transform .15s}
   .pf.open .pf-see svg{transform:rotate(180deg)}
   .pf-prev{padding:2px 12px 12px}
-  .pf-prev .profile-head{margin:0;padding:12px;border-radius:14px;pointer-events:none}
-  .pf-prev .profile-head h1{font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+  .pp-head{overflow:hidden}                                            /* the profile header at its designed width, scaled to fit (fitProHead) */
+  .pp-head>.profile-head{width:428px;margin:0;transform-origin:0 0;pointer-events:none}
   .pp-chips{margin-top:10px;gap:6px}
   .pp-chips .chip{padding:5px 11px;font-size:12px}
   .pp-row{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -1570,14 +1570,21 @@ const PRO_FEATURES = [
 function requirePro(featureKey){ if (!LIVE) { toast("Pro needs the live site"); return false; } if (!me){ openAuth("signin"); return false; } if (isPro(me)) return true; openPro(featureKey); return false; }
 // ---- Pro page: a preview under each feature. A row says "See it"; tapping opens its preview and closes any other.
 // Arriving from a locked feature opens that feature's preview. The profile header, banners, frames and username styles
-// are drawn by the same code as the real ones. The saved-image examples are small pictures in the site's "pro" folder
-// (pro/collector.jpg and so on). Each picture is looked for first: one that isn't there is left out, and a feature with
+// are drawn by the same code as the real ones. The saved-image examples are small pictures that sit next to index.html
+// (pro-collector.jpg and so on). Each picture is looked for first: one that isn't there is left out, and a feature with
 // none of its pictures stays a plain row with no "See it", so the page is never left with an empty or broken preview.
 let proOpenKey = null, proLook = 0, proTouched = false;
+// The banner art is composed for the profile header as it is on a large phone (428px wide: the moon sits in its own gap
+// in the scene). The preview draws the header at exactly that width and scales the whole thing to the room there is,
+// so every banner looks as it was designed, whatever the screen.
+const PRO_HEAD_W = 428;
+function fitProHead(){ const box = $("#proFeats .pp-head"), head = box && box.firstElementChild; if (!head || !box.clientWidth) return;
+  const k = box.clientWidth / PRO_HEAD_W; head.style.transform = `scale(${k})`; box.style.height = Math.ceil(head.offsetHeight * k) + "px"; }
+window.addEventListener("resize", fitProHead);
 const PRO_SHOT_SETS = { cards:   [["collector", "Collector card"], ["cinematic", "Cinematic"], ["magazine", "Magazine"], ["poster", "Poster"], ["list", "Cinematic list"]],
                         compare: [["showdown", "Showdown"], ["compare", "Comparison card"], ["compare-poster", "Poster"]] };
 const proShots = {};                                                     // file name -> true (there), false (missing), null (still looking)
-const proShotUrl = f => (isNativeApp() ? "https://joystickd.com/" : "") + "pro/" + f + ".jpg";   // the phone app has no copy of its own
+const proShotUrl = f => (isNativeApp() ? "https://joystickd.com/" : "") + "pro-" + f + ".jpg";   // the phone app has no copy of its own
 const proHasPreview = f => f.built && (!PRO_SHOT_SETS[f.key] || PRO_SHOT_SETS[f.key].some(([n])=> proShots[n] === true));
 function proFindShots(highlight){                                        // look once per visit; repaint when the answers are in
   const want = Object.values(PRO_SHOT_SETS).flat().map(([n])=> n).filter(n=> !(n in proShots)); if (!want.length) return;
@@ -1597,10 +1604,10 @@ const PRO_LOOKS = [
 function proPreview(key){
   const who = me ? { id: me.id, name: me.username } : { id: null, name: "YourName" };
   const shots = list => `<div class="pp-row pp-shots">${list.filter(([f])=> proShots[f] === true).map(([f, l])=> `<figure><img src="${proShotUrl(f)}" alt="${l}, an example"><figcaption>${l}</figcaption></figure>`).join("")}</div>`;
-  if (key === "theme"){ const t = cleanTheme(PRO_LOOKS[proLook].t), n = Object.keys(logs).length, plats = Object.values(logs).filter(l=> l.platinum).length;
-    return `<div class="profile-head themed${outlineClass(t)}" ${headStyle(t)}>
+  if (key === "theme"){ const t = cleanTheme(PRO_LOOKS[proLook].t), n = Object.keys(logs).length, plats = n ? Object.values(logs).reduce((k, l)=> k + (l.platinum ? platCount(l) : 0), 0) : 42;
+    return `<div class="pp-head"><div class="profile-head themed${outlineClass(t)}" ${headStyle(t)}>
         <div class="avatar-wrap haspro">${avatarEl(who.id, who.name, "big", frameOf(t))}<span class="prounder" style="${badgeCss(t)}">PRO</span></div>
-        <div><h1 style="${nameFxCss(t, t.outline.name)}">${esc(who.name)}</h1><div class="statrow"><div class="stat"><b>${n || 128}</b><small>games logged</small></div><div class="stat"><b>${n ? plats : 42}</b><small>platinum${(n ? plats : 42) === 1 ? "" : "s"}</small></div></div></div></div>
+        <div class="ph-main"><h1 style="${nameFxCss(t, t.outline.name)}">${esc(who.name)}</h1><div class="statrow"><div class="stat"><b>${n || 128}</b><small>game${(n || 128) === 1 ? "" : "s"} logged</small></div><div class="stat"><b>${TROPHY("instat")}${plats}</b><small>platinum${plats === 1 ? "" : "s"}</small></div></div></div></div></div>
       <div class="chips pp-chips">${PRO_LOOKS.map((l, i)=> `<button class="chip ${i === proLook ? "on" : ""}" data-plook="${i}">${l.label}</button>`).join("")}</div>
       <div class="pp-note">Five of the banners. There are more, each with your own color, frame and username style.</div>`; }
   if (key === "frames") return `<div class="pp-row">${["gold", "platinum", "neon", "gothic", "emerald", "royal", "aurora", "ice", "ember"].map(k=> `<span class="pp-fr">${avatarEl(who.id, who.name, "big", FRAMES[k])}<small>${FRAMES[k].name}</small></span>`).join("")}</div>`;
@@ -1622,6 +1629,7 @@ function paintProFeats(highlight){
       ? `<button class="pf-row" data-pfeat="${f.key}" aria-expanded="${open}">${text}<span class="pf-see">${open ? "Hide" : "See it"}<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></span></button>${open ? `<div class="pf-prev">${proPreview(f.key)}</div>` : ""}`
       : `<div class="pf-row">${text}${f.built ? "" : `<span class="soon">soon</span>`}</div>`}</div>`; }).join("");
   $("#proFeats").querySelectorAll(".pf.open .pp-row").forEach(r=>{ if (keep[r.className]) r.scrollLeft = keep[r.className]; });
+  fitProHead(); if ($("#proFeats .pp-head")) document.fonts?.ready?.then(fitProHead);
   $("#proFeats").querySelectorAll("[data-pfeat]").forEach(b=> b.onclick = ()=>{ const k = b.dataset.pfeat; proTouched = true; proOpenKey = proOpenKey === k ? null : k; paintProFeats(highlight);
     $("#proFeats").querySelector(`[data-pfeat="${k}"]`)?.focus({ preventScroll: true });                    // the row was redrawn: keep the keyboard on it
     const el = $("#proFeats").querySelector(".pf.open"); if (el) el.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
@@ -1642,7 +1650,7 @@ async function openPro(highlight){
   $("#proManage").textContent = me?.proSource==="stripe" ? "Manage subscription" : me?.proSource==="google" ? "Manage in Google Play" : "Manage in App Store";
   $("#proStatus").textContent = pro ? `You're Pro${me.proUntil ? ` until ${fmtDate(String(me.proUntil).slice(0,10))}` : ""}. Thank you for supporting Joystickd.` : (live ? "Cancel anytime. Pro keeps working until the end of the period you paid for." : "Subscriptions are opening soon \u2014 features unlock the moment they ship.");
   $("#proRestore").hidden = !(window.Capacitor?.isNativePlatform?.() && !pro);
-  $("#proWrap").classList.add("open");
+  $("#proWrap").classList.add("open"); fitProHead();                    // the sheet has a width now
 }
 // Can this device buy Pro right now? Web: the pro-checkout function says whether Stripe is configured.
 // Native app: only once the RevenueCat plugin is in the build. Cached per session.
