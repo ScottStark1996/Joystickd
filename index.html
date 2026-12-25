@@ -1106,11 +1106,11 @@
     <div class="ulist" id="cmpList" style="margin-top:10px"></div>
     <div id="cmpOpts">
       <div class="set-sub" style="padding-top:14px">Layout</div>
-      <div class="chips" id="cmpLayout" style="padding:0 2px"><button class="chip" data-clay="card">Comparison card</button><button class="chip" data-clay="poster">Poster</button></div>
+      <div class="chips" id="cmpLayout" style="padding:0 2px"><button class="chip" data-clay="card">Comparison card</button><button class="chip" data-clay="poster">Poster</button><button class="chip" data-clay="showdown">Showdown</button></div>
       <div class="g" id="cmpLayoutHint" style="margin-top:6px"></div>
       <button class="plat-toggle" id="cmpSubs" role="switch" style="margin-top:12px"><span class="pt-text">Include sub-ratings<small>Visuals, soundtrack, gameplay… side by side</small></span><span class="switch"><i></i></span></button>
       <button class="plat-toggle" id="cmpReviews" role="switch" style="margin-top:10px"><span class="pt-text">Include written reviews<small>An excerpt of each person's review under their rating</small></span><span class="switch"><i></i></span></button>
-      <button class="plat-toggle" id="cmpPlat" role="switch" style="margin-top:10px"><span class="pt-text">Big platinum trophy<small>Next to the rating, for anyone who platinumed it</small></span><span class="switch"><i></i></span></button>
+      <button class="plat-toggle" id="cmpPlat" role="switch" style="margin-top:10px"><span class="pt-text">Include platinum<small>The trophy and platinum number, for anyone who platinumed it</small></span><span class="switch"><i></i></span></button>
     </div>
     <div class="set-sub" style="padding-top:14px">Image size</div>
     <div class="chips" id="cmpFormat" style="padding:0 2px">
@@ -8201,7 +8201,8 @@ async function saveReviewImage(g, saved, who){
 let cmpCtx = null;   // { kind:"game"|"profile", g, picked:Set }
 let cmpSubsOn = true, cmpPlatOn = true, cmpReviewsOn = true, cmpLayout = "card";   // game comparison options (remembered for the session)
 let cmpFormat = (()=>{ try { return localStorage.getItem("jd_cmpFormat") || "auto"; } catch(e){ return "auto"; } })();
-const CMP_LAYOUT_HINT = { card: "Everyone in their own column: rating, trophy, sub-ratings and a review excerpt.", poster: "Cover art and the combined score up top, then a row of everyone's rating — no sub-ratings or review text." };
+const CMP_LAYOUT_HINT = { card: "Everyone in their own column: rating, trophy, sub-ratings and a review excerpt.", poster: "Cover art and the combined score up top, then a row of everyone's rating — no sub-ratings or review text.",
+  showdown: "A versus screen: everyone in a lane the color of their rating, how closely you match, and a track per category. Sub-ratings and reviews can be switched off below." };
 function paintCmpOpts(){
   $("#cmpLayout").querySelectorAll("[data-clay]").forEach(b=> b.classList.toggle("on", b.dataset.clay===cmpLayout));
   $("#cmpLayoutHint").textContent = CMP_LAYOUT_HINT[cmpLayout];
@@ -8326,6 +8327,7 @@ async function saveCompareGameImage(g, ids, opts){
   try { await document.fonts.ready; } catch(e){}
   const people = [{ id: me.id, name: me.username, l: logForExport(logs[g.id]) }, ...ids.map(id=>{ const r=(friendLogs[g.id]||[]).find(x=>x.user_id===id); return { id, name: follows.names[id]||revNames[id]||"\u2026", l: logForExport(rowToLog(r)) }; })];
   if (opts.layout==="poster") return saveCompareGamePoster(g, people, opts);
+  if (opts.layout==="showdown") return saveCompareGameVersus(g, people, opts);
   const n = people.length, W = 1080, colW = (W-80-(n-1)*16)/n, tH = revTargetH(W, opts.format || "auto");
   const rated = opts.subs ? SUBS.filter(sc=> people.some(p=> p.l.subs?.[sc.key]!=null)) : [];
   // rating-colored trophy PNG for each platinum (the same art as the site's rating pills)
@@ -8371,6 +8373,155 @@ async function saveCompareGameImage(g, ids, opts){
   x.restore();
   const blob = await new Promise(res=> (natural > (tH||Infinity) ? fitCanvasToFormat(c, W, H, S, cardThemeFor(me?.id, me), opts.format) : c).toBlob(res, "image/png")); if (!blob){ toast("Couldn't create the image"); return; }
   await deliverImage(blob, `joystickd-${(g.title||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-vs.png`);
+}
+// Showdown: a game comparison as a versus screen. Up top an arena cut into slanted lanes over the cover art, one lane per
+// person, each washed in the colour of that person's rating, with their avatar, name, a foil score medallion and their
+// platinum trophy (two people get a VS badge between them). Under it three facts about the group (how closely the
+// ratings match, the average in the middle, where they split the most), then one track per category from 0 to 10 with everyone's avatar sitting
+// at their rating and the stretch between the lowest and highest lit up, and a short quote from each written review.
+// The backdrop, card colour and highlight colour follow the saver's Image style. `people` = [{ id, name, l }], me first.
+async function saveCompareGameVersus(g, people, opts){
+  opts = Object.assign({ subs: true, plat: true, reviews: true }, opts || {});
+  try { await document.fonts.ready; } catch(e){}
+  const ct = cardThemeFor(me?.id, me), n = people.length, W = 1080, PAD = 40, text = "#eef2f9", soft = "#c4cddd", mut = "#8b98b5";
+  const lite = (h, k)=> mixHex(h, "#ffffff", k), dark = (h, k)=> mixHex(h, "#000000", k), lift = h => lum(h) < 0.28 ? mixHex(h, "#aab4c8", 0.45) : h;
+  const colsOf = v => v != null ? ratingColors(snapHalf(+v)) : ["#e3e9f4", "#7f8ba5"];
+  const P = people.map(p=>{ const cols = colsOf(p.l.rating); return { ...p, cols, fA: lift(cols[0]), fB: lift(cols[cols.length-1]) }; });
+  const [cover, avs, trophies] = await Promise.all([ g.cover ? loadImg(coverHi(g.cover), true).catch(()=> null) : null,
+    Promise.all(P.map(p=> avatars[p.id] ? loadImg(avatars[p.id], true).catch(()=> null) : null)),
+    Promise.all(P.map(p=> opts.plat && p.l.platinum ? loadImg(`${TROPHY_BASE}${p.l.rating!=null && p.l.rating>=1 ? p.l.rating : 10}.png`, true).catch(()=> null) : null)) ]);
+  // ---- the numbers ----
+  const cats = [{ key: "_all", label: "Overall", v: p => p.l.rating }].concat(opts.subs ? SUBS.filter(sc=> P.some(p=> p.l.subs?.[sc.key] != null)).map(sc=> ({ key: sc.key, label: ({ visuals:"Visuals", sound:"Soundtrack", gameplay:"Gameplay", animation:"Cinematic flair", levels:"Pacing", narrative:"Narrative", fun:"Fun factor", original:"Originality" })[sc.key] || sc.label.split(/[,(&]/)[0].trim(), v: p => p.l.subs?.[sc.key] })) : []);
+  const rows = cats.map(c=>{ const vals = P.map(p=>{ const v = c.v(p); return v == null ? null : +v; }), have = vals.filter(v=> v != null); return { ...c, vals, lo: have.length ? Math.min(...have) : null, hi: have.length ? Math.max(...have) : null, count: have.length }; });
+  const rated = P.filter(p=> p.l.rating != null), avg = rated.length ? rated.reduce((t, p)=> t + +p.l.rating, 0)/rated.length : null;
+  let dSum = 0, dN = 0; rows.forEach(r=>{ for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (r.vals[i] != null && r.vals[j] != null){ dSum += Math.abs(r.vals[i] - r.vals[j]); dN++; } });
+  const match = dN ? Math.round(100*(1 - (dSum/dN)/9.5)) : null;                                   // 100% = every shared rating identical
+  const split = rows.filter(r=> r.count >= 2).sort((a, b)=> (b.hi - b.lo) - (a.hi - a.lo) || (a.key === "_all" ? 1 : -1))[0] || null;
+  // ---- layout ----
+  const x0 = PAD, cw = W - 2*PAD, headH = 168, ARH = n === 2 ? 432 : n === 3 ? 400 : 372, factsH = 104, RH = 50, rowsH = rows.length*RH + 18, av = n === 2 ? 32 : n === 3 ? 29 : 26;
+  const QF = 20, QLH = 30, tH = revTargetH(W, opts.format || "auto"); let qMax = n === 2 ? 3 : 2, quotes, quotesH, H;
+  const measure = document.createElement("canvas").getContext("2d"); measure.font = `500 ${QF}px Manrope, sans-serif`;
+  const build = ()=>{ quotes = opts.reviews && qMax > 0 ? P.map(p=>{ const all = p.l.review ? wrapText(measure, p.l.review.replace(/\s+/g, " ").trim(), cw - 96) : []; return { lines: all.slice(0, qMax), cut: all.length > qMax }; }) : P.map(()=> ({ lines: [], cut: false }));
+    quotesH = quotes.reduce((t, q)=> t + (q.lines.length ? q.lines.length*QLH + 46 : 0), 0); quotesH += quotesH ? 14 : 0;
+    H = headH + ARH + 22 + factsH + 22 + rowsH + quotesH + 76; };
+  build(); if (tH) while (H > tH && qMax > 0){ qMax--; build(); }                                     // a fixed page size: the quotes give way first
+  const natural = H; if (tH && tH > H) H = tH; const oy = Math.round((H - natural)/2);
+  const c = document.createElement("canvas"), x = c.getContext("2d"), S = Math.min(2.5, exportScale(W, H)); c.width = Math.round(W*S); c.height = Math.round(H*S); x.scale(S, S);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  const rr = (px, py, pw, ph, r)=>{ x.beginPath(); x.roundRect(px, py, pw, ph, r); };
+  const clipText = (s, maxW)=>{ s = String(s); if (x.measureText(s).width <= maxW) return s; while (s.length > 1 && x.measureText(s + "\u2026").width > maxW) s = s.slice(0, -1); return s.replace(/[\s,.;:\u00b7-]+$/, "") + "\u2026"; };
+  const foil = (a, b, x0f, y0f, x1f, y1f)=>{ const gr = x.createLinearGradient(x0f, y0f, x1f, y1f); [[0, lite(a,.62)], [.14, a], [.32, b], [.46, lite(b,.55)], [.56, dark(b,.12)], [.7, a], [.86, lite(a,.7)], [1, dark(b,.3)]].forEach(([p, col])=> gr.addColorStop(p, col)); return gr; };
+  const disc = (i, cx, cy, d, ring)=>{ const im = avs[i]; x.save(); x.beginPath(); x.arc(cx, cy, d/2, 0, 7); x.clip();
+    if (im) x.drawImage(im, cx - d/2, cy - d/2, d, d); else { x.fillStyle = ["#233150", "#40265a", "#1d4a4c", "#553a1c"][i % 4]; x.fillRect(cx - d/2, cy - d/2, d, d); x.fillStyle = ["#f0b429", "#e3b6ff", "#8fe8e0", "#ffcf8a"][i % 4]; x.font = `800 ${Math.round(d*0.46)}px Outfit, sans-serif`; x.textAlign = "center"; x.fillText((P[i].name[0] || "?").toUpperCase(), cx, cy + d*0.165); x.textAlign = "left"; }
+    x.restore(); if (ring){ x.strokeStyle = "rgba(4,6,12,.9)"; x.lineWidth = 4.5; x.beginPath(); x.arc(cx, cy, d/2 + 1, 0, 7); x.stroke(); x.strokeStyle = ring; x.lineWidth = 2.5; x.beginPath(); x.arc(cx, cy, d/2 + 1, 0, 7); x.stroke(); } };
+  paintCinematic(x, W, H, cover, ct, true);
+  x.save(); x.translate(0, oy);
+
+  // ---- header: cover, what this is, the game ----
+  if (cover){ x.save(); x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 14*S; x.shadowOffsetY = 5*S; rr(x0, 36, 84, 112, 10); x.fillStyle = "#000"; x.fill(); x.restore(); x.save(); rr(x0, 36, 84, 112, 10); x.clip(); x.drawImage(cover, x0, 36, 84, 112); x.restore(); x.strokeStyle = "rgba(255,255,255,.22)"; x.lineWidth = 1; rr(x0, 36, 84, 112, 10); x.stroke(); }
+  const hx = cover ? x0 + 106 : x0, hw = W - PAD - hx - 190, tag = n === 2 ? "HEAD TO HEAD" : `${n}-WAY SHOWDOWN`;
+  x.font = "800 16px Outfit, sans-serif"; x.fillStyle = ct.accent; { let tx = hx; for (const ch of tag){ x.fillText(ch, tx, 62); tx += x.measureText(ch).width + 2.6; } }
+  let ts = 48; x.font = `800 ${ts}px Outfit, sans-serif`; while (ts > 32 && x.measureText(g.title).width > hw){ ts -= 2; x.font = `800 ${ts}px Outfit, sans-serif`; }
+  x.fillStyle = text; x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 8*S; x.shadowOffsetY = 2*S; x.fillText(clipText(g.title, hw), hx, 62 + ts + 4); x.restore();
+  x.font = "600 19px Manrope, sans-serif"; x.fillStyle = "#b7c2d8"; x.fillText(clipText([g.year, g.dev].filter(Boolean).join(" \u00b7 "), hw), hx, 62 + ts + 36);
+  x.textAlign = "right"; x.font = "800 24px Outfit, sans-serif"; const dW = x.measureText("D").width; x.fillStyle = ct.accent; x.fillText("D", W - PAD, 62); x.fillStyle = text; x.fillText("JOYSTICK", W - PAD - dW, 62); x.textAlign = "left";
+
+  // ---- the arena ----
+  const AY = headH, bw = cw/n, K = 52, lane = i => { x.beginPath(); x.moveTo(x0 + i*bw + K/2, AY); x.lineTo(x0 + (i + 1)*bw + K/2, AY); x.lineTo(x0 + (i + 1)*bw - K/2, AY + ARH); x.lineTo(x0 + i*bw - K/2, AY + ARH); x.closePath(); };
+  x.save(); x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 30*S; x.shadowOffsetY = 12*S; x.fillStyle = "#000"; rr(x0, AY, cw, ARH, 28); x.fill(); x.restore();
+  x.save(); rr(x0, AY, cw, ARH, 28); x.clip();
+  x.fillStyle = mixHex(ct.bg, "#000000", .3); x.fillRect(x0, AY, cw, ARH);
+  if (cover){ const sc = Math.max(cw/cover.width, ARH/cover.height), dw = cover.width*sc, dh = cover.height*sc; x.globalAlpha = .62; x.drawImage(cover, x0 + (cw - dw)/2, AY - (dh - ARH)*.3, dw, dh); x.globalAlpha = 1; }
+  x.fillStyle = "rgba(5,8,16,.5)"; x.fillRect(x0, AY, cw, ARH);
+  P.forEach((p, i)=>{ x.save(); lane(i); x.clip(); const gr = x.createLinearGradient(0, AY, 0, AY + ARH); gr.addColorStop(0, rgba(p.fA, .5)); gr.addColorStop(.55, rgba(p.fB, .26)); gr.addColorStop(1, rgba(p.fB, .1)); x.fillStyle = gr; x.fillRect(x0 - K, AY, cw + 2*K, ARH);
+    x.globalCompositeOperation = "screen"; const sh = x.createLinearGradient(x0 + i*bw, AY, x0 + i*bw + bw*.7, AY + ARH*.6); sh.addColorStop(0, "rgba(255,255,255,.16)"); sh.addColorStop(.5, "rgba(255,255,255,.03)"); sh.addColorStop(.52, "rgba(255,255,255,0)"); x.fillStyle = sh; x.fillRect(x0 - K, AY, cw + 2*K, ARH); x.globalCompositeOperation = "source-over"; x.restore(); });
+  { const v = x.createLinearGradient(0, AY + ARH*.45, 0, AY + ARH); v.addColorStop(0, "rgba(4,6,12,0)"); v.addColorStop(1, "rgba(4,6,12,.62)"); x.fillStyle = v; x.fillRect(x0, AY + ARH*.45, cw, ARH*.55); }
+  for (let i = 1; i < n; i++){ x.save(); x.shadowColor = "rgba(255,255,255,.9)"; x.shadowBlur = 12*S; x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 3; x.beginPath(); x.moveTo(x0 + i*bw + K/2, AY - 4); x.lineTo(x0 + i*bw - K/2, AY + ARH + 4); x.stroke(); x.restore(); }
+  x.restore();
+  { const gr = x.createLinearGradient(x0, 0, x0 + cw, 0); P.forEach((p, i)=> gr.addColorStop(n === 1 ? 0 : i/(n - 1), lite(p.fA, .25))); x.strokeStyle = gr; x.lineWidth = 3; rr(x0, AY, cw, ARH, 28); x.stroke(); x.strokeStyle = "rgba(0,0,0,.45)"; x.lineWidth = 1; rr(x0 + 3, AY + 3, cw - 6, ARH - 6, 25); x.stroke(); }
+  // each person in their lane
+  const AD = n === 2 ? 112 : n === 3 ? 98 : 84, MR = n === 2 ? 82 : n === 3 ? 72 : 62, NS = n === 2 ? 27 : n === 3 ? 23 : 20;
+  for (let i = 0; i < n; i++){ const p = P[i], cx = x0 + (i + .5)*bw, ay = AY + 30 + AD/2;
+    x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 16*S; x.shadowOffsetY = 5*S; x.fillStyle = "#000"; x.beginPath(); x.arc(cx, ay, AD/2, 0, 7); x.fill(); x.restore();
+    drawFrameRing(x, cx, ay, AD/2, p.id, AD/64); disc(i, cx, ay, AD, frameForUser(p.id) ? null : rgba(lite(p.fA, .35), .95));
+    let ns = NS; x.font = `800 ${ns}px Outfit, sans-serif`; while (ns > 15 && x.measureText(p.name).width > bw - 44){ ns -= 1; x.font = `800 ${ns}px Outfit, sans-serif`; }
+    const nm = clipText(p.name, bw - 40), nw = x.measureText(nm).width, ny = ay + AD/2 + 16 + ns, t = themeFor(p.id); x.textAlign = "center";
+    x.save(); x.shadowColor = "rgba(0,0,0,.7)"; x.shadowBlur = 6*S; x.shadowOffsetY = 2*S; x.fillStyle = (t && t.nameColor && nameFillCtx(x, t, cx - nw/2, ny - ns, cx + nw/2, ny)) || text; x.fillText(nm, cx, ny); x.restore(); x.textAlign = "left";
+    // medallion; with a platinum the trophy stands at its right shoulder and the pair is centred in the lane
+    const tr = trophies[i], th = MR*1.22, tw = tr && tr.width ? th*tr.width/tr.height : 0, mcx = cx - (tw ? (tw - MR*.34)/2 : 0);
+    const my = ny + 22 + MR, pale = p.l.rating != null && p.cols.reduce((s2, h)=> s2 + lum(h), 0)/p.cols.length < 0.34;
+    x.save(); x.shadowColor = "rgba(0,0,0,.65)"; x.shadowBlur = 20*S; x.shadowOffsetY = 7*S; x.fillStyle = "#000"; x.beginPath(); x.arc(mcx, my, MR, 0, 7); x.fill(); x.restore();
+    x.save(); x.shadowColor = rgba(p.fA, .7); x.shadowBlur = 22*S; x.fillStyle = foil(p.fA, p.fB, mcx + MR, my - MR, mcx - MR, my + MR); x.beginPath(); x.arc(mcx, my, MR, 0, 7); x.fill(); x.restore();
+    x.strokeStyle = "rgba(255,255,255,.6)"; x.lineWidth = 1.5; x.beginPath(); x.arc(mcx, my, MR - 1, 0, 7); x.stroke(); x.strokeStyle = "rgba(0,0,0,.35)"; x.beginPath(); x.arc(mcx, my, MR - 6.5, 0, 7); x.stroke();
+    const IR = MR - 13, d = x.createRadialGradient(mcx - IR*.3, my - IR*.45, 5, mcx, my, IR);
+    if (pale){ d.addColorStop(0, "#f4f7fc"); d.addColorStop(.6, "#c9d2e2"); d.addColorStop(1, "#8793ab"); } else { d.addColorStop(0, mixHex(ct.panel, p.fA, .22)); d.addColorStop(.6, mixHex(ct.bg, "#000000", .15)); d.addColorStop(1, mixHex(ct.bg, "#000000", .45)); }
+    x.fillStyle = d; x.beginPath(); x.arc(mcx, my, IR, 0, 7); x.fill(); x.strokeStyle = "rgba(0,0,0,.7)"; x.lineWidth = 2.5; x.stroke();
+    x.save(); x.beginPath(); x.arc(mcx, my, IR - 2, 0, 7); x.clip(); x.globalCompositeOperation = "screen"; const gl = x.createLinearGradient(0, my - IR, 0, my); gl.addColorStop(0, "rgba(255,255,255,.2)"); gl.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gl; x.beginPath(); x.ellipse(mcx, my - IR*.62, IR*.92, IR*.6, 0, 0, 7); x.fill(); x.restore();
+    if (p.l.rating != null){ const txt = String(p.l.rating); let sz = Math.round(MR*.92); x.font = `800 ${sz}px Outfit, sans-serif`; while (sz > 36 && x.measureText(txt).width > IR*1.62){ sz -= 2; x.font = `800 ${sz}px Outfit, sans-serif`; }
+      x.save(); x.shadowColor = pale ? "rgba(255,255,255,.5)" : "rgba(0,0,0,.6)"; x.shadowBlur = 7*S; x.shadowOffsetY = (pale ? 1 : 3)*S; bigScore(x, p.l.rating, mcx, my + sz*.3, sz, scoreStyleFor(p.id)); x.restore();
+      x.textAlign = "center"; x.font = "700 13px Outfit, sans-serif"; x.fillStyle = pale ? "#3a4560" : "#aab4c8"; x.fillText("/ 10", mcx, my + sz*.3 + 19); x.textAlign = "left"; }
+    else { x.textAlign = "center"; x.font = `800 ${Math.round(MR*.34)}px Outfit, sans-serif`; x.fillStyle = "#dfe6f2"; x.fillText("Played", mcx, my + MR*.12); x.textAlign = "left"; }
+    // trophy, tucked against the medallion, and the platinum line
+    if (tw){ x.save(); x.shadowColor = rgba(p.fA, .6); x.shadowBlur = 18*S; drawTrophy(x, tr, mcx + MR*.66 + tw, my + MR*.2, th); x.restore(); }
+    if (opts.plat && p.l.platinum){ x.textAlign = "center"; x.font = "800 16px Outfit, sans-serif"; x.fillStyle = ct.accent; x.save(); x.shadowColor = "rgba(0,0,0,.8)"; x.shadowBlur = 5*S; x.fillText(clipText(`Platinum${platNumText(p.l) ? " " + platNumText(p.l) : ""}`, bw - 30), cx, my + MR + 28); x.restore(); x.textAlign = "left"; } }
+  if (n === 2){ const vx = W/2, vy = AY + ARH*.47, VR = 44;                                              // VS, where the two lanes meet
+    x.save(); x.shadowColor = "rgba(255,255,255,.75)"; x.shadowBlur = 26*S; x.fillStyle = foil("#f2f5fb", "#8f9bb3", vx - VR, vy - VR, vx + VR, vy + VR); x.beginPath(); x.arc(vx, vy, VR, 0, 7); x.fill(); x.restore();
+    x.fillStyle = mixHex(ct.bg, "#000000", .35); x.beginPath(); x.arc(vx, vy, VR - 6, 0, 7); x.fill(); x.strokeStyle = "rgba(0,0,0,.6)"; x.lineWidth = 2; x.stroke();
+    x.save(); x.translate(vx, vy); x.transform(1, 0, -0.16, 1, 0, 0); x.textAlign = "center"; x.font = "800 38px Outfit, sans-serif"; x.fillStyle = "#fff"; x.shadowColor = "rgba(255,255,255,.6)"; x.shadowBlur = 8*S; x.fillText("VS", 1, 14); x.restore(); x.textAlign = "left"; }
+
+  { const star = (cx, cy, r, a)=>{ x.save(); x.translate(cx, cy); x.globalAlpha = a; x.fillStyle = "#fff"; x.shadowColor = "rgba(255,255,255,.95)"; x.shadowBlur = r*.9*S; x.beginPath(); for (let q = 0; q < 8; q++){ const rad = q % 2 ? r*.17 : r, an = q*Math.PI/4 - Math.PI/2; x.lineTo(Math.cos(an)*rad, Math.sin(an)*rad); } x.closePath(); x.fill(); x.restore(); };
+    star(x0 + 34, AY + 22, 22, .9); star(x0 + cw - 20, AY + ARH - 60, 15, .75); }
+
+  // ---- three facts about the group ----
+  let y = AY + ARH + 22;
+  const facts = [];
+  if (match != null) facts.push({ big: match + "%", fill: (a, b2)=>{ const gr = x.createLinearGradient(a, 0, b2, 0); gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, lite(ct.accent, .25)); return gr; }, cap: "Match: how close the ratings are" });
+  if (avg != null) facts.push({ big: (Math.round(avg*10)/10).toFixed(1).replace(/\.0$/, ""), fill: (a, b2)=> ratingFillCtx(x, Math.max(1, avg), a, 0, b2, 0), cap: rated.length === n ? "Group average" : `Average of ${rated.length} rating${rated.length === 1 ? "" : "s"}` });
+  const gapTxt = d => { const v = Math.round(d*10)/10; return `${v} point${v === 1 ? "" : "s"} apart`; };
+  if (split) facts.push(split.hi === split.lo ? { big: "Full agreement", small: true, fill: ()=> text, cap: "Biggest split: none" }
+    : split.key === "_all" ? { big: gapTxt(split.hi - split.lo), small: true, fill: ()=> text, cap: n === 2 ? "Between the two ratings" : "Between the lowest and highest rating" } : { big: split.label, small: true, fill: ()=> text, cap: `Biggest split: ${n === 2 ? split.vals.map(v=> v == null ? "\u2014" : v).join(" vs ") : split.lo + " to " + split.hi}` });
+  if (facts.length){ x.fillStyle = rgba(ct.panel, .82); rr(x0, y, cw, factsH, 22); x.fill(); x.strokeStyle = rgba(ct.line, .95); x.lineWidth = 1; x.stroke();
+    const fw = cw/facts.length; facts.forEach((f, i)=>{ const cx = x0 + (i + .5)*fw; if (i){ x.fillStyle = rgba(ct.line, .95); x.fillRect(x0 + i*fw, y + 18, 1, factsH - 36); }
+      let sz = f.small ? 34 : 46; x.font = `800 ${sz}px Outfit, sans-serif`; while (sz > 22 && x.measureText(f.big).width > fw - 40){ sz -= 2; x.font = `800 ${sz}px Outfit, sans-serif`; }
+      const w2 = x.measureText(f.big).width; x.textAlign = "center"; x.fillStyle = f.fill(cx - w2/2, cx + w2/2); x.fillText(f.big, cx, y + 54 + (f.small ? -3 : 2));
+      x.font = "600 15px Manrope, sans-serif"; x.fillStyle = mut; x.fillText(clipText(f.cap, fw - 24), cx, y + 82); x.textAlign = "left"; }); y += factsH + 22; }
+
+  // ---- one track per category: everyone's avatar at their rating ----
+  { const lw = 176, vw = n === 2 ? 62 : 54, VX = x0 + cw - 20 - n*vw, TX0 = x0 + 20 + lw + av/2, TX1 = VX - 22 - av/2;
+    const lowest = Math.min(10, ...rows.filter(r=> r.lo != null).map(r=> r.lo)), LO = Math.max(0, Math.min(5, Math.floor(lowest) - 1)), at = v => TX0 + (TX1 - TX0)*((v - LO)/(10 - LO));
+    x.font = "700 12px Outfit, sans-serif"; x.fillStyle = "#6f7c98"; x.textAlign = "center"; for (let t2 = LO; t2 <= 10; t2++) x.fillText(String(t2), at(t2), y - 2); x.textAlign = "left";
+    rows.forEach((r, k)=>{ const cy = y + 9 + k*RH + RH/2, main = r.key === "_all";
+      x.font = `${main ? "800" : "600"} ${main ? 21 : 20}px ${main ? "Outfit" : "Manrope"}, sans-serif`; x.fillStyle = main ? text : soft; x.fillText(r.label, x0 + 20, cy + 7);
+      x.fillStyle = "rgba(255,255,255,.075)"; rr(TX0 - 6, cy - 5, TX1 - TX0 + 12, 10, 5); x.fill();
+      x.fillStyle = "rgba(255,255,255,.2)"; for (let t2 = LO; t2 <= 10; t2++) x.fillRect(Math.round(at(t2)), cy - 4, 1, 8);
+      if (r.count >= 2 && r.hi > r.lo){ const a = lift(colsOf(r.lo)[0]), b2 = lift(colsOf(r.hi)[0]), gr = x.createLinearGradient(at(r.lo), 0, at(r.hi), 0); gr.addColorStop(0, a); gr.addColorStop(1, b2);
+        x.save(); x.shadowColor = rgba(b2, .8); x.shadowBlur = 12*S; x.fillStyle = gr; rr(at(r.lo), cy - 5, at(r.hi) - at(r.lo), 10, 5); x.fill(); x.restore(); }
+      // avatars: lowest first so the highest sits on top; equal ratings fan out side by side
+      const order = P.map((p, i)=> i).filter(i=> r.vals[i] != null).sort((a, b2)=> r.vals[a] - r.vals[b2] || a - b2), groups = {}; order.forEach(i=> (groups[r.vals[i]] = groups[r.vals[i]] || []).push(i));
+      order.forEach(i=>{ const grp = groups[r.vals[i]], j = grp.indexOf(i), off = (j - (grp.length - 1)/2)*av*.62; disc(i, at(r.vals[i]) + off, cy, av, lite(lift(colsOf(r.vals[i])[0]), .2)); });
+      P.forEach((p, i)=>{ const v = r.vals[i], vx = VX + i*vw + vw/2; x.textAlign = "center";
+        if (v == null){ x.font = "800 20px Outfit, sans-serif"; x.fillStyle = "#55607a"; x.fillText("\u2014", vx, cy + 7); }
+        else { const t2 = String(v); x.font = `800 ${main ? 23 : 21}px Outfit, sans-serif`; const w2 = x.measureText(t2).width, cc = colsOf(v), gr = x.createLinearGradient(vx - w2/2, 0, vx + w2/2, 0); cc.forEach((col, q)=> gr.addColorStop(cc.length === 1 ? 0 : q/(cc.length - 1), lum(col) < .3 ? mixHex(col, "#c3ccdc", .5) : col)); x.fillStyle = gr; x.fillText(t2, vx, cy + 8); }
+        x.textAlign = "left"; });
+      if (main && rows.length > 1){ x.fillStyle = rgba(ct.line, .8); x.fillRect(x0 + 20, cy + RH/2 - 1, cw - 40, 1); } });
+    // who is in which value column: small avatars above the first row
+    P.forEach((p, i)=> disc(i, VX + i*vw + vw/2, y - 6, 22, "rgba(255,255,255,.5)"));
+    y += rowsH; }
+
+  // ---- a short quote from each review ----
+  if (quotesH){ y += 14; P.forEach((p, i)=>{ const q = quotes[i]; if (!q.lines.length) return; disc(i, x0 + 20 + 22, y + 24, 44, rgba(lite(p.fA, .35), .95));
+      x.font = "800 18px Outfit, sans-serif"; x.fillStyle = text; x.fillText(clipText(p.name, cw - 240), x0 + 80, y + 16);
+      x.font = `500 ${QF}px Manrope, sans-serif`; x.fillStyle = "#dfe5f0"; q.lines.forEach((ln, j)=> x.fillText(j === q.lines.length - 1 && q.cut ? clipText(ln + " \u2026\u2026\u2026\u2026", cw - 100).replace(/\u2026+$/, "\u2026") : ln, x0 + 80, y + 16 + (j + 1)*QLH - 2));
+      y += q.lines.length*QLH + 46; }); }
+  x.restore();
+  x.font = "600 15px Manrope, sans-serif"; x.fillStyle = mut; x.fillText("joystickd.com", PAD, H - 30);
+  x.textAlign = "right"; x.fillText(`${n} players compared on Joystickd`, W - PAD, H - 30); x.textAlign = "left";
+  // fine grain over everything, as on the Collector card
+  { const nz = document.createElement("canvas"); nz.width = nz.height = 192; const nx = nz.getContext("2d"), id = nx.createImageData(192, 192); let s = 9001;
+    for (let i = 0; i < id.data.length; i += 4){ s = (s*1664525 + 1013904223) >>> 0; const v = s >>> 24; id.data[i] = id.data[i+1] = id.data[i+2] = v; id.data[i+3] = 255; } nx.putImageData(id, 0, 0);
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "soft-light"; x.globalAlpha = .06; x.fillStyle = x.createPattern(nz, "repeat"); x.fillRect(0, 0, c.width, c.height); x.restore(); }
+  const blob = await new Promise(res=> (natural > (tH || Infinity) ? fitCanvasToFormat(c, W, H, S, ct, opts.format) : c).toBlob(res, "image/jpeg", 0.92)); if (!blob){ toast("Couldn't create the image"); return; }
+  await deliverImage(blob, `joystickd-${(g.title||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-showdown.jpg`);
 }
 // --- game, ratings only: a poster — cover art + combined score up top, everyone's rating in a row below
 async function saveCompareGamePoster(g, people, opts){
