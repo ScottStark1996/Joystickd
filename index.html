@@ -1016,7 +1016,7 @@
     </div>
     <div class="set-sub" style="padding-top:14px">Collector card shows</div>
     <div class="chips" id="revCollShow" style="padding:0 2px">
-      <button class="chip" data-rcs="quote" aria-pressed="true">Review quote</button><button class="chip" data-rcs="subs" aria-pressed="true">Sub-ratings</button><button class="chip" data-rcs="goty" aria-pressed="true">Game of the Year tag</button>
+      <button class="chip" data-rcs="quote" aria-pressed="true">Review quote</button><button class="chip" data-rcs="subs" aria-pressed="true">Sub-ratings</button><button class="chip" data-rcs="goty" aria-pressed="true">Game of the Year tag</button><button class="chip" data-rcs="bg" aria-pressed="false">Backdrop</button>
     </div>
     <div class="set-sub" style="padding-top:14px">Image size</div>
     <div class="chips" id="revFormat" style="padding:0 2px">
@@ -7719,9 +7719,10 @@ function fitCanvasToFormat(c, W, H, S, ct, fmt){
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(c, dx, dy, dw, dh);
   return out;
 }
-// What the Collector card includes besides the art and the score: the quote from the written review, and the sub-ratings
-// as stat bars. Both on unless switched off in the sheet; whatever is left out, the art window grows to fill.
-const collShow = (()=>{ const o = { quote: true, subs: true, goty: true }; try { const v = JSON.parse(localStorage.getItem("jd_revCollShow") || "null"); if (v && typeof v==="object"){ if (v.quote === false) o.quote = false; if (v.subs === false) o.subs = false; if (v.goty === false) o.goty = false; } } catch(e){} return o; })();
+// What the Collector card includes besides the art and the score: the quote from the written review, the sub-ratings
+// as stat bars and the Game of the Year tag. All on unless switched off in the sheet; whatever is left out, the art window
+// grows to fill. "bg" is the backdrop around the card: off unless switched on, so the card fills the whole picture.
+const collShow = (()=>{ const o = { quote: true, subs: true, goty: true, bg: false }; try { const v = JSON.parse(localStorage.getItem("jd_revCollShow") || "null"); if (v && typeof v==="object"){ if (v.quote === false) o.quote = false; if (v.subs === false) o.subs = false; if (v.goty === false) o.goty = false; if (v.bg === true) o.bg = true; } } catch(e){} return o; })();
 function paintRevCollShow(){ $("#revCollShow").querySelectorAll("[data-rcs]").forEach(b=>{ const on = !!collShow[b.dataset.rcs]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
 function paintRevTextSize(){ $("#revTextSize").querySelectorAll("[data-rts]").forEach(b=> b.classList.toggle("on", b.dataset.rts===revTextSize)); }
 function chooseReviewImage(g, saved, who){
@@ -8000,7 +8001,10 @@ async function saveReviewCollector(g, saved, who){
   const author = who || { id: me?.id, username: me?.username || "a Joystickd player", ballot: ballots.me };
   const isMine = !who || (me && who.id===me.id);
   const ct = cardThemeFor(me?.id, me);                                          // saver's Image style
-  const W = 1080, H = 1500, X0 = 54, Y0 = 52, CW = W - 2*X0, CH = H - 2*Y0, R = 56, T = 24;
+  // The card fills the whole picture (the four bits outside its rounded corners are black) unless the sheet's "Backdrop"
+  // switch is on. A fixed image size (letter, square, 4:5) always gets the backdrop: the card can't fill another shape.
+  const FILL = !collShow.bg && !REV_FORMATS[revFormat];
+  const X0 = FILL ? 0 : 54, Y0 = FILL ? 0 : 52, CW = 972, CH = 1396, W = CW + 2*X0, H = CH + 2*Y0, R = 56, T = 24;
   const art = g.cover ? await loadCoverMax(g.cover) : null;
   const trophy = l.platinum ? await loadImg(`${TROPHY_BASE}${l.rating!=null && l.rating>=1 ? l.rating : 10}.png`, true) : null;
   // The card has room for one award, so it carries the Game of the Year tag only (sheet: "Collector card shows").
@@ -8020,13 +8024,13 @@ async function saveReviewCollector(g, saved, who){
   const star = (cx, cy, r, a)=>{ x.save(); x.translate(cx, cy); x.globalAlpha = a; x.fillStyle = "#fff"; x.shadowColor = "rgba(255,255,255,.95)"; x.shadowBlur = r*.9*S;
     x.beginPath(); for (let i=0; i<8; i++){ const q = i%2 ? r*.17 : r, an = i*Math.PI/4 - Math.PI/2; x.lineTo(Math.cos(an)*q, Math.sin(an)*q); } x.closePath(); x.fill(); x.restore(); };
 
-  // ---- backdrop (Image style), then the rating-coloured light behind the card ----
-  paintCinematic(x, W, H, art, ct, true);
-  { const a = x.createRadialGradient(W/2, H*.42, 120, W/2, H*.42, 900); a.addColorStop(0, rgba(fA, .42)); a.addColorStop(.45, rgba(fB, .16)); a.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = a; x.fillRect(0, 0, W, H); }
+  // ---- backdrop (Image style), then the rating-coloured light behind the card; or nothing, when the card fills the picture ----
+  if (FILL){ x.fillStyle = "#000"; x.fillRect(0, 0, W, H); } else paintCinematic(x, W, H, art, ct, true);
+  if (!FILL){ const a = x.createRadialGradient(W/2, H*.42, 120, W/2, H*.42, 900); a.addColorStop(0, rgba(fA, .42)); a.addColorStop(.45, rgba(fB, .16)); a.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = a; x.fillRect(0, 0, W, H); }
 
   // ---- the card: shadow, foil frame, face ----
-  x.save(); x.shadowColor = "rgba(0,0,0,.7)"; x.shadowBlur = 46*S; x.shadowOffsetY = 18*S; x.fillStyle = "#000"; rr(X0, Y0, CW, CH, R); x.fill(); x.restore();
-  x.save(); x.shadowColor = rgba(lite(fA, .15), .9); x.shadowBlur = 30*S; x.fillStyle = fA; rr(X0 + 4, Y0 + 4, CW - 8, CH - 8, R - 4); x.fill(); x.shadowColor = rgba(fB, .8); x.shadowBlur = 58*S; x.fill(); x.restore();
+  if (!FILL){ x.save(); x.shadowColor = "rgba(0,0,0,.7)"; x.shadowBlur = 46*S; x.shadowOffsetY = 18*S; x.fillStyle = "#000"; rr(X0, Y0, CW, CH, R); x.fill(); x.restore(); }   // the card's shadow and glow fall on the backdrop
+  if (!FILL){ x.save(); x.shadowColor = rgba(lite(fA, .15), .9); x.shadowBlur = 30*S; x.fillStyle = fA; rr(X0 + 4, Y0 + 4, CW - 8, CH - 8, R - 4); x.fill(); x.shadowColor = rgba(fB, .8); x.shadowBlur = 58*S; x.fill(); x.restore(); }
   x.save(); rr(X0, Y0, CW, CH, R); x.clip();
   x.fillStyle = foil(X0, Y0, X0 + CW, Y0 + CH); x.fillRect(X0, Y0, CW, CH);
   // light catching the foil: soft diagonal bands
@@ -8118,7 +8122,10 @@ async function saveReviewCollector(g, saved, who){
 
   // ---- footer: the reviewer, and the wordmark ----
   { const ln = x.createLinearGradient(AX, 0, AX + AW, 0); ln.addColorStop(0, rgba(lite(fA, .4), .7)); ln.addColorStop(1, rgba(lite(fB, .4), .15)); x.fillStyle = ln; x.fillRect(AX, footTop, AW, 1.5); }
-  const fmt = d => d ? fmtDate(d) : null, cap = [isMine ? "my review" : "their review", l.datePlayed ? `Played ${fmt(l.datePlayed)}` : null, l.platinum && l.datePlat ? `Platinum ${fmt(l.datePlat)}` : null].filter(Boolean).join("  \u00b7  ");
+  const fmt = d => d ? fmtDate(d) : null, day = d => String(d).slice(0, 10),
+    began = l.datePlayed && l.dateTrophy ? (day(l.dateTrophy) < day(l.datePlayed) ? "trophy" : "played") : l.datePlayed ? "played" : l.dateTrophy ? "trophy" : null,   // of the played date and the first trophy date, the earlier one (the played date on a tie)
+    cap = [isMine ? "my review" : "their review", began === "played" ? `Played ${fmt(l.datePlayed)}` : began === "trophy" ? `First trophy ${fmt(l.dateTrophy)}` : null,
+    l.platinum && l.datePlat ? `Platinum ${fmt(l.datePlat)}` : null].filter(Boolean).join("  \u00b7  ");
   await drawPersonRow(x, author.id, author.username, AX + 6, footTop + 22, 60, "", ct.accent, ct);
   x.font = "600 16px Manrope, sans-serif"; x.fillStyle = mut; x.fillText(clipText(cap, AW - 300), AX + 6 + 60 + 16, footTop + 22 + 30 + 26);
   x.textAlign = "right"; x.font = "800 26px Outfit, sans-serif"; const dw = x.measureText("D").width; x.fillStyle = ct.accent; x.fillText("D", AX + AW - 6, footTop + 56); x.fillStyle = text; x.fillText("JOYSTICK", AX + AW - 6 - dw, footTop + 56);
