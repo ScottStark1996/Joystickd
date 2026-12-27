@@ -1024,6 +1024,39 @@
   .bd-bar button[hidden]{display:none}
   .bd-bar .out{background:var(--gold);border-color:var(--gold);color:#1a1200}
   @media (prefers-reduced-motion:reduce){.bd *,.tc-zoom *{animation:none!important;transition:none!important}}
+
+  /* A preview of the picture a sheet is about to save (.imgpv). It stays at the top of the sheet while the choices under it
+     scroll. A very tall picture shows its top, fading out. Tapping the preview shows the whole picture big (.imgzoom). */
+  .imgpv{position:sticky;top:-22px;z-index:3;margin:-14px -22px 0;padding:28px 22px 10px;background:var(--panel)}   /* reaches up through the sheet's own top padding, so nothing shows above it once it sticks */
+  .sheet > .imgpv{max-width:none}                                                                                   /* it is wider than the sheet's text column on purpose: it covers the side padding too */
+  #revStyleWrap h2{position:relative;z-index:4}                                                                     /* the title sits over that extra reach */
+  .imgpv-box{position:relative;display:block;width:100%;height:min(250px,31vh);padding:0;border-radius:14px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;cursor:zoom-in}
+  .imgpv-box img{position:absolute;inset:10px;margin:auto;max-width:calc(100% - 20px);max-height:calc(100% - 20px);border-radius:5px;box-shadow:0 6px 18px rgba(0,0,0,.5);transition:opacity .15s}
+  .imgpv-box.tall img{inset:10px 0 auto;margin:0 auto;width:min(46%,190px);max-width:none;max-height:none;height:auto}
+  .imgpv-box.tall::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64px;background:linear-gradient(transparent,var(--panel2));pointer-events:none}
+  .imgpv-box.busy img{opacity:.4}
+  .imgpv-box.empty img,.imgpv-box.failed img{display:none}
+  .imgpv-msg{position:absolute;inset:0;display:none;place-items:center;padding:0 20px;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
+  .imgpv-box.empty .imgpv-msg,.imgpv-box.failed .imgpv-msg{display:grid}
+  .imgpv-box.failed .imgpv-msg span:first-child,.imgpv-box:not(.failed) .imgpv-msg span:last-child{display:none}
+  .imgpv-big{position:absolute;right:8px;bottom:8px;z-index:1;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(10,15,30,.72);color:#dfe6f5}
+  .imgpv-box.empty .imgpv-big,.imgpv-box.failed .imgpv-big{display:none}
+  .imgpv-note{margin-top:7px;font-size:12px;line-height:1.35;color:var(--muted);text-align:center}
+  .imgpv-note:empty{display:none}
+  .imgpv-desc{padding:8px 4px 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+  #revLayout .chip .protag{margin-left:4px}
+  #revStyleWrap [data-ropt][hidden]{display:none}                    /* .chips is a flex row, which would beat the hidden attribute */
+  .imgzoom{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + 22px) 4vw calc(env(safe-area-inset-bottom,0px) + 30px);background:rgba(5,8,15,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);overflow-y:auto;overscroll-behavior:contain;cursor:zoom-out;animation:cvzIn .16s ease-out}
+  .imgzoom[hidden]{display:none}
+  .imgzoom img{display:block;width:min(92vw,620px);height:auto;margin:auto;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.7)}
+  .imgzoom .cvz-x{position:fixed}
+  @media(prefers-reduced-motion:reduce){.imgzoom{animation:none}}
+  /* Game page: "Save as trading card" carries the Pro tag, which needs a row to itself on a phone. */
+  @media(max-width:900px){
+    .gact .cta.tcbtn{grid-column:1/-1}
+    .gact.gact-tc .cta:first-child{grid-column:auto}
+    .gact.gact-tc .cta:first-child:nth-last-child(2){grid-column:1/-1}
+  }
 </style>
 </head>
 <body>
@@ -1135,33 +1168,38 @@
 <div class="sheet-wrap" id="revStyleWrap">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="revStyleTitle">
     <h2 id="revStyleTitle">Save as image</h2>
-    <div class="g">Pick a layout.</div>
-    <div class="set-list" style="margin-top:12px">
-      <button class="set-row" id="revStyleCard">Review card<small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Score, platinum, sub-ratings and the written review</small></button>
-      <button class="set-row" id="revStylePoster">Poster <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Big cover art, the score and trophy, your name — no review text</small></button>
-      <button class="set-row" id="revStyleCine">Cinematic <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Widescreen art banner up top, then the full review</small></button>
-      <button class="set-row" id="revStyleMag">Magazine <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Two columns — art, title and boxed review left; score, trophy and sub-ratings right</small></button>
-      <button class="set-row" id="revStyleCollector">Collector card <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">A foil-framed trading card in your rating's color — big art, score medallion, stat bars and a quote from your review</small></button>
+    <div class="imgpv">
+      <button class="imgpv-box empty" id="revPvBox" aria-label="Preview of the image. Tap to see it bigger"><img id="revPvImg" alt="" draggable="false"><span class="imgpv-msg"><span>Building the preview…</span><span>The preview couldn’t be built. You can still save the image.</span></span><span class="imgpv-big" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 1.5h4v4M12.5 1.5L8 6M5.5 12.5h-4v-4M1.5 12.5L6 8"/></svg></span></button>
+      <div class="imgpv-note" id="revPvNote"></div>
     </div>
+    <div class="set-sub" style="padding-top:8px">Layout</div>
+    <div class="chips" id="revLayout" style="padding:0 2px">
+      <button class="chip" id="revStyleCard" data-rlay="card" aria-pressed="false">Review card</button><button class="chip" id="revStylePoster" data-rlay="poster" aria-pressed="false">Poster <span class="protag">Pro</span></button><button class="chip" id="revStyleCine" data-rlay="cine" aria-pressed="false">Cinematic <span class="protag">Pro</span></button><button class="chip" id="revStyleMag" data-rlay="mag" aria-pressed="false">Magazine <span class="protag">Pro</span></button><button class="chip" id="revStyleCollector" data-rlay="collector" aria-pressed="false">Collector card <span class="protag">Pro</span></button>
+    </div>
+    <div class="imgpv-desc" id="revLayoutDesc"></div>
     <button class="set-row" id="revStyleEdit" style="margin-top:10px">Image style… <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Card color, background, pattern and highlight color for everything you save</small></button>
-    <div class="set-sub" style="padding-top:14px">Banner art focus <span style="font-weight:500;letter-spacing:0;text-transform:none">(Cinematic, Magazine &amp; Collector card)</span></div>
-    <div class="chips" id="revHeroFocus" style="padding:0 2px">
+    <div class="set-sub" data-ropt="focus" style="padding-top:14px">Banner art focus</div>
+    <div class="chips" id="revHeroFocus" data-ropt="focus" style="padding:0 2px">
       <button class="chip" data-rhf="top">Top</button><button class="chip" data-rhf="middle">Middle</button><button class="chip" data-rhf="bottom">Bottom</button>
     </div>
-    <div class="set-sub" style="padding-top:14px">Collector card shows</div>
-    <div class="chips" id="revCollShow" style="padding:0 2px">
+    <div class="set-sub" data-ropt="coll" style="padding-top:14px">Collector card shows</div>
+    <div class="chips" id="revCollShow" data-ropt="coll" style="padding:0 2px">
       <button class="chip" data-rcs="quote" aria-pressed="true">Review quote</button><button class="chip" data-rcs="subs" aria-pressed="true">Sub-ratings</button><button class="chip" data-rcs="goty" aria-pressed="true">Game of the Year tag</button><button class="chip" data-rcs="bg" aria-pressed="false">Backdrop</button>
     </div>
-    <div class="set-sub" style="padding-top:14px">Image size</div>
-    <div class="chips" id="revFormat" style="padding:0 2px">
+    <div class="set-sub" data-ropt="format" style="padding-top:14px">Image size</div>
+    <div class="chips" id="revFormat" data-ropt="format" style="padding:0 2px">
       <button class="chip" data-rfmt="auto">Adaptive</button><button class="chip" data-rfmt="letter">8.5 × 11</button><button class="chip" data-rfmt="square">IG square</button><button class="chip" data-rfmt="portrait">IG portrait</button>
     </div>
-    <div class="set-sub" style="padding-top:14px">Review text size</div>
-    <div class="chips" id="revTextSize" style="padding:0 2px">
+    <div class="set-sub" data-ropt="text" style="padding-top:14px">Review text size</div>
+    <div class="chips" id="revTextSize" data-ropt="text" style="padding:0 2px">
       <button class="chip" data-rts="s">Small</button><button class="chip" data-rts="m">Medium</button><button class="chip" data-rts="l">Large</button>
     </div>
-    <div class="actions"><button class="cta ghost" id="revStyleCancel">Cancel</button></div>
+    <div class="actions"><button class="cta ghost" id="revStyleCancel">Cancel</button><button class="cta" id="revStyleSave">Save image</button></div>
   </div>
+</div>
+<div class="imgzoom" id="imgZoom" role="dialog" aria-modal="true" aria-label="Preview of the image" hidden>
+  <img id="imgZoomImg" alt="">
+  <button class="cvz-x" id="imgZoomClose" aria-label="Close">&times;</button>
 </div>
 
 <div class="sheet-wrap" id="snapWrap">
@@ -6106,18 +6144,18 @@ function wireSnapUI(){
   $("#shareProfWrap").addEventListener("click", e=>{ if(e.target.id==="shareProfWrap") $("#shareProfWrap").classList.remove("open"); });
   $("#spLink").onclick = ()=>{ $("#shareProfWrap").classList.remove("open"); if (me) shareUrl(location.origin + location.pathname + "?u=" + encodeURIComponent(me.username), `${me.username} on Joystickd`, "Profile link copied"); };
   $("#spSnap").onclick = ()=>{ $("#shareProfWrap").classList.remove("open"); $("#snapBtn").click(); };
-  $("#revHeroFocus").querySelectorAll("[data-rhf]").forEach(b=> b.onclick = ()=>{ revHeroFocus = b.dataset.rhf; try { localStorage.setItem("jd_revHeroFocus", revHeroFocus); } catch(e){} paintRevHeroFocus(); });
-  $("#revCollShow").querySelectorAll("[data-rcs]").forEach(b=> b.onclick = ()=>{ collShow[b.dataset.rcs] = !collShow[b.dataset.rcs]; try { localStorage.setItem("jd_revCollShow", JSON.stringify(collShow)); } catch(e){} paintRevCollShow(); });
-  $("#revFormat").querySelectorAll("[data-rfmt]").forEach(b=> b.onclick = ()=>{ revFormat = b.dataset.rfmt; try { localStorage.setItem("jd_revFormat", revFormat); } catch(e){} paintRevFormat(); });
-  $("#revTextSize").querySelectorAll("[data-rts]").forEach(b=> b.onclick = ()=>{ revTextSize = b.dataset.rts; try { localStorage.setItem("jd_revTextSize", revTextSize); } catch(e){} paintRevTextSize(); });
-  $("#revStyleEdit").onclick = ()=>{ $("#revStyleWrap").classList.remove("open"); openCardStyle(); };
-  $("#revStyleCancel").onclick = ()=> $("#revStyleWrap").classList.remove("open");
-  $("#revStyleWrap").addEventListener("click", e=>{ if(e.target.id==="revStyleWrap") $("#revStyleWrap").classList.remove("open"); });
-  $("#revStyleCard").onclick = async ()=>{ $("#revStyleWrap").classList.remove("open"); const c=revStyleCtx; if (!c) return; try { await saveReviewImage(c.g, c.saved, c.who); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
-  $("#revStyleMag").onclick = async ()=>{ if (!requirePro("cards")) return; $("#revStyleWrap").classList.remove("open"); const c=revStyleCtx; if (!c) return; try { await saveReviewMagazine(c.g, c.saved, c.who); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
-  $("#revStyleCine").onclick = async ()=>{ if (!requirePro("cards")) return; $("#revStyleWrap").classList.remove("open"); const c=revStyleCtx; if (!c) return; try { await saveReviewCinematic(c.g, c.saved, c.who); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
-  $("#revStylePoster").onclick = async ()=>{ if (!requirePro("cards")) return; $("#revStyleWrap").classList.remove("open"); const c=revStyleCtx; if (!c) return; try { await saveReviewPoster(c.g, c.saved, c.who); } catch(e){ console.error(e); toast("Couldn't build the poster"); } };
-  $("#revStyleCollector").onclick = async ()=>{ if (!requirePro("cards")) return; $("#revStyleWrap").classList.remove("open"); const c=revStyleCtx; if (!c) return; try { await saveReviewCollector(c.g, c.saved, c.who); } catch(e){ console.error(e); toast("Couldn't build the image"); } };
+  $("#revHeroFocus").querySelectorAll("[data-rhf]").forEach(b=> b.onclick = ()=>{ revHeroFocus = b.dataset.rhf; try { localStorage.setItem("jd_revHeroFocus", revHeroFocus); } catch(e){} paintRevHeroFocus(); revPeekShow(); });
+  $("#revCollShow").querySelectorAll("[data-rcs]").forEach(b=> b.onclick = ()=>{ collShow[b.dataset.rcs] = !collShow[b.dataset.rcs]; try { localStorage.setItem("jd_revCollShow", JSON.stringify(collShow)); } catch(e){} paintRevCollShow(); revPeekShow(); });
+  $("#revFormat").querySelectorAll("[data-rfmt]").forEach(b=> b.onclick = ()=>{ revFormat = b.dataset.rfmt; try { localStorage.setItem("jd_revFormat", revFormat); } catch(e){} paintRevFormat(); revPeekShow(); });
+  $("#revTextSize").querySelectorAll("[data-rts]").forEach(b=> b.onclick = ()=>{ revTextSize = b.dataset.rts; try { localStorage.setItem("jd_revTextSize", revTextSize); } catch(e){} paintRevTextSize(); revPeekShow(); });
+  $("#revStyleEdit").onclick = ()=>{ closeRevStyle(); openCardStyle(); };
+  $("#revStyleCancel").onclick = closeRevStyle;
+  $("#revStyleWrap").addEventListener("click", e=>{ if(e.target.id==="revStyleWrap") closeRevStyle(); });
+  $("#revLayout").querySelectorAll("[data-rlay]").forEach(b=> b.onclick = ()=>{ revLayout = b.dataset.rlay; try { localStorage.setItem("jd_revLayout", revLayout); } catch(e){} paintRevLayout(); });
+  // Saving: the layout that is picked, with the choices the preview shows. A Pro layout can be looked at by anyone; saving it needs Pro.
+  $("#revStyleSave").onclick = async ()=>{ const c = revStyleCtx, lay = revLayout, L = REV_LAYOUTS[lay]; if (!c) return; if (L.pro && !requirePro("cards")) return; closeRevStyle();
+    try { await L.draw(c); } catch(e){ console.error(e); toast(lay === "poster" ? "Couldn't build the poster" : "Couldn't build the image"); } };
+  $("#imgZoom").onclick = closeImgZoom;
   $("#snapCancel").onclick = ()=> $("#snapWrap").classList.remove("open");
   $("#snapWrap").addEventListener("click", e=>{ if(e.target.id==="snapWrap") $("#snapWrap").classList.remove("open"); });
   $("#snapChart").onclick = ()=>{ snapChartOn=!snapChartOn; $("#snapChart").classList.toggle("on", snapChartOn); $("#snapChart").setAttribute("aria-checked", snapChartOn); };
@@ -7550,7 +7588,7 @@ async function renderGame(app){
         ${gameTab==="reviews" ? gameReviews(g) : `
         ${g.blurb ? `<p class="desc">${esc(g.blurb)}</p>` : ""}
         ${l ? `
-          <div class="gact"><button class="cta ghost" id="logBtn">Edit your log</button>${(l.review||"").trim() ? `<button class="cta ghost" data-saveimg="${g.id}" title="Save a shareable picture of this review">⤓ Save as image</button>` : ""}${l.rating!=null ? `<button class="cta ghost" data-tcard="${g.id}" title="Make this review a collectible card in your deck">${me && myDeck().cards[g.id] ? "\u2713 In your deck" : "Save as trading card"}</button>` : ""}</div>
+          <div class="gact${l.rating!=null ? " gact-tc" : ""}"><button class="cta ghost" id="logBtn">Edit your log</button>${(l.review||"").trim() ? `<button class="cta ghost" data-saveimg="${g.id}" title="Save a shareable picture of this review">⤓ Save as image</button>` : ""}${l.rating!=null ? `<button class="cta ghost tcbtn" data-tcard="${g.id}" title="Make this review a collectible card in your deck">${me && myDeck().cards[g.id] ? "\u2713 In your deck" : `Save as trading card <span class="protag">Pro</span>`}</button>` : ""}</div>
           ${logCard(l, g, ballots.me, true, me?.id)}` : ""}
         <div class="gact">${l ? "" : `<button class="cta" id="logBtn">Log this game</button>`}${LIVE ? `<button class="cta ghost ${wishlist[g.id]?"wished":""}" id="wishBtn">${wishlist[g.id] ? "★ Wishlisted" : "☆ Wishlist"}</button>` : ""}<button class="cta ghost" id="shareGameBtn" title="Share this game's page">Share</button>${(LIVE && me && logs[g.id] && (friendLogs[g.id]||[]).length) ? `<button class="cta ghost" id="cmpGameBtn" title="Side-by-side with people you follow">Compare <span class="protag">Pro</span></button>` : ""}${userAverage(g.id) ? `<button class="cta ghost" id="commImgBtn" title="Save a picture of the community's ratings for this game">⤓ Community image</button>` : ""}</div>
         ${(()=>{ if (!LIVE || !me) return "";
@@ -7734,7 +7772,7 @@ function openSheet(g){
 function closeSheet(){ $("#sheetWrap").classList.remove("open"); }
 $("#cancelLog").onclick = closeSheet;
 $("#sheetWrap").addEventListener("click", e=>{ if(e.target.id==="sheetWrap") closeSheet(); });
-document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeSheet(); closePicker(); closeCoverZoom(); } });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ if (!$("#imgZoom").hidden) return closeImgZoom(); closeSheet(); closePicker(); closeCoverZoom(); } });
 $("#cvZoom").onclick = closeCoverZoom;                                    // anywhere: the picture, the X or the dark area around it
 addEventListener("resize", ()=>{ if (!$("#cvZoom").hidden) cvZoomFit(); });
 
@@ -7913,14 +7951,61 @@ function fitCanvasToFormat(c, W, H, S, ct, fmt){
 const collShow = (()=>{ const o = { quote: true, subs: true, goty: true, bg: false }; try { const v = JSON.parse(localStorage.getItem("jd_revCollShow") || "null"); if (v && typeof v==="object"){ if (v.quote === false) o.quote = false; if (v.subs === false) o.subs = false; if (v.goty === false) o.goty = false; if (v.bg === true) o.bg = true; } } catch(e){} return o; })();
 function paintRevCollShow(){ $("#revCollShow").querySelectorAll("[data-rcs]").forEach(b=>{ const on = !!collShow[b.dataset.rcs]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
 function paintRevTextSize(){ $("#revTextSize").querySelectorAll("[data-rts]").forEach(b=> b.classList.toggle("on", b.dataset.rts===revTextSize)); }
+// ---- A preview of the picture a sheet is about to save ---------------------------------------------------------------
+// A save function that is given a "peek" ({ w }) builds its picture small (w pixels wide) and returns { blob } instead of
+// saving it. makePeek() shows such pictures in a sheet's preview box. show(key) draws the picture for the choices as they
+// are now (key names them). What has been drawn is kept while the sheet is open, so going back to an earlier choice is
+// instant, and only the newest request is ever shown. A picture drawn while the choices were still changing is thrown
+// away and drawn again. Tapping the box shows the whole picture big, then draws it again sharper.
+const peekScale = (peek, W) => Math.max(.2, Math.min(1.5, peek.w / W));
+function makePeek(box, draw){
+  const img = box.querySelector("img"), note = box.parentNode.querySelector(".imgpv-note"); let cache = new Map(), want = null, gen = 0, chain = Promise.resolve();
+  const put = (key, got) => { if (want !== key) return; box.classList.remove("busy", "empty"); box.classList.toggle("failed", !got); if (note) note.textContent = (got && got.note) || "";
+    if (!got){ img.removeAttribute("src"); box.classList.remove("tall"); return; } box.classList.toggle("tall", got.h / got.w > 1.9); img.src = got.url; };
+  const build = async w => { const r = await draw({ w }); if (!r || !r.blob) return null; const url = URL.createObjectURL(r.blob);
+    const dim = await new Promise(res=>{ const i = new Image(); i.onload = ()=> res([i.naturalWidth || 1, i.naturalHeight || 1]); i.onerror = ()=> res([1, 1]); i.src = url; }); return { url, w: dim[0], h: dim[1], note: r.note || "" }; };
+  function show(key){ want = key; gen++; if (cache.has(key)) return put(key, cache.get(key)); box.classList.add("busy");
+    chain = chain.then(async ()=>{ if (want !== key) return; if (cache.has(key)) return put(key, cache.get(key)); const g0 = gen; let got = null; try { got = await build(640); } catch(e){ console.warn("preview:", e); }
+      if (gen !== g0){ if (got) URL.revokeObjectURL(got.url); if (want !== null && !cache.has(want)) show(want); return; }          // the choices moved on while it was drawn
+      if (got){ cache.set(key, got); if (cache.size > 14){ const k = cache.keys().next().value; URL.revokeObjectURL(cache.get(k).url); cache.delete(k); } } put(key, got); }); }
+  function clear(){ want = null; gen++; cache.forEach(g=> URL.revokeObjectURL(g.url)); cache = new Map(); img.removeAttribute("src"); box.classList.remove("busy", "failed", "tall"); box.classList.add("empty"); if (note) note.textContent = ""; closeImgZoom(); }
+  box.onclick = ()=>{ const key = want, got = key && cache.get(key); if (!got) return; openImgZoom(got.url, img.alt);
+    chain = chain.then(async ()=>{ if (want !== key || imgZoomFor !== got.url) return; const g0 = gen; let big = null; try { big = await build(1200); } catch(e){}
+      if (!big) return; if (gen === g0 && imgZoomFor === got.url){ $("#imgZoomImg").src = big.url; imgZoomSharp = big.url; } else URL.revokeObjectURL(big.url); }); };
+  return { show, clear };
+}
+let imgZoomFor = null, imgZoomSharp = null;
+function openImgZoom(url, alt){ const w = $("#imgZoom"), im = $("#imgZoomImg"); imgZoomFor = url; im.alt = alt || "Preview of the image"; im.src = url; w.hidden = false; w.scrollTop = 0; $("#imgZoomClose").focus({ preventScroll: true }); }
+function closeImgZoom(){ const w = $("#imgZoom"); if (!w || w.hidden) return; w.hidden = true; imgZoomFor = null; $("#imgZoomImg").removeAttribute("src"); if (imgZoomSharp){ URL.revokeObjectURL(imgZoomSharp); imgZoomSharp = null; } }
+
+// Save as image (a review): pick a layout, then the choices that go with it. Only the choices that change the picked
+// layout are shown, and the preview is the picture exactly as it will be saved.
+const REV_LAYOUTS = {
+  card:      { name: "Review card",    pro: false, opts: ["format", "text"],                  desc: "Score, platinum, sub-ratings and the written review.", draw: (c, peek)=> saveReviewImage(c.g, c.saved, c.who, peek) },
+  poster:    { name: "Poster",         pro: true,  opts: ["format"],                          desc: "Big cover art, the score and trophy, your name. No review text.", draw: (c, peek)=> saveReviewPoster(c.g, c.saved, c.who, peek) },
+  cine:      { name: "Cinematic",      pro: true,  opts: ["focus", "format", "text"],         desc: "Widescreen art banner up top, then the full review.", draw: (c, peek)=> saveReviewCinematic(c.g, c.saved, c.who, peek) },
+  mag:       { name: "Magazine",       pro: true,  opts: ["focus", "format", "text"],         desc: "Two columns: art and the review on the left, score and sub-ratings on the right.", draw: (c, peek)=> saveReviewMagazine(c.g, c.saved, c.who, peek) },
+  collector: { name: "Collector card", pro: true,  opts: ["focus", "coll", "format", "text"], desc: "A foil-framed trading card in your rating\u2019s color.", draw: (c, peek)=> saveReviewCollector(c.g, c.saved, c.who, undefined, peek) },
+};
+let revLayout = (()=>{ try { const v = localStorage.getItem("jd_revLayout"); return REV_LAYOUTS[v] ? v : "card"; } catch(e){ return "card"; } })();   // remembered on this device
+let revPeek = null;
+const revPeekKey = ()=>{ const o = REV_LAYOUTS[revLayout].opts; return [revLayout, o.includes("focus") ? revHeroFocus : "", o.includes("coll") ? JSON.stringify(collShow) : "", revFormat, o.includes("text") ? revTextSize : ""].join("|"); };
+function revPeekShow(){ if (revPeek && revStyleCtx && $("#revStyleWrap").classList.contains("open")) revPeek.show(revPeekKey()); }
+function paintRevLayout(){ const L = REV_LAYOUTS[revLayout];
+  $("#revLayout").querySelectorAll("[data-rlay]").forEach(b=>{ const on = b.dataset.rlay === revLayout; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  $("#revLayoutDesc").textContent = L.desc; $("#revStyleWrap").querySelectorAll("[data-ropt]").forEach(el=>{ el.hidden = !L.opts.includes(el.dataset.ropt); });
+  if (revStyleCtx) $("#revPvImg").alt = `${revStyleCtx.g.title}: preview of the ${L.name} image`; revPeekShow(); }
+function closeRevStyle(){ $("#revStyleWrap").classList.remove("open"); if (revPeek) revPeek.clear(); }
 function chooseReviewImage(g, saved, who){
   if (!g) return;
   revStyleCtx = { g, saved, who };
+  if (REV_LAYOUTS[revLayout].pro && !isPro(me)) revLayout = "card";                 // without Pro, start on the layout that can be saved
+  if (!revPeek) revPeek = makePeek($("#revPvBox"), peek=> REV_LAYOUTS[revLayout].draw(revStyleCtx, peek)); revPeek.clear();
   paintRevTextSize(); paintRevFormat(); paintRevHeroFocus(); paintRevCollShow();
-  $("#revStyleWrap").classList.add("open");
+  $("#revStyleWrap").classList.add("open"); $("#revStyleWrap").querySelector(".sheet").scrollTop = 0; paintRevLayout();
 }
 // Poster: big cover art, the score (with trophy), awards, and the reviewer — no review text.
-async function saveReviewPoster(g, saved, who){
+async function saveReviewPoster(g, saved, who, peek){
   try { await document.fonts.ready; } catch(e){}
   const l = saved ? logForExport(saved) : sheetLog();
   const author = who || { id: me?.id, username: me?.username || "a Joystickd player", ballot: ballots.me };
@@ -7929,7 +8014,7 @@ async function saveReviewPoster(g, saved, who){
   const trophy = l.platinum ? await loadImg(`${TROPHY_BASE}${l.rating!=null && l.rating>=1 ? l.rating : 10}.png`, true) : null;
   const tags = [];                                         // posters stay clean: no award pills
   const H = Math.max(1350, revTargetH(W) || 0);
-  const c=document.createElement("canvas"); const x=c.getContext("2d"); const S=exportScale(W,H); c.width=W*S; c.height=H*S; x.scale(S,S);
+  const c=document.createElement("canvas"); const x=c.getContext("2d"); const S = peek ? peekScale(peek, W) : exportScale(W,H); c.width=W*S; c.height=H*S; x.scale(S,S);
   const ct = cardThemeFor(me?.id, me);                                          // saver's Image style
   paintCinematic(x, W, H, cover, ct);
   // cover, centered
@@ -7963,12 +8048,12 @@ async function saveReviewPoster(g, saved, who){
   // the reviewer
   const ad = 150, acy = H - 46 - 40 - 48 - ad/2 - 10;
   await drawPerson(x, author.id, author.username, W/2, acy, ad, 34);
-  const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/png")); if (!blob){ toast("Couldn't create the image"); return; }
+  const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/png")); if (peek) return blob ? { blob } : null; if (!blob){ toast("Couldn't create the image"); return; }
   await deliverImage(blob, `joystickd-${(g.title||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-poster.png`);
 }
 // Cinematic: a widescreen crop of the cover as a banner that fades into the card, score + trophy over it,
 // then the reviewer, dates, platinum, awards and the full review. Uses the author's Image style.
-async function saveReviewCinematic(g, saved, who){
+async function saveReviewCinematic(g, saved, who, peek){
   try { await document.fonts.ready; } catch(e){}
   const l = saved ? logForExport(saved) : sheetLog();
   const author = who || { id: me?.id, username: me?.username || "a Joystickd player", ballot: ballots.me };
@@ -8002,7 +8087,7 @@ async function saveReviewCinematic(g, saved, who){
     if (pageH && lines.length) CLH = Math.min(revMax/lines.length, CF*1.9); }
   const revH = lines.length ? lines.length*CLH + 30 + BOXC : 0;
   const H = Math.max(46 + heroH + metaH + subsH + revH + 46 + 46, revTargetH(W) || 0);
-  const c=document.createElement("canvas"); const x=c.getContext("2d"); const S=exportScale(W,H); c.width=W*S; c.height=H*S; x.scale(S,S);
+  const c=document.createElement("canvas"); const x=c.getContext("2d"); const S = peek ? peekScale(peek, W) : exportScale(W,H); c.width=W*S; c.height=H*S; x.scale(S,S);
   paintCinematic(x, W, H, cover, ct);
   // hero banner: widescreen crop of the cover (full size, not blurred), fading into the card at the bottom
   const art = hero || cover;
@@ -8059,7 +8144,7 @@ async function saveReviewCinematic(g, saved, who){
       x.save(); x.beginPath(); x.roundRect(pad-22, t0, W-(pad-22)*2, hh, 20); x.fillStyle = rgba(ct.panel, .72); x.fill(); x.strokeStyle = rgba(accent, .5); x.lineWidth = 2; x.stroke(); x.restore(); }
     else { x.fillStyle=accent; x.fillRect(pad, y-20, 4, lines.length*CLH + 6); }
     x.font=CBODY; x.fillStyle="#dbe2ee"; lines.forEach(ln=>{ if (ln) x.fillText(ln, bodyX, y); y += CLH; }); }
-  const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/png")); if (!blob){ toast("Couldn't create the image"); return; }
+  const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/png")); if (peek) return blob ? { blob } : null; if (!blob){ toast("Couldn't create the image"); return; }
   await deliverImage(blob, `joystickd-${(g.title||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-cinematic.png`);
 }
 // avatar (framed) + styled name + a small caption, left-aligned in a row
@@ -8074,7 +8159,7 @@ async function drawPersonRow(x, uid, name, px, py, ad, caption, accent, ct){
 }
 // Magazine: two columns — art + title + stat pills + boxed review on the left; avatar, big score, trophy,
 // sub-rating ledger and awards on the right. Uses the author's Image style.
-async function saveReviewMagazine(g, saved, who){
+async function saveReviewMagazine(g, saved, who, peek){
   try { await document.fonts.ready; } catch(e){}
   const l = saved ? logForExport(saved) : sheetLog();
   const author = who || { id: me?.id, username: me?.username || "a Joystickd player", ballot: ballots.me };
@@ -8119,7 +8204,7 @@ async function saveReviewMagazine(g, saved, who){
       ()=>{ if (pillsFitHalf(14)) PILLCOLS = 2; }, ()=>{ SUBR = 28; PILLH = 28; }, ()=>{ if (PILLCOLS===1 && pillsFitHalf(12)){ PILLF = 12; PILLCOLS = 2; } }, ()=>{ trophyH = l.platinum ? 120 : 0; SUBR = 26; } ];
     for (const st of steps){ if (rightBottom + 40 + 46 <= pageH) break; st(); planRight(); } }
   const H = Math.max(Math.max(leftBottom, rightBottom) + 40 + 46, revTargetH(W) || 0);
-  const c=document.createElement("canvas"); const x=c.getContext("2d"); const S=exportScale(W,H); c.width=W*S; c.height=H*S; x.scale(S,S);
+  const c=document.createElement("canvas"); const x=c.getContext("2d"); const S = peek ? peekScale(peek, W) : exportScale(W,H); c.width=W*S; c.height=H*S; x.scale(S,S);
   paintCinematic(x, W, H, cover, ct);
   // hero art, left-heavy: fades to the card color at the bottom and towards the right column
   const art = hero || cover;
@@ -8174,7 +8259,7 @@ async function saveReviewMagazine(g, saved, who){
     tags.forEach((t,i)=>{ const ay = awY + Math.floor(i/PILLCOLS)*(PILLH+PILLG), ax0 = rightX + (i%PILLCOLS)*(pw+10); const goty = t.key==="goty"; const lb = pillLabels[i];
       x.fillStyle = goty ? accent : rgba(ct.panel2, .95); x.beginPath(); x.roundRect(ax0, ay, pw, PILLH, PILLH/2); x.fill(); if (!goty){ x.strokeStyle=ct.line; x.stroke(); }
       x.fillStyle = goty ? (lum(accent) > 0.6 ? "#1a1200" : "#fff") : text; x.textAlign="center"; x.fillText(lb, ax0+pw/2, ay+PILLH/2+5); x.textAlign="left"; }); }
-  const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/png")); if (!blob){ toast("Couldn't create the image"); return; }
+  const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/png")); if (peek) return blob ? { blob } : null; if (!blob){ toast("Couldn't create the image"); return; }
   await deliverImage(blob, `joystickd-${(g.title||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-magazine.png`);
 }
 // Collector card: the review as a foil-framed trading card. The frame, the score medallion and the light around the card
@@ -8185,7 +8270,7 @@ async function saveReviewMagazine(g, saved, who){
 // "Collector card shows" switches can leave out the quote and the sub-ratings.
 // pv (trading cards): draw the card alone at pv.scale with pv.show / pv.focus / pv.text in place of the sheet's settings,
 // and hand back the canvas instead of saving a picture. Without pv nothing here is different from before.
-async function saveReviewCollector(g, saved, who, pv){
+async function saveReviewCollector(g, saved, who, pv, peek){
   try { await document.fonts.ready; } catch(e){}
   const l = saved ? logForExport(saved) : sheetLog();
   const author = who || { id: me?.id, username: me?.username || "a Joystickd player", ballot: ballots.me };
@@ -8199,7 +8284,7 @@ async function saveReviewCollector(g, saved, who, pv){
   const trophy = l.platinum ? await loadImg(`${TROPHY_BASE}${l.rating!=null && l.rating>=1 ? l.rating : 10}.png`, true) : null;
   // The card has room for one award, so it carries the Game of the Year tag only (sheet: "Collector card shows").
   const tags = ((pv ? pv.show.goty : collShow.goty) && (!saved || saved.showAwards!==false)) ? awardsFor(author.ballot || {}, g.id).filter(t=> t.key === "goty").slice(0, 1) : [];
-  const c = document.createElement("canvas"), x = c.getContext("2d"), S = pv ? pv.scale : Math.min(2.5, exportScale(W, H)); c.width = W*S; c.height = H*S; x.scale(S, S);
+  const c = document.createElement("canvas"), x = c.getContext("2d"), S = pv ? pv.scale : peek ? peekScale(peek, W) : Math.min(2.5, exportScale(W, H)); c.width = W*S; c.height = H*S; x.scale(S, S);
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
   // ---- colours: the foil is the rating's colour ----
   const cols = l.rating!=null ? ratingColors(snapHalf(+l.rating)) : ["#e3e9f4", "#7f8ba5"], cA = cols[0], cB = cols[cols.length-1];
@@ -8344,7 +8429,7 @@ async function saveReviewCollector(g, saved, who, pv){
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "soft-light"; x.globalAlpha = .07; x.fillStyle = x.createPattern(n, "repeat"); x.fillRect(0, 0, c.width, c.height); x.restore(); }
 
   if (pv) return c;
-  const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/jpeg", 0.92)); if (!blob){ toast("Couldn't create the image"); return; }
+  const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/jpeg", 0.92)); if (peek) return blob ? { blob } : null; if (!blob){ toast("Couldn't create the image"); return; }
   await deliverImage(blob, `joystickd-${(g.title||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-collector.jpg`);
 }
 
@@ -8738,7 +8823,7 @@ const Binder = (()=>{
 })();
 tcInit();
 
-async function saveReviewImage(g, saved, who){
+async function saveReviewImage(g, saved, who, peek){
   try { await document.fonts.ready; } catch(e){}
   const l = saved ? logForExport(saved) : sheetLog(), W=720;
   const author = who || { id: me?.id, username: me?.username || "a Joystickd player", ballot: ballots.me };
@@ -8747,7 +8832,7 @@ async function saveReviewImage(g, saved, who){
   // profile badges (founder / emblem) in the corners of the avatar, same placement as on their profile
   let prof = isMine ? me : (("founder" in author || "emblemUrl" in author) ? author : null);
   if (!prof && LIVE && author.id){ try { const { data } = await sb.from("profiles").select("founder,badge_layout,emblem_url,emblem_name,emblem_desc").eq("id", author.id).maybeSingle();
-    if (data) prof = { username: author.username, founder: !!data.founder, badgeLayout: data.badge_layout||null, emblemUrl: data.emblem_url||null, emblemName: data.emblem_name||null, emblemDesc: data.emblem_desc||null }; } catch(e){} }
+    if (data) prof = { username: author.username, founder: !!data.founder, badgeLayout: data.badge_layout||null, emblemUrl: data.emblem_url||null, emblemName: data.emblem_name||null, emblemDesc: data.emblem_desc||null }; if (peek && author === who) Object.assign(who, { founder: prof.founder, badgeLayout: prof.badgeLayout, emblemUrl: prof.emblemUrl, emblemName: prof.emblemName, emblemDesc: prof.emblemDesc }); } catch(e){} }   // looked up once while the sheet is open, not for every preview
   const badgeList = prof ? profileBadges(prof) : [];
   const badgeImgs = await Promise.all(badgeList.map(b=> loadImg(b.big, true)));
   const cover = g.cover ? await loadImg(coverHi(g.cover), true) : null;
@@ -8805,7 +8890,7 @@ async function saveReviewImage(g, saved, who){
   const revLines = parts[0], nParts = parts.length;
   if (revLines.length) H += 18 + revLines.length*LH;
   H += 70;
-  const S=exportScale(W,H); c.width=W*S; c.height=H*S; x.scale(S,S);
+  const S = peek ? peekScale(peek, W) : exportScale(W,H); c.width=W*S; c.height=H*S; x.scale(S,S);
   const gold=ct.accent, text="#e6ebf4", mut="#8b98b5", soft="#c4cddd";
   paintCardBg(x, W, H, ct, cover);
   let y=56;
@@ -8878,6 +8963,7 @@ async function saveReviewImage(g, saved, who){
   x.font="600 13px Manrope, sans-serif"; x.fillStyle=mut; x.fillText("joystickd.com", 44, H-40);
   if (nParts > 1){ x.textAlign="right"; x.fillStyle=gold; x.font="700 13px Outfit, sans-serif"; x.fillText(`Part 1 of ${nParts}  \u2192`, W-44, H-40); x.textAlign="left"; }
   const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/png"));
+  if (peek) return blob ? { blob, note: nParts > 1 ? `A long review: it saves as ${nParts} images. This is the first.` : "" } : null;    // the preview is the first card
   if (!blob){ toast("Couldn't create the image"); return; }
   const base = `joystickd-${(g.title||"review").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}${isMine ? "" : "-by-"+String(author.username).toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,24)}`;
   const items = [{ blob, filename: nParts > 1 ? `${base}-part-1.png` : `${base}.png` }];
