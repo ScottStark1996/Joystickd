@@ -890,6 +890,140 @@
   .pp-covers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
   .pp-covers .cover{aspect-ratio:3/4;min-width:0;padding:5px;border-radius:7px;overflow:hidden}
   .pp-covers .cover .t{font-size:9px;line-height:1.05;overflow-wrap:anywhere}
+
+  /* ---- Trading cards: the Cards tab (binder cover + deck), the "Trading card" sheet, one card up close ---- */
+  .tc-tab{--acc:var(--gold)}
+  .tc-cover{position:relative;display:block;width:100%;max-width:430px;margin:4px auto 0;padding:26px 22px 22px 54px;text-align:left;border-radius:18px;color:var(--text);
+            background:linear-gradient(135deg,#1c2547,#10162c);box-shadow:inset 0 0 0 1px #38447a,inset 0 0 0 7px rgba(255,255,255,.03),0 14px 30px rgba(0,0,0,.35)}
+  .tc-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:34px;border-radius:18px 0 0 18px;background:rgba(6,9,22,.55);box-shadow:inset -1px 0 0 #38447a}
+  .tc-cover-rings i{position:absolute;left:-9px;width:38px;height:10px;margin-top:-5px;border-radius:5px;background:linear-gradient(180deg,#eef2fc,#8f9bbf 55%,#5d6990);box-shadow:0 2px 3px rgba(0,0,0,.55)}
+  .tc-cover-rings i:nth-child(1){top:22%}.tc-cover-rings i:nth-child(2){top:50%}.tc-cover-rings i:nth-child(3){top:78%}
+  .tc-cover-label{display:block;padding:14px 16px;border-radius:10px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+  .tc-cover-label b{display:block;font-family:Outfit;font-weight:800;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+  .tc-cover-label em{display:block;margin-top:2px;font-style:normal;font-family:Outfit;font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+  .tc-cover-meta{display:block;margin-top:14px;color:var(--muted);font-size:13.5px;font-weight:600}
+  .tc-cover-open{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:12px;background:var(--gold);color:#1a1200;font-family:Outfit;font-weight:700;font-size:15px}
+  .tc-deck-h{display:flex;align-items:baseline;gap:10px;margin:26px 2px 12px}
+  .tc-deck-h h2{font-size:20px;margin:0}.tc-deck-h span{color:var(--muted);font-size:13.5px;font-weight:600}
+  .tc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+  .tc-cell{position:relative;display:block;min-width:0;padding:0;border-radius:5.8%/4%;background:none}
+  .tc-thumb,.tc-prev img{display:block;width:100%;aspect-ratio:972/1396;border-radius:5.8%/4%;object-fit:cover;box-shadow:0 5px 12px rgba(0,0,0,.45)}
+  img.tc-wait,.bd-card:not([src]),.bd-tcard img:not([src]),.bd-fan img:not([src]){background:linear-gradient(135deg,#28335c,#161d38)}
+  .tc-in{position:absolute;right:6px;bottom:6px;padding:2px 7px;border-radius:999px;background:rgba(8,12,24,.86);box-shadow:inset 0 0 0 1px var(--line);font-size:11px;font-weight:700;color:var(--text)}
+  .tc-prev{width:min(210px,56%);margin:14px auto 6px}
+  #tcWrap{z-index:30}
+  #tcWrap .chips{padding:0 2px}
+  #tcWrap .chip.off{opacity:.45}
+  #tcNote{color:var(--muted);font-size:13px;margin:6px 2px 0}
+  #tcWrap .actions{flex-wrap:wrap}
+  .tc-zoom{position:fixed;inset:0;z-index:28}
+  .tc-zoom[hidden]{display:none}
+  .tc-zoom .tc-veil{position:absolute;inset:0;width:100%;background:rgba(4,7,16,.9);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s}
+  .tc-zoom.in .tc-veil{opacity:1}
+  .tc-zoom img{position:fixed;left:0;top:0;border-radius:5.8%/4%;object-fit:cover;transform-origin:0 0;box-shadow:0 30px 60px rgba(0,0,0,.6);background:linear-gradient(135deg,#28335c,#161d38)}
+  .tc-zoom .tc-bar{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:380px;margin:0 auto;opacity:0;transition:opacity .25s}
+  .tc-zoom.in .tc-bar{opacity:1}
+  .tc-zoom .tc-bar button{height:42px;padding:0 10px;white-space:nowrap;border-radius:999px;font-weight:700;font-size:14px;background:var(--panel);border:1.5px solid var(--line);color:var(--text)}
+  .tc-zoom .tc-bar button[hidden]{display:none}
+  @media (min-width:560px){.tc-zoom .tc-bar{display:flex;justify-content:center;max-width:none}.tc-zoom .tc-bar button{padding:0 18px}}
+  .tc-zoom .tc-bar .go{background:var(--gold);border-color:var(--gold);color:#1a1200}
+
+  /* ---- The binder: a full-screen book of four-sleeve pages. Laid out at 412 x 630 and scaled (--k) to the room there is. ---- */
+  html.bd-lock,html.bd-lock body{overflow:hidden}
+  .bd{position:fixed;inset:0;z-index:26;background:var(--bg);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:contain}
+  .bd[hidden]{display:none}
+  .bd button{-webkit-tap-highlight-color:transparent}
+  .bd-app{position:relative;height:100%;max-width:520px;margin:0 auto;overflow:hidden;--dock:72px;--sab:env(safe-area-inset-bottom,0px)}
+  .bd-app.visitor{--dock:0px}
+  .bd-sab{position:absolute;left:0;bottom:0;width:0;height:var(--sab);pointer-events:none}
+  .bd-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;z-index:4}
+  .bd-x{flex:none;width:38px;height:38px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--text);font-size:16px;font-weight:700}
+  .bd-ttl{min-width:0}
+  .bd-ttl h2{margin:0;font-size:20px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bd-ttl span{display:block;color:var(--muted);font-size:12.5px;font-weight:600}
+  .bd-stage{position:absolute;left:0;right:0;top:var(--top,64px);bottom:calc(var(--dock) + var(--sab) + 46px);z-index:3;transition:bottom .34s cubic-bezier(.2,.8,.2,1)}
+  .bd-app.turning .bd-stage{z-index:6}
+  .bd-book{position:absolute;left:50%;top:50%;width:412px;height:630px;margin:-315px 0 0 -206px;transform:scale(var(--k,1));perspective:2100px;perspective-origin:28% 46%;
+           touch-action:none;transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+  .bd-leaf{position:absolute;inset:0;transform-origin:13px 50%;-webkit-backface-visibility:hidden;backface-visibility:hidden;z-index:1}
+  .bd-leaf.is-top{z-index:3}
+  .bd-leaf.is-under{pointer-events:none}
+  .bd-book.flipping .bd-leaf.is-top{will-change:transform}
+  .bd-book.flipping .bd-shade,.bd-book.flipping .bd-dim{will-change:opacity}
+  .bd-paper{position:absolute;inset:0;border-radius:16px;background:linear-gradient(180deg,#1b2342,#11172e);box-shadow:inset 0 0 0 1px #38447a,0 14px 30px rgba(0,0,0,.45)}
+  .bd-paper::before{content:"";position:absolute;left:0;top:0;bottom:0;width:26px;border-radius:16px 0 0 16px;background:rgba(6,9,22,.55);box-shadow:inset -1px 0 0 #38447a}
+  .bd-hole{position:absolute;left:7px;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:#060914;box-shadow:inset 0 0 0 1px #5c6894}
+  .bd-hole.h1{top:16%}.bd-hole.h2{top:50%}.bd-hole.h3{top:84%}
+  .bd-pno{position:absolute;left:26px;right:0;bottom:11px;text-align:center;font-size:11px;font-weight:600;color:#7884aa}
+  .bd-shade{position:absolute;inset:0;border-radius:16px;pointer-events:none;z-index:6;opacity:var(--shade,0);background:linear-gradient(90deg,rgba(2,4,12,.15),rgba(2,4,12,.9))}
+  .bd-dim{position:absolute;inset:0;border-radius:16px;pointer-events:none;z-index:6;background:#02040c;opacity:var(--dim,0)}
+  .bd-cast{position:absolute;inset:0;border-radius:16px;overflow:hidden;z-index:2;pointer-events:none}
+  .bd-cast i{position:absolute;top:0;bottom:0;left:0;width:110px;opacity:0;background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,0))}
+  .bd-rings{position:absolute;inset:0;z-index:8;pointer-events:none}
+  .bd-rings i{position:absolute;left:-10px;width:31px;height:9px;margin-top:-4.5px;border-radius:5px;background:linear-gradient(180deg,#eef2fc,#8f9bbf 55%,#5d6990);box-shadow:0 2px 3px rgba(0,0,0,.55)}
+  .bd-rings i:nth-child(1){top:16%}.bd-rings i:nth-child(2){top:50%}.bd-rings i:nth-child(3){top:84%}
+  .bd-pockets{position:absolute;left:38px;top:43px;width:362px;display:grid;grid-template-columns:175px 175px;gap:14px 12px}
+  .bd-sleeve{position:relative;height:254px;border-radius:11px}
+  .bd-sleeve.active,.bd-sleeve.peek{z-index:5}
+  .bd-back{position:absolute;inset:0;border-radius:11px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.17)}
+  .bd-card{position:absolute;left:6px;top:12px;width:163px;height:234px;border-radius:9.4px;object-fit:cover;display:block;z-index:1;box-shadow:0 3px 8px rgba(0,0,0,.5);
+           transition:transform .3s cubic-bezier(.2,.9,.3,1.25);pointer-events:none}
+  .bd-sleeve.peek .bd-card{transform:translateY(-27%)}
+  .bd-front{position:absolute;inset:0;border-radius:11px;overflow:hidden;z-index:2;pointer-events:none;
+            background:linear-gradient(115deg,rgba(255,255,255,0) 7%,rgba(255,255,255,.085) 8%,rgba(255,255,255,.085) 30%,rgba(255,255,255,0) 31%,rgba(255,255,255,0) 45%,rgba(255,255,255,.05) 46%,rgba(255,255,255,.05) 53%,rgba(255,255,255,0) 54%)}
+  .bd-lip{position:absolute;left:0;top:0;width:175px;height:22px}
+  .bd-lip path{fill:none;stroke:rgba(255,255,255,.36);stroke-width:1}
+  .bd-sweep{position:absolute;top:-10%;bottom:-10%;left:0;width:46%;opacity:0;transform:translateX(-130%) skewX(-18deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.34),rgba(255,255,255,0))}
+  .bd-plus{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-22px 0 0 -13px;opacity:.55;
+           background:linear-gradient(#aab4d4,#aab4d4) center/100% 2.5px no-repeat,linear-gradient(#aab4d4,#aab4d4) center/2.5px 100% no-repeat}
+  .bd-sleeve.empty::after{content:"Empty";position:absolute;left:0;right:0;top:50%;margin-top:14px;text-align:center;font-size:11.5px;font-weight:600;color:#7884aa}
+  .bd-app.visitor .bd-plus,.bd-app.visitor .bd-sleeve.empty::after{display:none}
+  .bd-sleeve.target .bd-back{box-shadow:inset 0 0 0 2px var(--gold),0 0 0 5px rgba(240,180,41,.16);background:rgba(240,180,41,.07);animation:bdPulse 1.5s ease-in-out infinite}
+  .bd-sleeve.target .bd-plus{opacity:1;background:linear-gradient(var(--gold),var(--gold)) center/100% 2.5px no-repeat,linear-gradient(var(--gold),var(--gold)) center/2.5px 100% no-repeat}
+  .bd-sleeve.empty.target::after{content:"Pick a card below";color:var(--gold)}
+  @keyframes bdPulse{50%{box-shadow:inset 0 0 0 2px var(--gold),0 0 0 9px rgba(240,180,41,.06)}}
+  .bd-hit{position:absolute;inset:0;border-radius:11px;z-index:4;background:none}
+  .bd-pager{position:absolute;left:0;right:0;bottom:calc(var(--dock) + var(--sab));height:46px;display:flex;align-items:center;justify-content:center;gap:14px;z-index:4;transition:bottom .34s cubic-bezier(.2,.8,.2,1)}
+  .bd-nav{width:36px;height:36px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--text);font:700 19px/1 Outfit,sans-serif;padding-bottom:3px}
+  .bd-nav:disabled{opacity:.3;cursor:default}
+  .bd-where{min-width:112px;text-align:center;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+  .bd-act{display:none;height:36px;padding:0 16px;border-radius:999px;font-weight:700;font-size:13.5px;color:var(--text)}
+  .bd-act.out{background:var(--gold);color:#1a1200}
+  .bd-act.view{background:var(--panel);border:1.5px solid var(--line)}
+  .bd-pager.peeking .bd-nav,.bd-pager.peeking .bd-where{display:none}
+  .bd-pager.peeking .bd-act{display:block}
+  .bd-dock{position:absolute;left:0;right:0;bottom:0;height:calc(var(--dock) + var(--sab));z-index:5;background:#10162c;border-radius:20px 20px 0 0;box-shadow:0 -1px 0 var(--line),0 -12px 30px rgba(0,0,0,.35);
+           transition:height .34s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+  .bd-app.visitor .bd-dock{display:none}
+  .bd-dock-head{display:flex;align-items:center;gap:12px;width:100%;height:72px;padding:0 16px;text-align:left;color:var(--text);background:none}
+  .bd-fan{position:relative;flex:none;width:58px;height:46px}
+  .bd-fan img,.bd-fan b{position:absolute;left:18px;top:6px;width:24px;height:34.5px;border-radius:2.5px;object-fit:cover;box-shadow:0 2px 5px rgba(0,0,0,.6);transform-origin:50% 120%}
+  .bd-fan img:nth-child(1){transform:rotate(-16deg)}.bd-fan img:nth-child(2){transform:rotate(0deg)}.bd-fan img:nth-child(3){transform:rotate(16deg)}
+  .bd-fan b{border:1.5px dashed #56628c;box-shadow:none}
+  .bd-dock-text{flex:1;min-width:0}
+  .bd-dock-text strong{display:block;font:700 16px/1.2 Outfit,sans-serif}
+  .bd-dock-text span{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bd-dock.has-target .bd-dock-text span{color:var(--gold)}
+  .bd-chev{flex:none;width:34px;height:34px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;transition:transform .3s}
+  .bd-chev::before{content:"";width:9px;height:9px;border:solid var(--text);border-width:2px 0 0 2px;transform:translateY(2px) rotate(45deg)}
+  .bd-app.deck-open .bd-chev{transform:rotate(180deg)}
+  .bd-tray{display:flex;gap:10px;height:134px;padding:2px 16px 10px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+  .bd-tray::-webkit-scrollbar{display:none}
+  .bd-tcard{flex:none;width:86px;height:123.5px;border-radius:5px;position:relative;padding:0;background:none}
+  .bd-tcard img{width:100%;height:100%;border-radius:5px;object-fit:cover;display:block;box-shadow:0 4px 10px rgba(0,0,0,.5);pointer-events:none}
+  .bd-tray-empty{align-self:center;color:var(--muted);font-size:13px;padding:0 4px 18px}
+  .bd-ghost{position:fixed;left:0;top:0;z-index:60;border-radius:5.8%/4%;object-fit:cover;pointer-events:none;will-change:transform;filter:drop-shadow(0 16px 18px rgba(0,0,0,.55));background:linear-gradient(135deg,#28335c,#161d38)}
+  .bd-zoom{position:fixed;inset:0;z-index:70;display:none}
+  .bd-zoom.is-on{display:block}
+  .bd-veil{position:absolute;inset:0;width:100%;background:rgba(4,7,16,.9);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s}
+  .bd-zoom.is-in .bd-veil{opacity:1}
+  .bd-zoom img{position:fixed;left:0;top:0;border-radius:5.8%/4%;object-fit:cover;transform-origin:0 0;box-shadow:0 30px 60px rgba(0,0,0,.6)}
+  .bd-bar{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 22px);display:flex;justify-content:center;gap:10px;opacity:0;transition:opacity .25s}
+  .bd-zoom.is-in .bd-bar{opacity:1}
+  .bd-bar button{height:42px;padding:0 18px;border-radius:999px;font-weight:700;font-size:14px;background:var(--panel);border:1.5px solid var(--line);color:var(--text)}
+  .bd-bar button[hidden]{display:none}
+  .bd-bar .out{background:var(--gold);border-color:var(--gold);color:#1a1200}
+  @media (prefers-reduced-motion:reduce){.bd *,.tc-zoom *{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -1514,6 +1648,56 @@
   </div>
 </div>
 
+<!-- Trading cards: the sheet that saves a review as a card, one card up close, and the binder -->
+<div class="sheet-wrap" id="tcWrap">
+  <div class="sheet" role="dialog" aria-labelledby="tcTitle">
+    <h2 id="tcTitle">Trading card</h2>
+    <p id="tcNote"></p>
+    <div class="tc-prev"><img id="tcPrev" class="tc-wait" alt="" draggable="false"></div>
+    <div class="set-sub">Card shows</div>
+    <div class="chips" id="tcShow"><button class="chip" data-tcs="q" aria-pressed="true">Review quote</button><button class="chip" data-tcs="s" aria-pressed="true">Sub-ratings</button><button class="chip" data-tcs="y" aria-pressed="true">Game of the Year tag</button></div>
+    <div class="set-sub" style="padding-top:14px">Banner art focus</div>
+    <div class="chips" id="tcFocus"><button class="chip" data-tcf="top">Top</button><button class="chip" data-tcf="middle">Middle</button><button class="chip" data-tcf="bottom">Bottom</button></div>
+    <div class="set-sub" style="padding-top:14px">Review text size</div>
+    <div class="chips" id="tcText"><button class="chip" data-tct="s">Small</button><button class="chip" data-tct="m">Medium</button><button class="chip" data-tct="l">Large</button></div>
+    <div class="actions"><button class="cta ghost danger-btn" id="tcRemove" hidden>Remove from deck</button><button class="cta ghost" id="tcCancel">Cancel</button><button class="cta" id="tcSave">Add to my deck</button></div>
+  </div>
+</div>
+
+<div class="tc-zoom" id="tcZoom" role="dialog" aria-modal="true" aria-label="Trading card" hidden>
+  <button class="tc-veil" id="tcZoomVeil" aria-label="Close"></button>
+  <img id="tcZoomImg" alt="" draggable="false">
+  <div class="tc-bar"><button class="go" id="tcZoomSave">Save as image</button><button id="tcZoomOpts">Card options</button><button id="tcZoomGame">Game page</button><button id="tcZoomClose">Close</button></div>
+</div>
+
+<div class="bd" id="bd" role="dialog" aria-modal="true" aria-labelledby="bdTitle" hidden>
+  <div class="bd-app" id="bdApp">
+    <i class="bd-sab" id="bdSab"></i>
+    <header class="bd-top" id="bdTop"><button class="bd-x" id="bdClose" aria-label="Close the binder">&#10005;</button><div class="bd-ttl"><h2 id="bdTitle">Card binder</h2><span id="bdSub"></span></div></header>
+    <main class="bd-stage" id="bdStage">
+      <div class="bd-book" id="bdBook">
+        <div class="bd-leaf is-under" id="bdLeaf2"></div>
+        <div class="bd-cast"><i id="bdCast"></i></div>
+        <div class="bd-leaf is-top" id="bdLeaf1"></div>
+        <div class="bd-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+    </main>
+    <nav class="bd-pager" id="bdPager" aria-label="Pages">
+      <button class="bd-nav" id="bdPrev" aria-label="Previous page">&#8249;</button><span class="bd-where" id="bdWhere">Page 1 of 1</span><button class="bd-nav" id="bdNext" aria-label="Next page">&#8250;</button>
+      <button class="bd-act out" id="bdTakeOut">Take out</button><button class="bd-act view" id="bdViewCard">View card</button>
+    </nav>
+    <aside class="bd-dock" id="bdDock" aria-label="Your deck">
+      <button class="bd-dock-head" id="bdDockHead" aria-expanded="false" aria-controls="bdTray"><span class="bd-fan" id="bdFan" aria-hidden="true"></span><span class="bd-dock-text"><strong id="bdDockTitle">Deck</strong><span id="bdHint"></span></span><span class="bd-chev" aria-hidden="true"></span></button>
+      <div class="bd-tray" id="bdTray" role="list"></div>
+    </aside>
+    <div class="bd-zoom" id="bdZoom">
+      <button class="bd-veil" id="bdZoomVeil" aria-label="Close"></button>
+      <img id="bdZoomImg" alt="" draggable="false">
+      <div class="bd-bar"><button class="out" id="bdZoomOut">Take out of binder</button><button id="bdZoomClose">Close</button></div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1565,6 +1749,7 @@ const PRO_FEATURES = [
   { key:"cards",   name:"Review and list image styles",    desc:"Poster, Cinematic, Magazine and Collector card layouts for reviews and a Cinematic film poster for your lists, plus colors, backgrounds and patterns for every image you save.", built:true },
   { key:"shelves", name:"Two extra shelves on your profile", desc:"Your own titled Top 5s \u2014 \u201cBest soundtracks\u201d, \u201cComfort games\u201d, anything.", built:true },
   { key:"compare", name:"Comparison cards",                       desc:"Side-by-side review and profile images with people you follow.", built:true },
+  { key:"tcards",  name:"Trading cards and a binder",             desc:"Save any review as a collectible card, build a deck and arrange it in a binder anyone can flip through.", built:true, plain:true },
 ];
 // Gate: true if the current user is Pro; otherwise opens the Pro sheet and returns false.
 function requirePro(featureKey){ if (!LIVE) { toast("Pro needs the live site"); return false; } if (!me){ openAuth("signin"); return false; } if (isPro(me)) return true; openPro(featureKey); return false; }
@@ -1591,7 +1776,7 @@ const PRO_SHOT_SETS = { cards:   [["collector", "Collector card"], ["cinematic",
 let proSheet = null;                                                     // null: not looked for yet, "wait": looking, true: there, false: missing
 const proSheetUrl = () => (isNativeApp() ? "https://joystickd.com/" : "") + PRO_SHEET.file;   // the phone app has no copy of its own
 const proHasShot = n => proSheet === true && !!PRO_SHEET.at[n];
-const proHasPreview = f => f.built && (!PRO_SHOT_SETS[f.key] || PRO_SHOT_SETS[f.key].some(([n])=> proHasShot(n)));
+const proHasPreview = f => f.built && !f.plain && (!PRO_SHOT_SETS[f.key] || PRO_SHOT_SETS[f.key].some(([n])=> proHasShot(n)));
 function proFindShots(){ if (proSheet !== null) return; proSheet = "wait"; const im = new Image();
   im.onload = ()=>{ proSheet = im.naturalWidth === PRO_SHEET.w && im.naturalHeight === PRO_SHEET.h; if (!proSheet) return;
     if (!proTouched && !proOpenKey && PRO_FEATURES.some(f=> f.key === proHighlight && proHasPreview(f))) proOpenKey = proHighlight;   // arrived from that feature
@@ -4595,7 +4780,7 @@ function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("sh
 // a step to the browser's history, so Back and Forward walk through Joystickd and a copied address opens the same screen.
 // Sub-tabs (a profile's Reviews, a game's Reviews) change the address without adding a step. It all hangs off render():
 // the address is worked out from what is on screen, so no tap handler has to know about it.
-const PROFILE_TABS = ["overview","games","reviews","platinums","stats","wishlist","lists","awards"], GAME_TABS = ["overview","reviews"];
+const PROFILE_TABS = ["overview","games","reviews","platinums","stats","wishlist","lists","awards","cards"], GAME_TABS = ["overview","reviews"];
 const route = { started:false, n:0, key:null, url:null, popping:false, selfPops:0, backish:false, stack:[], mem:{} };
 let routeWantList = null;            // a list to open once the profile it belongs to has loaded
 try { history.scrollRestoration = "manual"; } catch(e){}
@@ -5320,7 +5505,7 @@ async function loadOtherProfile(username){
   await refreshGames(Object.keys(L2).map(Number));
   let excluded = null; if (me?.isAdmin){ const { data: ex } = await sb.rpc("is_excluded", { target:p.id }); excluded = !!ex; }
   notePro(p);
-  return { id:p.id, username:p.username, bio:p.bio||"", founder:!!p.founder, badgeLayout:p.badge_layout||null, emblemUrl:p.emblem_url||null, emblemName:p.emblem_name||null, emblemDesc:p.emblem_desc||null, hidePlats:!!p.hide_plats, proUntil:p.pro_until||null, theme:p.theme||null, shelves: Array.isArray(p.shelves) ? p.shelves : [], logs:L2, top5:T2, ballot:B2, runners:R2, counts:fc, wishlist:W2, excluded, lists: LS.error ? [] : (LS.data||[]) };
+  return { id:p.id, username:p.username, bio:p.bio||"", founder:!!p.founder, badgeLayout:p.badge_layout||null, emblemUrl:p.emblem_url||null, emblemName:p.emblem_name||null, emblemDesc:p.emblem_desc||null, hidePlats:!!p.hide_plats, proUntil:p.pro_until||null, theme:p.theme||null, deck: cleanDeck(p.deck), shelves: Array.isArray(p.shelves) ? p.shelves : [], logs:L2, top5:T2, ballot:B2, runners:R2, counts:fc, wishlist:W2, excluded, lists: LS.error ? [] : (LS.data||[]) };
 }
 async function renderProfile(app){
   const wantOther = LIVE && view.user && view.user.toLowerCase()!==me?.username?.toLowerCase();
@@ -5447,7 +5632,7 @@ function profileStats(P, isMe){
     ${tens.length ? `<section class="ssec"><h2>${isMe?"Your":"Their"} 10s</h2><div class="g">${tens.length} game${tens.length===1?"":"s"} ${isMe?"you":"they"} called perfect</div><div class="slist">${tens.sort((a,b)=> bestDate(L[b]).localeCompare(bestDate(L[a]))).map(chip).join("")}</div></section>` : ""}`;
 }
 // My own profile as the same shape renderLogs / saveProfileImage expect for anyone else.
-const myProfileObj = () => ({ id: me?.id, username: me?.username || "Hellgates666", bio: me?.bio || "", founder: !!me?.founder, badgeLayout: me?.badgeLayout||null, emblemUrl: me?.emblemUrl||null, emblemName: me?.emblemName||null, emblemDesc: me?.emblemDesc||null, hidePlats: !!me?.hidePlats, proUntil: me?.proUntil||null, theme: me?.theme||null, shelves: me?.shelves||[], logs, top5, ballot: ballots.me, runners: myRunners, wishlist, lists: myLists });
+const myProfileObj = () => ({ id: me?.id, username: me?.username || "Hellgates666", bio: me?.bio || "", founder: !!me?.founder, badgeLayout: me?.badgeLayout||null, emblemUrl: me?.emblemUrl||null, emblemName: me?.emblemName||null, emblemDesc: me?.emblemDesc||null, hidePlats: !!me?.hidePlats, proUntil: me?.proUntil||null, theme: me?.theme||null, shelves: me?.shelves||[], deck: me ? myDeck() : null, logs, top5, ballot: ballots.me, runners: myRunners, wishlist, lists: myLists });
 function renderLogs(app, P, isMe){
   const logs = P.logs, top5 = P.top5;
   { const t = themeFor(P.id, P); if (t && t.bg !== "navy") applyPageBg(t.bg); }
@@ -5463,7 +5648,8 @@ function renderLogs(app, P, isMe){
   const max = Math.max(1,...counts);
 
   const wishIds = Object.keys(P.wishlist||{}).sort((a,b)=> (P.wishlist[b]||"").localeCompare(P.wishlist[a]||""));
-  const TABS = [["overview","Overview",null],["games","All games",rated||null],["reviews","Reviews",reviewIds.length],["platinums","Platinums",platTotal],...((isMe || isPro(P)) ? [["stats","Stats",null]] : []),["wishlist","Wishlist",wishIds.length||null],["lists","Lists",(P.lists||[]).length||null],["awards","Game awards",awardYears||null]];
+  const TABS = [["overview","Overview",null],["games","All games",rated||null],["reviews","Reviews",reviewIds.length],["platinums","Platinums",platTotal],...((isMe || isPro(P)) ? [["stats","Stats",null]] : []),["wishlist","Wishlist",wishIds.length||null],["lists","Lists",(P.lists||[]).length||null],["awards","Game awards",awardYears||null],...((isMe || (isPro(P) && tcIds(P).length)) ? [["cards","Cards",(isPro(P) && tcIds(P).length)||null]] : [])];
+  if (profileTab==="cards" && !TABS.some(t=> t[0]==="cards")) profileTab = "overview";
   if (LIVE){
     if (isMe) refreshFollows();                     // keeps the Followers/Following counts current while the app stays open
     const loaded = !isMe && profFollows.for===P.id;
@@ -5554,6 +5740,7 @@ function renderLogs(app, P, isMe){
     ? `<div class="grid">${wishIds.slice(0, pageOf("wishlist")).map(id=>{ const g=getGame(+id); return g ? card(g, fmtDate((P.wishlist[id]||"").slice(0,10)) || undefined) : ""; }).join("")}</div>${moreBtn("wishlist", wishIds.length)}`
     : `<div class="empty small">${isMe ? "Nothing wishlisted yet. Tap ☆ Wishlist on any game." : "Nothing wishlisted yet."}</div>`;
   else if (profileTab==="lists") body = listsTab(P, isMe);
+  else if (profileTab==="cards") body = profileCards(P, isMe);
   else if (profileTab==="following") body = followListTab(P, isMe, "following");
   else if (profileTab==="followers") body = followListTab(P, isMe, "followers");
   else if (profileTab==="reports") body = reportsTab();
@@ -5578,6 +5765,7 @@ function renderLogs(app, P, isMe){
     ${body}`);
   app.querySelectorAll("[data-ptab]").forEach(b=> b.onclick = ()=>{ profileTab=b.dataset.ptab; shown={}; listView=null; render(); });
   ptabsSetup(P.id);
+  if (profileTab==="cards") wireCards(P, isMe);
   $("#statsPro") && ($("#statsPro").onclick = ()=> openPro("stats"));
   app.querySelectorAll("[data-osave]").forEach(b=> b.onclick = ()=>{ const id=+b.dataset.osave, g=getGame(id); if (g && logs[id]) chooseReviewImage(g, logs[id], { id: P.id, username: P.username, ballot: P.ballot || {} }); });
   app.querySelectorAll("[data-more]").forEach(b=> b.onclick = ()=>{ const t=b.dataset.more; shown[t]=pageOf(t)+PAGE; render(); });
@@ -7362,7 +7550,7 @@ async function renderGame(app){
         ${gameTab==="reviews" ? gameReviews(g) : `
         ${g.blurb ? `<p class="desc">${esc(g.blurb)}</p>` : ""}
         ${l ? `
-          <div class="gact"><button class="cta ghost" id="logBtn">Edit your log</button>${(l.review||"").trim() ? `<button class="cta ghost" data-saveimg="${g.id}" title="Save a shareable picture of this review">⤓ Save as image</button>` : ""}</div>
+          <div class="gact"><button class="cta ghost" id="logBtn">Edit your log</button>${(l.review||"").trim() ? `<button class="cta ghost" data-saveimg="${g.id}" title="Save a shareable picture of this review">⤓ Save as image</button>` : ""}${l.rating!=null ? `<button class="cta ghost" data-tcard="${g.id}" title="Make this review a collectible card in your deck">${me && myDeck().cards[g.id] ? "\u2713 In your deck" : "Save as trading card"}</button>` : ""}</div>
           ${logCard(l, g, ballots.me, true, me?.id)}` : ""}
         <div class="gact">${l ? "" : `<button class="cta" id="logBtn">Log this game</button>`}${LIVE ? `<button class="cta ghost ${wishlist[g.id]?"wished":""}" id="wishBtn">${wishlist[g.id] ? "★ Wishlisted" : "☆ Wishlist"}</button>` : ""}<button class="cta ghost" id="shareGameBtn" title="Share this game's page">Share</button>${(LIVE && me && logs[g.id] && (friendLogs[g.id]||[]).length) ? `<button class="cta ghost" id="cmpGameBtn" title="Side-by-side with people you follow">Compare <span class="protag">Pro</span></button>` : ""}${userAverage(g.id) ? `<button class="cta ghost" id="commImgBtn" title="Save a picture of the community's ratings for this game">⤓ Community image</button>` : ""}</div>
         ${(()=>{ if (!LIVE || !me) return "";
@@ -7995,7 +8183,9 @@ async function saveReviewMagazine(g, saved, who){
 // quote from the written review, and the reviewer. The card colour, highlight colour, backdrop and score style come from
 // the saver's Image style, like the other Pro layouts. The art window uses the "Banner art focus" setting, and the sheet's
 // "Collector card shows" switches can leave out the quote and the sub-ratings.
-async function saveReviewCollector(g, saved, who){
+// pv (trading cards): draw the card alone at pv.scale with pv.show / pv.focus / pv.text in place of the sheet's settings,
+// and hand back the canvas instead of saving a picture. Without pv nothing here is different from before.
+async function saveReviewCollector(g, saved, who, pv){
   try { await document.fonts.ready; } catch(e){}
   const l = saved ? logForExport(saved) : sheetLog();
   const author = who || { id: me?.id, username: me?.username || "a Joystickd player", ballot: ballots.me };
@@ -8003,13 +8193,13 @@ async function saveReviewCollector(g, saved, who){
   const ct = cardThemeFor(me?.id, me);                                          // saver's Image style
   // The card fills the whole picture (the four bits outside its rounded corners are black) unless the sheet's "Backdrop"
   // switch is on. A fixed image size (letter, square, 4:5) always gets the backdrop: the card can't fill another shape.
-  const FILL = !collShow.bg && !REV_FORMATS[revFormat];
+  const FILL = pv ? true : !collShow.bg && !REV_FORMATS[revFormat];
   const X0 = FILL ? 0 : 54, Y0 = FILL ? 0 : 52, CW = 972, CH = 1396, W = CW + 2*X0, H = CH + 2*Y0, R = 56, T = 24;
-  const art = g.cover ? await loadCoverMax(g.cover) : null;
+  const art = !g.cover ? null : pv && pv.lite ? await loadImg(coverHi(g.cover), true, 6000) : await loadCoverMax(g.cover);
   const trophy = l.platinum ? await loadImg(`${TROPHY_BASE}${l.rating!=null && l.rating>=1 ? l.rating : 10}.png`, true) : null;
   // The card has room for one award, so it carries the Game of the Year tag only (sheet: "Collector card shows").
-  const tags = (collShow.goty && (!saved || saved.showAwards!==false)) ? awardsFor(author.ballot || {}, g.id).filter(t=> t.key === "goty").slice(0, 1) : [];
-  const c = document.createElement("canvas"), x = c.getContext("2d"), S = Math.min(2.5, exportScale(W, H)); c.width = W*S; c.height = H*S; x.scale(S, S);
+  const tags = ((pv ? pv.show.goty : collShow.goty) && (!saved || saved.showAwards!==false)) ? awardsFor(author.ballot || {}, g.id).filter(t=> t.key === "goty").slice(0, 1) : [];
+  const c = document.createElement("canvas"), x = c.getContext("2d"), S = pv ? pv.scale : Math.min(2.5, exportScale(W, H)); c.width = W*S; c.height = H*S; x.scale(S, S);
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
   // ---- colours: the foil is the rating's colour ----
   const cols = l.rating!=null ? ratingColors(snapHalf(+l.rating)) : ["#e3e9f4", "#7f8ba5"], cA = cols[0], cB = cols[cols.length-1];
@@ -8061,11 +8251,11 @@ async function saveReviewCollector(g, saved, who){
   const AT = FY + (titleLines.length === 1 ? 124 : 124 + ts - 6);
 
   // ---- what goes under the art, measured first so the art can take the rest ----
-  const rated = collShow.subs ? SUBS.filter(sc=> l.subs[sc.key]!=null) : [], ROW = 44, statsH = rated.length ? Math.ceil(rated.length/2)*ROW + 14 : 0;   // (sheet: "Collector card shows")
+  const rated = (pv ? pv.show.subs : collShow.subs) ? SUBS.filter(sc=> l.subs[sc.key]!=null) : [], ROW = 44, statsH = rated.length ? Math.ceil(rated.length/2)*ROW + 14 : 0;   // (sheet: "Collector card shows")
   const platBits = l.platinum ? [`Platinum${platNumText(l) ? " " + platNumText(l) : ""}`].concat(l.showPlatStats ? [l.platDiff!=null ? `difficulty ${l.platDiff}/10` : null, l.platFun!=null ? `enjoyability ${l.platFun}/10` : null, l.platHours!=null ? `${l.platHours} hrs` : null].filter(Boolean) : []) : tagsOf(g).slice(0, 4);
   const barH = platBits.length ? 60 : 0, footTop = FY + FH - 104;
-  const QF = { s: 22, m: 25, l: 28 }[revTextSize] || 25, QLH = Math.round(QF*1.52); x.font = `500 ${QF}px Manrope, sans-serif`;   // follows the sheet's "Review text size"
-  const quoteAll = collShow.quote && l.review ? wrapText(x, l.review.replace(/\s+/g, " ").trim(), AW - 74) : [];
+  const QF = { s: 22, m: 25, l: 28 }[pv ? pv.text : revTextSize] || 25, QLH = Math.round(QF*1.52); x.font = `500 ${QF}px Manrope, sans-serif`;   // follows the sheet's "Review text size"
+  const quoteAll = (pv ? pv.show.quote : collShow.quote) && l.review ? wrapText(x, l.review.replace(/\s+/g, " ").trim(), AW - 74) : [];
   const under0 = (barH ? barH/2 + 18 : 22) + statsH;
   const maxQ = Math.max(3, Math.min(8, Math.floor((footTop - AT - (art ? 650 : 540) - under0 - 6 - 66)/QLH)));   // the excerpt gives way so the art keeps its size
   const quote = quoteAll.slice(0, maxQ), cut = quoteAll.length > maxQ; if (cut) quote[maxQ-1] = clipText(quote[maxQ-1] + " " + (quoteAll[maxQ] || ""), AW - 74 - 4).replace(/\u2026?$/, "\u2026");
@@ -8075,7 +8265,7 @@ async function saveReviewCollector(g, saved, who){
   // ---- art window ----
   x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 16*S; x.shadowOffsetY = 6*S; x.fillStyle = "#000"; rr(AX, AT, AW, AH, 22); x.fill(); x.restore();
   x.save(); rr(AX, AT, AW, AH, 22); x.clip();
-  if (art){ const sc = Math.max(AW/art.width, AH/art.height), dw = art.width*sc, dh = art.height*sc; x.drawImage(art, AX + (AW - dw)/2, AT - (dh - AH)*({ top: .06, middle: .5, bottom: .94 }[revHeroFocus] ?? .06), dw, dh); }
+  if (art){ const sc = Math.max(AW/art.width, AH/art.height), dw = art.width*sc, dh = art.height*sc; x.drawImage(art, AX + (AW - dw)/2, AT - (dh - AH)*({ top: .06, middle: .5, bottom: .94 }[pv ? pv.focus : revHeroFocus] ?? .06), dw, dh); }
   else { const gr = x.createLinearGradient(AX, AT, AX + AW, AT + AH); gr.addColorStop(0, dark(fA, .35)); gr.addColorStop(1, dark(fB, .7)); x.fillStyle = gr; x.fillRect(AX, AT, AW, AH);
     x.fillStyle = "rgba(255,255,255,.16)"; x.font = "800 170px Outfit, sans-serif"; x.textAlign = "center"; x.fillText(initials(g.title) || "?", AX + AW/2, AT + AH/2 + 58); x.textAlign = "left"; }
   { const v = x.createLinearGradient(0, AT + AH*.5, 0, AT + AH); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(4,6,12,.72)"); x.fillStyle = v; x.fillRect(AX, AT + AH*.5, AW, AH*.5);
@@ -8153,9 +8343,401 @@ async function saveReviewCollector(g, saved, who){
     for (let i = 0; i < id.data.length; i += 4){ s = (s*1664525 + 1013904223) >>> 0; const v = s >>> 24; id.data[i] = id.data[i+1] = id.data[i+2] = v; id.data[i+3] = 255; } nx.putImageData(id, 0, 0);
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "soft-light"; x.globalAlpha = .07; x.fillStyle = x.createPattern(n, "repeat"); x.fillRect(0, 0, c.width, c.height); x.restore(); }
 
+  if (pv) return c;
   const blob = await new Promise(res=> fitCanvasToFormat(c, W, H, S, ct).toBlob(res, "image/jpeg", 0.92)); if (!blob){ toast("Couldn't create the image"); return; }
   await deliverImage(blob, `joystickd-${(g.title||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-collector.jpg`);
 }
+
+// =====================================================================================================================
+// Trading cards. A Pro member saves a review as a collectible card ("Save as trading card" on a game they have rated).
+// The card joins their deck, which is the last tab of their profile, and can be arranged in a binder: pages of four
+// sleeves, turned like a book. Anyone can look at a member's deck and flip through their binder.
+//   profiles.deck = { v, cards: { gameId: { q, s, y, f, t, at } }, pages: [[gameId|null x4], ...] }
+//     q/s/y: show the review quote / the sub-ratings / the Game of the Year tag;  f: banner art focus;  t: review text size;
+//     at: the day it was added. One card per game; saving again replaces it.
+// A card is never a stored picture: it is drawn from the member's current log by the Collector card code
+// (saveReviewCollector with its "pv" argument), so it changes when the rating or the review does.
+// =====================================================================================================================
+const TC_MAX = 300, BD_MAX_PAGES = 25, TC_SCALE = .55;
+const tcBlank = () => ({ cards: {}, pages: [] });
+function cleanDeck(d){
+  const out = tcBlank(); if (!d || typeof d !== "object") return out;
+  const cards = d.cards && typeof d.cards === "object" ? d.cards : {};
+  Object.keys(cards).slice(0, TC_MAX).forEach(id=>{ const c = cards[id]; if (!c || typeof c !== "object" || !/^[\w-]{1,40}$/.test(id)) return;
+    out.cards[id] = { q: c.q ? 1 : 0, s: c.s ? 1 : 0, y: c.y ? 1 : 0, f: ["top", "middle", "bottom"].includes(c.f) ? c.f : "top", t: ["s", "m", "l"].includes(c.t) ? c.t : "m", at: typeof c.at === "string" ? c.at.slice(0, 10) : "" }; });
+  const seen = new Set();
+  (Array.isArray(d.pages) ? d.pages : []).slice(0, BD_MAX_PAGES).forEach(p=> out.pages.push([0, 1, 2, 3].map(i=>{ const k = Array.isArray(p) && p[i] != null ? String(p[i]) : null; if (!k || !out.cards[k] || seen.has(k)) return null; seen.add(k); return k; })));
+  while (out.pages.length && out.pages[out.pages.length - 1].every(c=> c == null)) out.pages.pop();          // kept without empty pages at the end
+  return out;
+}
+const myDeck = () => me ? (me.deck || (me.deck = tcBlank())) : tcBlank();
+const deckOf = P => P && me && P.id === me.id ? myDeck() : (P && P.deck) || tcBlank();
+const tcIds = P => Object.keys(deckOf(P).cards).filter(id=> P.logs && P.logs[id] && P.logs[id].rating != null && P.logs[id].game);   // a card needs its log
+let tcSaveTimer = null;
+async function saveDeck(){
+  clearTimeout(tcSaveTimer); tcSaveTimer = null; if (!me) return false; const d = me.deck = cleanDeck(myDeck()); if (!LIVE) return true;
+  const { error } = await sb.from("profiles").update({ deck: Object.keys(d.cards).length ? { v: 1, cards: d.cards, pages: d.pages } : null }).eq("id", me.id);
+  if (!error) return true;
+  if (/PRO_REQUIRED/.test(error.message || "")){ openPro("tcards"); return false; }
+  if (/deck/i.test(error.message || "") && /column|schema/i.test(error.message || "")){ toast("Trading cards aren't set up in the database yet"); return false; }
+  dbFail(error); return false;
+}
+const saveDeckSoon = () => { clearTimeout(tcSaveTimer); tcSaveTimer = setTimeout(saveDeck, 900); };
+window.addEventListener("pagehide", ()=>{ if (tcSaveTimer) saveDeck(); });
+
+// ---- pictures of cards: drawn one at a time, kept for the visit, so a card is drawn once however often it is shown ----
+const tcShots = new Map(), tcUrls = new Map(); let tcQueue = Promise.resolve();
+const tcHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const tcPv = (o, scale) => ({ show: { quote: !!o.q, subs: !!o.s, goty: !!o.y }, focus: o.f, text: o.t, scale, lite: scale <= 1 });
+function tcKey(P, id, o, scale){
+  const l = (P.logs && P.logs[id]) || {}, g = l.game || {}; let sig = ""; try { sig = JSON.stringify([Object.assign({}, l, { game: 0 }), g.title, g.cover, g.year, g.dev, themeFor(P.id, P), P.ballot || 0, P.username]); } catch(e){}
+  return [P.id, id, scale, o.q, o.s, o.y, o.f, o.t, tcHash(sig)].join(":");
+}
+function tcShot(P, id, o, scale){
+  const key = tcKey(P, id, o, scale), had = tcShots.get(key); if (had) return had;
+  const l = P.logs && P.logs[id], g = l && l.game, mine = !!me && P.id === me.id;
+  const p = tcQueue.then(async ()=>{ if (!g) return null;
+    try { const c = await saveReviewCollector(g, Object.assign({}, l, { game: g }), mine ? undefined : { id: P.id, username: P.username, ballot: P.ballot || {} }, tcPv(o, scale)); if (!c || !c.toBlob) return null;
+      const blob = await new Promise(r=> c.toBlob(r, "image/jpeg", .9)); c.width = c.height = 0; if (!blob) return null; const u = URL.createObjectURL(blob); tcUrls.set(key, u); return u; }
+    catch(err){ console.warn("trading card", err); return null; } });
+  tcQueue = p.catch(()=> null); tcShots.set(key, p);
+  if (tcShots.size > 320){ const k = tcShots.keys().next().value, old = tcShots.get(k); tcShots.delete(k); old.then(u=>{ if (u){ URL.revokeObjectURL(u); tcUrls.delete(k); } }); }
+  return p;
+}
+const tcIO = "IntersectionObserver" in window ? new IntersectionObserver(es=> es.forEach(e=>{ if (e.isIntersecting){ tcIO.unobserve(e.target); if (e.target._tcGo) e.target._tcGo(); } }), { rootMargin: "500px" }) : null;
+const tcImg = (P, id, cls, lazy) => { const o = deckOf(P).cards[id], u = o ? tcUrls.get(tcKey(P, id, o, TC_SCALE)) : ""; return `<img class="${cls}${u ? "" : " tc-wait"}" data-tcimg="${esc(String(id))}"${lazy ? ' data-tclazy="1"' : ""}${u ? ` src="${u}"` : ""} alt="${esc(((P.logs[id] || {}).game || {}).title || "Game")} trading card" decoding="sync" draggable="false">`; };
+// give every card picture under root its image: at once, or when it scrolls near the screen
+function tcFill(root, P){
+  root.querySelectorAll("img[data-tcimg]").forEach(im=>{ if (im.dataset.tcdone || im.getAttribute("src")) return; const id = im.dataset.tcimg, o = deckOf(P).cards[id]; if (!o) return; im.dataset.tcdone = "1";
+    const go = () => tcShot(P, id, o, TC_SCALE).then(u=>{ if (u && im.isConnected){ im.src = u; im.classList.remove("tc-wait"); } });
+    if (tcIO && im.dataset.tclazy){ im._tcGo = go; tcIO.observe(im); } else go(); });
+}
+function tcMove(node, from, to, ms, ease){ if (matchMedia("(prefers-reduced-motion: reduce)").matches || !node.animate){ node.style.transform = to; return Promise.resolve(); }
+  const a = node.animate([{ transform: from }, { transform: to }], { duration: ms, easing: ease || "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); return a.finished.catch(()=>{}).then(()=>{ node.style.transform = to; a.cancel(); }); }
+
+// ---- the Cards tab ----
+function profileCards(P, isMe){
+  const icon = `<div style="font-size:34px">\uD83C\uDCCF</div>`;
+  if (!isPro(P)) return `<div class="slock">${icon}<h3>Trading cards <span class="protag">Pro</span></h3><p>Turn any review into a collectible card, build a deck and arrange it in a binder you can flip through.</p><button class="cta" id="tcPro">See Joystickd Pro</button></div>`;
+  const D = deckOf(P), ids = tcIds(P), page = {}; D.pages.forEach((p, i)=> p.forEach(id=>{ if (id != null) page[id] = i + 1; }));
+  if (!ids.length) return `<div class="slock">${icon}<h3>${isMe ? "No cards yet" : esc(P.username) + " has no cards yet"}</h3><p>${isMe ? "Open a game you have rated and choose \u201cSave as trading card\u201d. Every card you save joins your deck here, ready to arrange in your binder." : "Cards saved from reviews show up here."}</p></div>`;
+  const order = ids.slice().sort((a, b)=> (D.cards[b].at || "").localeCompare(D.cards[a].at || "") || String(P.logs[a].game.title).localeCompare(String(P.logs[b].game.title)));
+  const inB = ids.filter(id=> page[id]).length, pages = D.pages.length, t = themeFor(P.id, P);
+  return `<div class="tc-tab"${t && t.accent ? ` style="--acc:${t.accent}"` : ""}>
+    ${isMe || inB ? `<button class="tc-cover" id="tcOpen"><span class="tc-cover-rings" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="tc-cover-label"><b>${esc(P.username)}</b><em>Card binder</em></span>
+      <span class="tc-cover-meta">${inB ? `${inB} card${inB === 1 ? "" : "s"} on ${pages} page${pages === 1 ? "" : "s"}` : "Empty. Open it to add cards from your deck"}</span>
+      <span class="tc-cover-open">Open binder</span></button>` : ""}
+    <div class="tc-deck-h"><h2>Deck</h2><span>${ids.length} card${ids.length === 1 ? "" : "s"}</span></div>
+    <div class="tc-grid">${order.map(id=> `<button class="tc-cell" data-tcview="${esc(id)}">${tcImg(P, id, "tc-thumb", true)}${page[id] ? `<span class="tc-in">p. ${page[id]}</span>` : ""}</button>`).join("")}</div></div>`;
+}
+function wireCards(P, isMe){
+  const root = $("#app"), pro = $("#tcPro"), open = $("#tcOpen"); if (pro) pro.onclick = ()=> openPro("tcards"); if (open) open.onclick = ()=> Binder.open(P, isMe);
+  root.querySelectorAll("[data-tcview]").forEach(b=> b.onclick = ()=> tcView(P, b.dataset.tcview, b, isMe)); tcFill(root, P);
+}
+
+// ---- one card up close (from the deck) ----
+let tcZ = null;
+function tcView(P, id, fromEl, isMe){
+  const l = P.logs[id], g = l && l.game, o = deckOf(P).cards[id]; if (!g || !o || tcZ) return; const w = $("#tcZoom"), im = $("#tcZoomImg");
+  const thumb = fromEl && fromEl.querySelector("img"), r = (thumb || fromEl).getBoundingClientRect();
+  $("#tcZoomSave").hidden = $("#tcZoomOpts").hidden = !isMe; w.hidden = false;
+  const room = w.querySelector(".tc-bar").getBoundingClientRect().top - 32;                                  // the card sits between the top of the screen and the buttons
+  const W = Math.max(120, Math.min(innerWidth - 40, 440, room * 972 / 1396)), H = W * 1396 / 972, L = (innerWidth - W) / 2, T = 16 + Math.max(0, (room - H) / 2);
+  tcZ = { P, id, g, isMe, r, W, L, T, thumb };
+  im.style.width = W + "px"; im.style.height = H + "px"; im.alt = g.title + " trading card"; if (thumb && thumb.getAttribute("src")) im.src = thumb.src; else im.removeAttribute("src");
+  w.offsetWidth; w.classList.add("in"); if (thumb) thumb.style.visibility = "hidden";
+  tcMove(im, `translate(${r.left}px,${r.top}px) scale(${r.width / W})`, `translate(${L}px,${T}px) scale(1)`, 360);
+  tcShot(P, id, o, 1.3).then(u=>{ if (u && tcZ && tcZ.id === id) im.src = u; });                                        // a sharper picture once it is drawn
+}
+function tcViewClose(){
+  if (!tcZ) return Promise.resolve(); const z = tcZ, w = $("#tcZoom"), im = $("#tcZoomImg"); tcZ = null; w.classList.remove("in");
+  const r = z.thumb && z.thumb.isConnected ? z.thumb.getBoundingClientRect() : z.r;
+  return tcMove(im, `translate(${z.L}px,${z.T}px) scale(1)`, `translate(${r.left}px,${r.top}px) scale(${r.width / z.W})`, 260, "cubic-bezier(.4,0,.2,1)").then(()=>{ w.hidden = true; if (z.thumb) z.thumb.style.visibility = ""; });
+}
+async function tcSaveImage(P, id){
+  const l = P.logs[id], g = l && l.game, o = deckOf(P).cards[id]; if (!g || !o) return; toast("Building your card\u2026");
+  try { const c = await saveReviewCollector(g, Object.assign({}, l, { game: g }), undefined, Object.assign(tcPv(o, Math.min(2.5, exportScale(972, 1396))), { lite: false })); if (!c) return;
+    const blob = await new Promise(r=> c.toBlob(r, "image/jpeg", .92)); if (!blob){ toast("Couldn't create the image"); return; }
+    await deliverImage(blob, `joystickd-${(g.title || "game").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}-card.jpg`); }
+  catch(e){ console.error(e); toast("Couldn't create the image"); }
+}
+
+// ---- the sheet: save a review as a card, change a card's options, or take it out of the deck ----
+let tcEdit = null;
+function openTcSheet(g){
+  if (!me){ if (LIVE) openAuth("signin"); else toast("Sign in to make trading cards"); return; }
+  const l = logs[g.id]; if (!l || l.rating == null){ toast("Rate the game first"); return; }
+  const had = myDeck().cards[g.id];
+  tcEdit = { g, had: !!had, o: had ? Object.assign({}, had) : { q: collShow.quote ? 1 : 0, s: collShow.subs ? 1 : 0, y: collShow.goty ? 1 : 0, f: ["top", "middle", "bottom"].includes(revHeroFocus) ? revHeroFocus : "top", t: ["s", "m", "l"].includes(revTextSize) ? revTextSize : "m", at: "" } };
+  paintTcSheet(); $("#tcWrap").classList.add("open");
+}
+function paintTcSheet(){
+  if (!tcEdit) return; const { g, o, had } = tcEdit, l = logs[g.id] || {}, hasRev = !!(l.review || "").trim(), hasSubs = Object.keys(l.subs || {}).some(k=> l.subs[k] != null);
+  $("#tcTitle").textContent = had ? "Your trading card" : "Save as trading card";
+  $("#tcNote").textContent = had ? "This card is in your deck. It always shows your current rating and review." : "The card joins your deck on your profile's Cards tab, ready for your binder.";
+  $("#tcShow").querySelectorAll("[data-tcs]").forEach(b=>{ const k = b.dataset.tcs, on = !!o[k]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.classList.toggle("off", (k === "q" && !hasRev) || (k === "s" && !hasSubs)); });
+  $("#tcFocus").querySelectorAll("[data-tcf]").forEach(b=> b.classList.toggle("on", b.dataset.tcf === o.f));
+  $("#tcText").querySelectorAll("[data-tct]").forEach(b=> b.classList.toggle("on", b.dataset.tct === o.t));
+  $("#tcSave").textContent = had ? "Save changes" : "Add to my deck"; $("#tcRemove").hidden = !had;
+  const im = $("#tcPrev"), P = myProfileObj(), want = tcKey(P, g.id, o, TC_SCALE); im.dataset.want = want; im.alt = g.title + " trading card";
+  const u = tcUrls.get(want); if (u){ im.src = u; im.classList.remove("tc-wait"); } else { im.classList.add("tc-wait"); tcShot(P, g.id, o, TC_SCALE).then(x=>{ if (x && im.dataset.want === want){ im.src = x; im.classList.remove("tc-wait"); } }); }
+}
+function tcInit(){
+  const w = $("#tcWrap"); if (!w) return; const shut = ()=>{ w.classList.remove("open"); tcEdit = null; };
+  w.addEventListener("click", e=>{ if (e.target === w) shut(); }); $("#tcCancel").onclick = shut;
+  $("#tcShow").onclick = e=>{ const b = e.target.closest("[data-tcs]"); if (b && tcEdit){ tcEdit.o[b.dataset.tcs] = tcEdit.o[b.dataset.tcs] ? 0 : 1; paintTcSheet(); } };
+  $("#tcFocus").onclick = e=>{ const b = e.target.closest("[data-tcf]"); if (b && tcEdit){ tcEdit.o.f = b.dataset.tcf; paintTcSheet(); } };
+  $("#tcText").onclick = e=>{ const b = e.target.closest("[data-tct]"); if (b && tcEdit){ tcEdit.o.t = b.dataset.tct; paintTcSheet(); } };
+  $("#tcSave").onclick = async ()=>{ if (!tcEdit || !requirePro("tcards")) return; const { g, o, had } = tcEdit, d = myDeck();
+    if (!had && Object.keys(d.cards).length >= TC_MAX){ toast(`A deck holds up to ${TC_MAX} cards`); return; }
+    const before = d.cards[g.id]; d.cards[g.id] = Object.assign({}, o, { at: o.at || new Date().toISOString().slice(0, 10) });
+    if (!(await saveDeck())){ const now = myDeck(); if (before) now.cards[g.id] = before; else delete now.cards[g.id]; return; }
+    shut(); toast(had ? "Card updated" : "Added to your deck"); render(); };
+  $("#tcRemove").onclick = async ()=>{ if (!tcEdit) return; const id = String(tcEdit.g.id), d = myDeck(), before = JSON.stringify(d);
+    delete d.cards[id]; d.pages = d.pages.map(p=> p.map(c=> String(c) === id ? null : c));
+    if (!(await saveDeck())){ me.deck = cleanDeck(JSON.parse(before)); return; } shut(); toast("Removed from your deck"); render(); };
+  $("#tcZoomVeil").onclick = $("#tcZoomClose").onclick = $("#tcZoomImg").onclick = ()=> tcViewClose();
+  $("#tcZoomSave").onclick = ()=>{ if (tcZ) tcSaveImage(tcZ.P, tcZ.id); };
+  $("#tcZoomOpts").onclick = ()=>{ if (!tcZ) return; const g = tcZ.g; tcViewClose().then(()=> openTcSheet(g)); };
+  $("#tcZoomGame").onclick = ()=>{ if (!tcZ) return; const id = tcZ.g.id; tcViewClose().then(()=> openGame(id)); };
+  document.addEventListener("keydown", e=>{ if (e.key === "Escape" && tcZ) tcViewClose(); });
+}
+
+// ---- the binder -----------------------------------------------------------------------------------------------------
+// Two stacked "leaves": the top one shows the current page and is the one that turns; the one under it shows whatever the
+// turn uncovers. A turn is driven by one number p (0 to 1), by a finger or by a timer, in setFlip(). A card goes into a
+// sleeve in two moves: a copy flies from the deck to just above the sleeve's opening, then the real card slides down
+// behind the sleeve's clear front. Coming out is the same, backwards. The owner arranges; everyone else only looks.
+const Binder = (()=>{
+  const BW = 412, BH = 630, SLIDE = 248, MAXA = 96, DOCK_CLOSED = 72, DOCK_OPEN = 206, PAGER = 46;
+  const RM = matchMedia("(prefers-reduced-motion: reduce)"), el = id => document.getElementById(id);
+  let P = null, isMe = false, S = null, top = null, under = null, isOpen = false, wired = false, dirty = false;
+  let busy = false, trayOpen = false, target = null, peek = null, flip = null, grab = null, quiet = false, settle = Promise.resolve(), zoomSlot = null, zoomBox = null;
+  const wait = ms => new Promise(r=> setTimeout(r, ms));
+  const easeOut = u => 1 - Math.pow(1 - u, 3), easeInOut = u => u < .5 ? 4*u*u*u : 1 - Math.pow(-2*u + 2, 3) / 2;
+  async function anim(node, frames, opts){ if (RM.matches || !node.animate) return; const a = node.animate(frames, Object.assign({ fill: "forwards" }, opts)); try { await a.finished; } catch(e){} a.cancel(); }
+  const title = id => ((P.logs[id] || {}).game || {}).title || "Game";
+  const opt = id => deckOf(P).cards[id];
+  const urlNow = id => { const o = opt(id); return o ? tcUrls.get(tcKey(P, id, o, TC_SCALE)) || "" : ""; };
+  const cardImg = (id, cls, lazy) => { const u = urlNow(id); return `<img class="${cls}" data-tcimg="${esc(id)}"${lazy ? ' data-tclazy="1"' : ""}${u ? ` src="${u}"` : ""} alt="" decoding="sync" draggable="false">`; };
+  const byAdded = (a, b) => ((opt(b) || {}).at || "").localeCompare((opt(a) || {}).at || "") || String(title(a)).localeCompare(String(title(b)));
+
+  /* drawing */
+  const LIP = '<svg class="bd-lip" viewBox="0 0 175 22" aria-hidden="true"><path d="M9 7.5H74.5a13 13 0 0 0 26 0H166"/></svg>';
+  function sleeveHTML(id, slot){
+    const label = id ? title(id) + " card. " + (isMe ? "Lift it out of the sleeve" : "Look at it") : "Empty sleeve " + (slot + 1) + ". Add a card";
+    return `<div class="bd-sleeve${id ? "" : " empty"}" data-slot="${slot}"><div class="bd-back"></div>${id ? cardImg(id, "bd-card") : '<span class="bd-plus" aria-hidden="true"></span>'}<div class="bd-front">${LIP}<i class="bd-sweep"></i></div>${id || isMe ? `<button class="bd-hit" aria-label="${esc(label)}"></button>` : ""}</div>`;
+  }
+  function drawLeaf(node, pi){
+    const p = S.pages[pi] || [null, null, null, null];
+    node.innerHTML = `<div class="bd-paper"><i class="bd-hole h1"></i><i class="bd-hole h2"></i><i class="bd-hole h3"></i></div><div class="bd-pockets">${p.map(sleeveHTML).join("")}</div><div class="bd-pno">${pi + 1}</div><div class="bd-shade"></div><div class="bd-dim"></div>`;
+    tcFill(node, P);
+  }
+  const sleeveEl = slot => top.querySelector('.bd-sleeve[data-slot="' + slot + '"]');
+  function hint(){
+    const n = S.deck.length; el("bdDockTitle").textContent = "Deck \u00b7 " + n + (n === 1 ? " card" : " cards");
+    el("bdHint").textContent = !n ? (Object.keys(deckOf(P).cards).length ? "Every card is in the binder" : "Save a review as a trading card to fill it") : target ? "Pick a card for the gold sleeve" : trayOpen ? "Tap a card to slide it into a sleeve" : "Tap to open, or tap an empty sleeve";
+  }
+  function mark(){
+    top.querySelectorAll(".bd-sleeve").forEach(s=>{ const i = +s.dataset.slot; s.classList.toggle("target", !!target && target.slot === i); s.classList.toggle("peek", !!peek && peek.slot === i); });
+    el("bdPager").classList.toggle("peeking", !!peek); el("bdDock").classList.toggle("has-target", !!target); hint();
+  }
+  function drawPager(){ el("bdWhere").textContent = "Page " + (S.cur + 1) + " of " + S.pages.length; el("bdPrev").disabled = S.cur <= 0; el("bdNext").disabled = S.cur >= S.pages.length - 1; }
+  function drawDock(){
+    el("bdFan").innerHTML = S.deck.length ? S.deck.slice(0, 3).map(id=> cardImg(id, "")).join("") : "<b></b>";
+    el("bdTray").innerHTML = S.deck.length ? S.deck.map(id=> `<button class="bd-tcard" role="listitem" data-id="${esc(id)}" aria-label="${esc(title(id))} card. Put it in the binder">${cardImg(id, "", true)}</button>`).join("")
+      : `<span class="bd-tray-empty">${Object.keys(deckOf(P).cards).length ? "Your deck is empty. Lift a card out of a sleeve to bring it back here." : "No cards yet. Open a game you have rated and choose \u201cSave as trading card\u201d."}</span>`;
+    tcFill(el("bdDock"), P); hint();
+  }
+  function redrawTray(){
+    const tray = el("bdTray"), was = {}, x = tray.scrollLeft; tray.querySelectorAll(".bd-tcard").forEach(n=>{ was[n.dataset.id] = n.getBoundingClientRect().left; });
+    drawDock(); tray.scrollLeft = x; if (RM.matches) return;
+    tray.querySelectorAll(".bd-tcard").forEach(n=>{ const o = was[n.dataset.id]; if (o == null || !n.animate) return; const d = o - n.getBoundingClientRect().left; if (Math.abs(d) > .5) n.animate([{ transform: "translateX(" + d + "px)" }, { transform: "translateX(0)" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" }); });
+  }
+  function drawAll(){ drawLeaf(top, S.cur); under.style.visibility = "hidden"; mark(); drawPager(); drawDock(); }
+  // the owner always has one empty page at the end to put the next card on; a visitor sees no empty pages at the end
+  function tidy(){
+    const empty = p => p.every(c=> c == null);
+    while (S.pages.length > 1 && empty(S.pages[S.pages.length - 1]) && (!isMe || empty(S.pages[S.pages.length - 2])) && S.cur < S.pages.length - 1) S.pages.pop();
+    if (!S.pages.length || (isMe && !empty(S.pages[S.pages.length - 1]) && S.pages.length < BD_MAX_PAGES)) S.pages.push([null, null, null, null]);
+  }
+  function commit(){ if (!isMe) return; dirty = true; myDeck().pages = S.pages.map(p=> p.slice()); saveDeckSoon(); }
+
+  /* layout: scale the binder to the room between the header and the pager */
+  function layout(){
+    const app = el("bdApp"), dockH = !isMe ? 0 : trayOpen ? DOCK_OPEN : DOCK_CLOSED; app.style.setProperty("--dock", dockH + "px"); app.classList.toggle("deck-open", trayOpen); app.classList.toggle("visitor", !isMe);
+    const topH = el("bdTop").offsetHeight + 10; app.style.setProperty("--top", topH + "px");
+    const roomH = app.clientHeight - topH - PAGER - dockH - el("bdSab").offsetHeight - 8, roomW = app.clientWidth - 22;
+    el("bdBook").style.setProperty("--k", Math.max(.3, Math.min(1.15, roomW / BW, roomH / BH)).toFixed(4));
+  }
+  function setTray(open){ if (trayOpen === open) return; trayOpen = open; el("bdDockHead").setAttribute("aria-expanded", open); if (!open) target = null; layout(); mark(); settle = RM.matches ? Promise.resolve() : wait(360); }
+
+  /* turning pages */
+  const canFlip = dir => dir > 0 ? S.cur < S.pages.length - 1 : S.cur > 0;
+  function setFlip(p){
+    flip.p = p; const a = (flip.dir > 0 ? p : 1 - p) * MAXA, r = a / MAXA, cast = el("bdCast");
+    top.style.transform = "rotateY(" + (-a).toFixed(2) + "deg)"; top.style.opacity = Math.max(0, Math.min(1, (MAXA - a) / 9)).toFixed(3);
+    top.style.setProperty("--shade", (r * .6).toFixed(3)); under.style.setProperty("--dim", (.5 * (1 - r)).toFixed(3));
+    cast.style.transform = "translateX(" + (13 + 399 * Math.cos(a * Math.PI / 180)).toFixed(1) + "px)"; cast.style.opacity = (Math.min(1, a / 26) * (1 - r * .6)).toFixed(3);
+  }
+  function beginFlip(dir){
+    if (flip || !canFlip(dir)) return false; target = null; peek = null; flip = { dir, p: 0 };
+    drawLeaf(under, dir > 0 ? S.cur + 1 : S.cur);                   // forward: the page lifts off the next one; back: the previous page comes down over this one
+    under.style.visibility = "visible"; el("bdBook").classList.add("flipping"); el("bdApp").classList.add("turning"); setFlip(0);
+    if (dir < 0) drawLeaf(top, S.cur - 1);
+    mark(); return true;
+  }
+  function endFlip(go){
+    const f = flip; flip = null; el("bdBook").classList.remove("flipping"); el("bdApp").classList.remove("turning"); if (go) S.cur += f.dir;
+    if ((f.dir > 0) === go){ const t = top; top = under; under = t; top.className = "bd-leaf is-top"; under.className = "bd-leaf is-under"; }   // the leaf that shows the current page is the top one
+    [top, under].forEach(l=>{ l.style.transform = ""; l.style.opacity = ""; l.style.removeProperty("--shade"); l.style.removeProperty("--dim"); });
+    under.style.visibility = "hidden"; el("bdCast").style.opacity = 0; mark(); drawPager();
+  }
+  function runFlip(to, dur, ease){
+    return new Promise(done=>{ const from = flip.p, t0 = performance.now(); if (RM.matches || dur <= 0){ setFlip(to); return done(); }
+      const step = now=>{ if (!flip) return done(); const u = Math.min(1, (now - t0) / dur); setFlip(from + (to - from) * ease(u)); u < 1 ? requestAnimationFrame(step) : done(); }; requestAnimationFrame(step); });
+  }
+  async function turn(dir){ if (busy || flip) return false; if (!beginFlip(dir)){ nudge(dir); return false; } busy = true; await runFlip(1, 640, easeInOut); endFlip(true); busy = false; return true; }
+  function nudge(dir){ const st = el("bdStage"); if (!RM.matches && st.animate) st.animate([{ transform: "translateX(0)" }, { transform: "translateX(" + (dir > 0 ? -9 : 9) + "px)" }, { transform: "translateX(0)" }], { duration: 260, easing: "ease-out" }); }
+  // a finger on the binder: once it has clearly moved sideways the page follows it; letting go finishes or undoes the turn
+  function onDown(e){ if (busy || flip || (e.pointerType === "mouse" && e.button !== 0)) return; grab = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false, v: 0, lt: e.timeStamp }; }
+  function onMove(e){
+    if (!grab || e.pointerId !== grab.id) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y, book = el("bdBook");
+    if (!grab.drag){
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return; const dir = dx < 0 ? 1 : -1;
+      if (!beginFlip(dir)){ grab = null; nudge(dir); return; }
+      grab.drag = true; grab.dir = dir; busy = true; try { book.setPointerCapture(e.pointerId); } catch(err){}
+    }
+    const w = book.getBoundingClientRect().width, p = Math.max(0, Math.min(1, (grab.dir > 0 ? -dx : dx) / (w * .78))), dt = e.timeStamp - grab.lt;
+    if (dt > 0){ grab.v = .6 * grab.v + .4 * (p - flip.p) / dt; grab.lt = e.timeStamp; }
+    setFlip(p);
+  }
+  async function onUp(e){
+    if (!grab || e.pointerId !== grab.id) return; const g = grab; grab = null; if (!g.drag) return;
+    quiet = true; setTimeout(()=>{ quiet = false; }, 80);                                    // the tap that ends a drag is not a tap on a sleeve
+    const go = e.type === "pointerup" && g.v > -.0009 && (flip.p > .33 || g.v > .0011);
+    await runFlip(go ? 1 : 0, Math.max(150, (go ? 1 - flip.p : flip.p) * 480), easeOut); endFlip(go); busy = false;
+  }
+
+  /* cards in and out of sleeves */
+  function ghostAt(id, r){ const g = document.createElement("img"); g.className = "bd-ghost"; const u = urlNow(id); if (u) g.src = u; g.alt = ""; g.style.width = r.width + "px"; g.style.height = r.height + "px"; g.style.transform = "translate(" + r.left + "px," + r.top + "px)"; document.body.appendChild(g); return g; }
+  // fly a copy of a card from one box on screen to another: up and over, tilting, then square on to where it lands
+  async function fly(g, a, b, o){
+    const w = a.width, h = a.height, c = r => [r.left + r.width / 2, r.top + r.height / 2], A = c(a), B = c(b), s = b.width / w;
+    const T = (x, y, k, rot) => "translate(" + (x - w / 2).toFixed(1) + "px," + (y - h / 2).toFixed(1) + "px) scale(" + k.toFixed(4) + ") rotate(" + rot + "deg)";
+    const mx = A[0] + (B[0] - A[0]) * .72, my = Math.min(A[1], B[1]) - o.lift, end = T(B[0], B[1], s, 0);
+    g.style.transformOrigin = "50% 50%";
+    await anim(g, [{ transform: T(A[0], A[1], 1, 0), easing: "cubic-bezier(.3,.1,.3,1)", opacity: 1 }, { transform: T(mx, my, (1 + s) / 2 * 1.07, o.tilt), offset: .56, easing: "cubic-bezier(.4,0,.5,1)", opacity: 1 }, { transform: end, opacity: o.fade ? 0 : 1 }], { duration: o.dur });
+    g.style.transform = end; if (o.fade) g.style.opacity = 0;
+  }
+  function shine(sl){ const sw = sl.querySelector(".bd-sweep"); if (!sw || RM.matches || !sw.animate) return; sw.animate([{ transform: "translateX(-130%) skewX(-18deg)", opacity: 0 }, { opacity: 1, offset: .25 }, { opacity: 1, offset: .7 }, { transform: "translateX(330%) skewX(-18deg)", opacity: 0 }], { duration: 620, easing: "ease-in-out" }); }
+  function freeSlot(){
+    if (target && S.pages[S.cur][target.slot] == null) return { page: S.cur, slot: target.slot };
+    const here = S.pages[S.cur].indexOf(null); if (here >= 0) return { page: S.cur, slot: here };
+    let pi = S.pages.findIndex((p, i)=> i > S.cur && p.indexOf(null) >= 0); if (pi < 0) pi = S.pages.findIndex(p=> p.indexOf(null) >= 0);
+    return pi < 0 ? null : { page: pi, slot: S.pages[pi].indexOf(null) };
+  }
+  async function putIn(id, fromEl){
+    if (busy || flip || !isMe) return; const to = freeSlot(); if (!to){ toast("Your binder is full"); return; }
+    busy = true; await settle;
+    const from = fromEl.getBoundingClientRect(), keep = target && to.page === S.cur; target = null; peek = null; if (keep){ el("bdDock").classList.remove("has-target"); hint(); } else mark();
+    fromEl.style.visibility = "hidden"; const g = ghostAt(id, from);
+    while (S.cur !== to.page){ beginFlip(to.page > S.cur ? 1 : -1); await runFlip(1, 520, easeInOut); endFlip(true); }       // turn to the page with room first
+    const sl = sleeveEl(to.slot); sl.classList.remove("empty"); sl.classList.add("active"); const plus = sl.querySelector(".bd-plus"); if (plus) plus.remove();
+    sl.querySelector(".bd-back").insertAdjacentHTML("afterend", cardImg(id, "bd-card")); const card = sl.querySelector(".bd-card"); tcFill(sl, P);
+    card.style.transition = "none"; card.style.transform = "translateY(" + (-SLIDE) + "px)"; card.style.visibility = "hidden";
+    await fly(g, from, card.getBoundingClientRect(), { dur: 470, lift: 34, tilt: -7 });                                     // to just above the opening
+    card.style.visibility = ""; g.remove();
+    await anim(card, [{ transform: "translateY(" + (-SLIDE) + "px)", easing: "cubic-bezier(.55,0,.25,1)" }, { transform: "translateY(4px)", offset: .84, easing: "ease-out" }, { transform: "translateY(0)" }], { duration: 540 });
+    card.style.transform = ""; card.offsetWidth; card.style.transition = ""; shine(sl); sl.classList.remove("active");
+    sl.querySelector(".bd-hit").setAttribute("aria-label", title(id) + " card. Lift it out of the sleeve");
+    S.pages[to.page][to.slot] = id; S.deck = S.deck.filter(x=> x !== id); tidy(); redrawTray(); drawPager(); mark(); commit(); busy = false;
+  }
+  async function takeOut(slot){
+    const id = S.pages[S.cur][slot]; if (!id || busy || flip || !isMe) return; busy = true; await settle;
+    const sl = sleeveEl(slot), card = sl.querySelector(".bd-card"), at = getComputedStyle(card).transform; peek = null; target = null; el("bdPager").classList.remove("peeking"); el("bdDock").classList.remove("has-target");
+    sl.classList.add("active"); sl.classList.remove("peek"); card.style.transition = "none"; card.style.transform = at === "none" ? "translateY(0)" : at;
+    await anim(card, [{ transform: card.style.transform }, { transform: "translateY(" + (-SLIDE) + "px)" }], { duration: 360, easing: "cubic-bezier(.5,0,.5,1)" });     // up and out of the sleeve
+    card.style.transform = "translateY(" + (-SLIDE) + "px)"; const from = card.getBoundingClientRect(), g = ghostAt(id, from); card.remove();
+    sl.classList.remove("active"); sl.classList.add("empty"); sl.querySelector(".bd-back").insertAdjacentHTML("afterend", '<span class="bd-plus" aria-hidden="true"></span>');
+    sl.querySelector(".bd-hit").setAttribute("aria-label", "Empty sleeve " + (slot + 1) + ". Add a card");
+    S.pages[S.cur][slot] = null; S.deck.unshift(id); tidy(); drawPager();
+    if (trayOpen){                                                                                                            // to the front of the tray; the others make room
+      const tray = el("bdTray"); tray.scrollLeft = 0; redrawTray(); const mine = tray.querySelector('.bd-tcard[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]'); mine.style.visibility = "hidden";
+      await fly(g, from, mine.getBoundingClientRect(), { dur: 440, lift: 18, tilt: 6 }); mine.style.visibility = "";
+    } else {                                                                                                                  // tray shut: into the little fan on the deck bar
+      const fan = el("bdFan"); await fly(g, from, fan.getBoundingClientRect(), { dur: 460, lift: 18, tilt: 8, fade: true }); drawDock();
+      if (!RM.matches && fan.animate) fan.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 300, easing: "ease-out" });
+    }
+    g.remove(); mark(); commit(); busy = false;
+  }
+
+  /* looking at one card */
+  async function openZoom(slot){
+    const id = S.pages[S.cur][slot]; if (!id || busy) return; busy = true; const zoom = el("bdZoom"), zi = el("bdZoomImg");
+    const card = sleeveEl(slot).querySelector(".bd-card"), r = card.getBoundingClientRect(), W = Math.min(innerWidth - 44, 430, (innerHeight - 170) * 972 / 1396), H = W * 1396 / 972;
+    const L = (innerWidth - W) / 2, Tp = Math.max(18, (innerHeight - H) / 2 - 30);
+    card.style.transition = "none"; card.style.visibility = "hidden"; peek = null; mark(); const home = card.getBoundingClientRect(); card.offsetWidth; card.style.transition = "";   // where it sits in the sleeve
+    zoomSlot = slot; zoomBox = { r: home, W, L, T: Tp };
+    if (card.getAttribute("src")) zi.src = card.src; else zi.removeAttribute("src"); zi.alt = title(id) + " trading card"; zi.style.width = W + "px"; zi.style.height = H + "px"; zi.style.transform = "translate(" + L + "px," + Tp + "px)";
+    el("bdZoomOut").hidden = !isMe; zoom.classList.add("is-on"); zoom.offsetWidth; zoom.classList.add("is-in");
+    tcShot(P, id, opt(id), 1.3).then(u=>{ if (u && zoomSlot === slot && S.pages[S.cur][slot] === id) zi.src = u; });          // a sharper picture once it is drawn
+    await anim(zi, [{ transform: "translate(" + r.left + "px," + r.top + "px) scale(" + (r.width / W) + ")" }, { transform: "translate(" + L + "px," + Tp + "px) scale(1)" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
+    busy = false;
+  }
+  async function closeZoom(){
+    if (zoomSlot == null || busy) return null; busy = true; const b = zoomBox, slot = zoomSlot, zoom = el("bdZoom"), zi = el("bdZoomImg"); zoom.classList.remove("is-in");
+    await anim(zi, [{ transform: "translate(" + b.L + "px," + b.T + "px) scale(1)" }, { transform: "translate(" + b.r.left + "px," + b.r.top + "px) scale(" + (b.r.width / b.W) + ")" }], { duration: 300, easing: "cubic-bezier(.4,0,.2,1)" });
+    const sl = sleeveEl(slot), card = sl && sl.querySelector(".bd-card"); if (card) card.style.visibility = ""; zoom.classList.remove("is-on"); zoomSlot = null; busy = false; return slot;
+  }
+
+  /* taps and keys */
+  function onBookClick(e){
+    const sl = e.target.closest && e.target.closest(".bd-sleeve"); if (quiet || busy || flip || !sl || !top.contains(sl)) return; const slot = +sl.dataset.slot, id = S.pages[S.cur][slot];
+    if (peek && peek.slot !== slot){ peek = null; mark(); return; }                          // a tap anywhere else lets a lifted card drop back
+    if (id){ if (!isMe){ openZoom(slot); return; } target = null; peek = peek ? null : { slot }; mark(); return; }
+    if (!isMe) return; peek = null;
+    if (!S.deck.length){ target = null; mark(); const h = el("bdDockHead"); if (!RM.matches && h.animate) h.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], { duration: 280 }); return; }
+    target = target && target.slot === slot ? null : { slot }; if (target && !trayOpen) setTray(true); mark();
+  }
+  function onKey(e){
+    if (!isOpen) return;
+    if (e.key === "Escape"){ if (zoomSlot != null) closeZoom(); else if (peek || target){ peek = null; target = null; mark(); } else if (trayOpen) setTray(false); else close(); }
+    else if (zoomSlot == null && e.key === "ArrowLeft") turn(-1); else if (zoomSlot == null && e.key === "ArrowRight") turn(1);
+  }
+  function wire(){
+    if (wired) return; wired = true; const book = el("bdBook");
+    book.addEventListener("pointerdown", onDown); book.addEventListener("pointermove", onMove); book.addEventListener("pointerup", onUp); book.addEventListener("pointercancel", onUp); book.addEventListener("click", onBookClick);
+    el("bdTray").addEventListener("click", e=>{ const b = e.target.closest && e.target.closest(".bd-tcard"); if (b) putIn(b.dataset.id, b); });
+    el("bdDockHead").addEventListener("click", ()=>{ if (!busy) setTray(!trayOpen); });
+    el("bdPrev").addEventListener("click", ()=> turn(-1)); el("bdNext").addEventListener("click", ()=> turn(1));
+    el("bdTakeOut").addEventListener("click", ()=>{ if (peek) takeOut(peek.slot); }); el("bdViewCard").addEventListener("click", ()=>{ if (peek) openZoom(peek.slot); });
+    el("bdZoomVeil").addEventListener("click", closeZoom); el("bdZoomClose").addEventListener("click", closeZoom); el("bdZoomImg").addEventListener("click", closeZoom);
+    el("bdZoomOut").addEventListener("click", async ()=>{ const slot = await closeZoom(); if (slot != null) takeOut(slot); });
+    el("bdClose").addEventListener("click", close); document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", ()=>{ if (isOpen) layout(); }); window.addEventListener("popstate", ()=>{ if (isOpen) close(true); });
+  }
+
+  function open(p, mine){
+    if (isOpen) return; P = p; isMe = !!mine && !!me && p.id === me.id && isPro(p); const D = deckOf(P), ids = new Set(tcIds(P));
+    S = { pages: D.pages.map(pg=> pg.map(id=> id != null && ids.has(String(id)) ? String(id) : null)), deck: [], cur: 0 };
+    const placed = new Set(); S.pages.forEach(pg=> pg.forEach(id=>{ if (id) placed.add(id); })); S.deck = Array.from(ids).filter(id=> !placed.has(id)).sort(byAdded);
+    top = el("bdLeaf1"); under = el("bdLeaf2"); top.className = "bd-leaf is-top"; under.className = "bd-leaf is-under";
+    busy = false; trayOpen = false; target = peek = flip = grab = null; zoomSlot = null; dirty = false; settle = Promise.resolve(); tidy(); wire();
+    el("bdTitle").textContent = (isMe ? "Your" : P.username + "\u2019s") + " binder"; el("bdSub").textContent = isMe ? "Tap a sleeve or a card. Swipe to turn the page." : "Swipe to turn the page. Tap a card to look at it.";
+    el("bdDockHead").setAttribute("aria-expanded", "false"); el("bdZoom").className = "bd-zoom";
+    el("bd").hidden = false; document.documentElement.classList.add("bd-lock"); isOpen = true; layout(); drawAll(); el("bdClose").focus({ preventScroll: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if (isOpen) layout(); });
+  }
+  function close(quietly){
+    if (!isOpen) return; isOpen = false; el("bd").hidden = true; document.documentElement.classList.remove("bd-lock"); document.querySelectorAll(".bd-ghost").forEach(g=> g.remove());
+    if (isMe && dirty){ me.deck = cleanDeck(myDeck()); saveDeck(); if (quietly !== true) render(); }
+  }
+  return { open, close, isOpen: ()=> isOpen, _dbg: { state: ()=> JSON.parse(JSON.stringify(S)), busy: ()=> busy, flip: ()=> flip, setFlip: (dir, p)=>{ if (!flip) beginFlip(dir); setFlip(p); }, endFlip: g=> endFlip(g) } };
+})();
+tcInit();
+
 async function saveReviewImage(g, saved, who){
   try { await document.fonts.ready; } catch(e){}
   const l = saved ? logForExport(saved) : sheetLog(), W=720;
@@ -9308,7 +9890,7 @@ function wireSettingsUI(){
 // Read a profile by id or username, surviving a missing optional column.
 // If a newer optional column hasn't been added in Supabase yet, drop just that column and retry —
 // the bio, badges and everything else still load. (Used to fall back to id+username only.)
-const PROFILE_COLS = ["id","username","avatar_url","bio","is_admin","founder","badge_layout","emblem_url","emblem_name","emblem_desc","hide_plats","pro_until","pro_source","theme","shelves"];
+const PROFILE_COLS = ["id","username","avatar_url","bio","is_admin","founder","badge_layout","emblem_url","emblem_name","emblem_desc","hide_plats","pro_until","pro_source","theme","shelves","deck"];
 let profileCols = PROFILE_COLS.slice();
 async function readProfile(where){
   // A name is matched exactly (upper/lower case aside). "_" and "%" in it are escaped: left as they are, the database reads
@@ -9404,7 +9986,7 @@ async function loadMyData(){
   ]);
   const RU = await sb.from("ballot_runners").select("*").eq("user_id", me.id);       // on its own, so a problem here can't hold up everything else
   myRunners = {}; (RU.data||[]).forEach(r=>{ ((myRunners[r.year] ||= {})[r.category] ||= {})[r.place] = r.game_id; cacheGame(r.game); });
-  if (P.data){ me.username = P.data.username; me.isAdmin = !!P.data.is_admin; avatars[me.id] = P.data.avatar_url; me.bio = P.data.bio || ""; me.founder = !!P.data.founder; me.badgeLayout = P.data.badge_layout||null; me.emblemUrl = P.data.emblem_url||null; me.emblemName = P.data.emblem_name||null; me.emblemDesc = P.data.emblem_desc||null; me.hidePlats = !!P.data.hide_plats; me.proUntil = P.data.pro_until||null; me.proSource = P.data.pro_source||null; me.theme = P.data.theme||null; me.shelves = Array.isArray(P.data.shelves) ? P.data.shelves : []; me.shelves.forEach(sh=> (sh.games||[]).forEach(g=> g && cacheGame(g))); notePro(P.data); }
+  if (P.data){ me.username = P.data.username; me.isAdmin = !!P.data.is_admin; avatars[me.id] = P.data.avatar_url; me.bio = P.data.bio || ""; me.founder = !!P.data.founder; me.badgeLayout = P.data.badge_layout||null; me.emblemUrl = P.data.emblem_url||null; me.emblemName = P.data.emblem_name||null; me.emblemDesc = P.data.emblem_desc||null; me.hidePlats = !!P.data.hide_plats; me.proUntil = P.data.pro_until||null; me.proSource = P.data.pro_source||null; me.theme = P.data.theme||null; me.deck = cleanDeck(P.data.deck); me.shelves = Array.isArray(P.data.shelves) ? P.data.shelves : []; me.shelves.forEach(sh=> (sh.games||[]).forEach(g=> g && cacheGame(g))); notePro(P.data); }
   wishlist = {}; (W.data||[]).forEach(r=>{ wishlist[r.game_id]=r.added_at; cacheGame(r.game); });
   myLists = LS.error ? [] : (LS.data||[]); myLists.forEach(l=> (l.games||[]).forEach(cacheGame));
   if (me.isAdmin) await loadReports();
@@ -9723,6 +10305,8 @@ document.querySelectorAll(".tab").forEach(b=> b.onclick = ()=>{
   view.tab=b.dataset.tab; view.gameId=null; view.user=null; gameReturnY = null;   if (again){ window.scrollTo({top:0, behavior:"smooth"}); refreshHome(); return; }
   render(); });
 document.addEventListener("click", e=>{
+  const tcb=e.target.closest("[data-tcard]");
+  if (tcb){ e.preventDefault(); e.stopPropagation(); const g=getGame(+tcb.dataset.tcard); if (g) openTcSheet(g); return; }
   const si=e.target.closest("[data-saveimg]");
   if (si){ e.preventDefault(); e.stopPropagation(); const id=+si.dataset.saveimg, g=getGame(id); if (g && logs[id]) chooseReviewImage(g, logs[id]); return; }
   const ed=e.target.closest("[data-editlog]");
