@@ -183,6 +183,13 @@
   .pick:disabled{opacity:.4;cursor:default}
   .pick-cover{width:34px;height:46px;border-radius:5px;flex-shrink:0;position:relative;overflow:hidden}
   .pick-cover .cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  /* Editing a Top 5: a game can be dragged sideways to a new place. Up-and-down swipes still scroll the page. */
+  .top5.editing .slot.filled{touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .top5.editing .slot.filled .slot-img{pointer-events:none;-webkit-user-drag:none}
+  .top5.dragging .slot{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+  .top5 .slot.held{transition:none;z-index:3;cursor:grabbing;box-shadow:0 16px 32px rgba(0,0,0,.6),0 0 0 2px var(--gold)}
+  .top5 .slot.held.settling{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+  .t5-hint{margin-top:10px}
   .pick-n{font-weight:600;font-size:14px;line-height:1.25}
   .pick-n small{display:block;color:var(--muted);font-weight:500;font-size:12px}
   .pick-used{margin-left:auto;color:var(--gold);font-family:Outfit;font-weight:800;font-size:13px}
@@ -5747,11 +5754,11 @@ function renderLogs(app, P, isMe){
   if (profileTab==="overview") body = `
     <section class="psec">
       <h2>Top 5${isMe ? ` <button class="linklike bio-edit" id="t5EditBtn">${t5edit ? "done" : "edit"}</button>` : ""}</h2>
-      <div class="top5">
+      <div class="top5${isMe && t5edit ? ' editing" data-t5row="main' : ""}">
         ${top5.map((id,i)=>{ const g=id&&getGame(id), tag=isMe?"button":"div"; return g
           ? `<button class="slot filled" data-t5view="${g.id}">${g.cover ? `<img class="slot-img" src="${esc(g.cover)}" alt="" loading="lazy">` : `<span class="slot-img" style="${coverStyle(g)}"></span>`}<span class="rank">${i+1}</span>${(isMe && t5edit)?`<span class="editchip" data-slot="${i}" role="button" aria-label="Change slot" title="Change this pick">✎</span>`:""}</button>`
           : `<${tag} class="slot" ${isMe?`data-slot="${i}"`:""}><span class="rank">${i+1}</span><span class="plus">${isMe?"+":""}</span></${tag}>`; }).join("")}
-      </div>
+      </div>${isMe && t5edit && top5.some(Boolean) ? `<p class="hint t5-hint">Drag a game left or right to change its place.</p>` : ""}
     </section>
     ${shelvesHtml(P, isMe)}
     <section class="psec">
@@ -5891,7 +5898,49 @@ function renderLogs(app, P, isMe){
   app.querySelectorAll("[data-slot]").forEach(b=> b.onclick = e=>{ e.stopPropagation(); const i=+b.dataset.slot;
     openPicker({ title:`Choose your #${i+1}`, current:top5[i], taken:id=>{ const u=top5.indexOf(id); return u>-1&&u!==i ? `#${u+1}` : null; },
       onPick:id=>{ top5[i]=id; toast(`Set as #${i+1}`); saveTop5(i, id); }, onClear:()=>{ top5[i]=null; toast("Slot cleared"); saveTop5(i, null); } }); });
+  const t5row = app.querySelector('[data-t5row="main"]'); if (t5row) wireSlotDrag(t5row, (from, to)=>{ moveTop5(from, to); render(); return '[data-t5row="main"]'; });
   wireShelves(app);
+}
+// ---- Editing a Top 5 or a shelf: drag a game sideways to change its place ------------
+// The others slide over to make room and the numbers follow. Only sideways drags are taken, so an up-and-down swipe that
+// starts on a game still scrolls the page. Left and Right arrows move the game that has the keyboard.
+// onMove(from, to) changes the order and redraws; it returns a selector for the redrawn row, or null if nothing changed.
+function wireSlotDrag(row, onMove){
+  const slots = Array.from(row.children), n = slots.length; let d = null, hush = 0;
+  const ranks = order => order.forEach((s, i)=>{ const r = s.querySelector(".rank"); if (r) r.textContent = i + 1; });
+  const place = () => {                                                // everything else, while the held game is over place d.to
+    const order = slots.slice(); order.splice(d.to, 0, order.splice(d.from, 1)[0]);
+    slots.forEach((s, i)=>{ if (s !== d.el) s.style.transform = d.from < d.to && i > d.from && i <= d.to ? `translateX(${-d.step}px)` : d.from > d.to && i >= d.to && i < d.from ? `translateX(${d.step}px)` : ""; });
+    ranks(order);
+  };
+  const reset = () => { slots.forEach(s=>{ s.style.transform = ""; s.classList.remove("held", "settling"); }); row.classList.remove("dragging"); ranks(slots); };
+  const drop = commit => {
+    const h = d; if (!h || h.done) return; if (!h.on){ d = null; return; }
+    h.done = true; hush = Date.now() + 400; try { h.el.releasePointerCapture(h.id); } catch(err){}
+    if (!commit && h.to !== h.from){ h.to = h.from; place(); }
+    h.el.classList.add("settling"); h.el.style.transform = `translateX(${(h.to - h.from) * h.step}px)`;   // glide into the gap
+    setTimeout(()=>{ d = null; if (h.to === h.from || onMove(h.from, h.to) == null){ if (row.isConnected) reset(); } }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 190);
+  };
+  row.addEventListener("pointerdown", e=>{
+    const s = e.target.closest ? e.target.closest(".slot.filled") : null; if (d || !s || s.parentNode !== row || (e.pointerType === "mouse" && e.button !== 0)) return;   // anywhere on the game, the pencil included: on a small phone it covers a good part of it
+    const a = slots[0].getBoundingClientRect(), b = slots[1].getBoundingClientRect(), i = slots.indexOf(s);
+    d = { id: e.pointerId, el: s, from: i, to: i, x0: e.clientX, y0: e.clientY, on: false, done: false, step: b.left - a.left };
+  });
+  row.addEventListener("pointermove", e=>{
+    if (!d || d.done || e.pointerId !== d.id) return; const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (!d.on){ if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return; d.on = true; row.classList.add("dragging"); d.el.classList.add("held"); try { d.el.setPointerCapture(e.pointerId); } catch(err){} }
+    const x = Math.max(-d.from * d.step - 6, Math.min((n - 1 - d.from) * d.step + 6, dx)), to = Math.max(0, Math.min(n - 1, d.from + Math.round(x / d.step)));
+    d.el.style.transform = `translateX(${x}px) scale(1.06)`; if (to !== d.to){ d.to = to; place(); }
+  });
+  row.addEventListener("pointerup", e=>{ if (d && e.pointerId === d.id) drop(true); });
+  row.addEventListener("pointercancel", e=>{ if (d && e.pointerId === d.id) drop(false); });      // the page took the finger for scrolling: put it back
+  row.addEventListener("click", e=>{ if (Date.now() < hush){ e.preventDefault(); e.stopPropagation(); } }, true);   // letting go of a drag is not a tap on the game
+  row.addEventListener("dragstart", e=> e.preventDefault());                                       // no picture-dragging with a mouse
+  row.addEventListener("keydown", e=>{
+    const s = e.target.closest ? e.target.closest(".slot.filled") : null, dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (!s || !dir || d || s.parentNode !== row) return;
+    const from = slots.indexOf(s), to = from + dir; if (to < 0 || to >= n) return; e.preventDefault();
+    const sel = onMove(from, to), r = sel ? document.querySelector(sel) : null; if (r && r.children[to]) r.children[to].focus({ preventScroll: true });
+  });
 }
 // ---- Pro: extra shelves (self-titled Top 5s on the profile overview) ----------------
 let shelfEdit = null;                                   // index of the shelf being edited, or null
@@ -5901,11 +5950,11 @@ function shelvesHtml(P, isMe){
   return shelves.map((sh,si)=>{ const editing = isMe && shelfEdit===si;
     return `<section class="psec">
       <h2>${esc(sh.title||"Shelf")}${isMe ? ` <button class="linklike bio-edit" data-shelfedit="${si}">${editing ? "done" : "edit"}</button>` : ""}${editing ? ` <button class="linklike bio-edit" data-shelfrename="${si}">rename</button> <button class="linklike bio-edit danger-btn" data-shelfdel="${si}">delete</button>` : ""}</h2>
-      <div class="top5">
+      <div class="top5${editing ? ` editing" data-t5row="s${si}` : ""}">
         ${Array.from({length:5},(_,i)=>{ const g=slotGame((sh.games||[])[i]); const tag=isMe?"button":"div"; return g
           ? `<button class="slot filled" data-open="${g.id}">${g.cover ? `<img class="slot-img" src="${esc(g.cover)}" alt="" loading="lazy">` : `<span class="slot-img" style="${coverStyle(g)}"></span>`}<span class="rank">${i+1}</span>${editing?`<span class="editchip" data-shelfslot="${si}:${i}" role="button" aria-label="Change slot" title="Change this pick">\u270e</span>`:""}</button>`
           : `<${tag} class="slot" ${isMe?`data-shelfslot="${si}:${i}"`:""}><span class="rank">${i+1}</span><span class="plus">${isMe?"+":""}</span></${tag}>`; }).join("")}
-      </div>
+      </div>${editing && (sh.games||[]).some(Boolean) ? `<p class="hint t5-hint">Drag a game left or right to change its place.</p>` : ""}
     </section>`; }).join("");
 }
 // Adding a shelf lives in Settings so an untouched profile stays clean.
@@ -5923,6 +5972,9 @@ async function saveShelves(){
   render();
 }
 function wireShelves(app){
+  app.querySelectorAll('[data-t5row^="s"]').forEach(row=>{ const si = +row.dataset.t5row.slice(1);
+    wireSlotDrag(row, (from, to)=>{ const sh = me.shelves && me.shelves[si]; if (!sh || !requirePro("shelves")) return null;
+      const g = Array.from({length:5}, (_, i)=> (sh.games||[])[i] || null); g.splice(to, 0, g.splice(from, 1)[0]); sh.games = g; render(); saveShelves(); return `[data-t5row="s${si}"]`; }); });
   app.querySelectorAll("[data-shelfedit]").forEach(b=> b.onclick = ()=>{ const i=+b.dataset.shelfedit; shelfEdit = shelfEdit===i ? null : i; render(); });
   app.querySelectorAll("[data-shelfrename]").forEach(b=> b.onclick = ()=>{ const i=+b.dataset.shelfrename; const t = prompt("Rename shelf:", me.shelves[i].title); if (t && t.trim()){ me.shelves[i].title = t.trim().slice(0,30); saveShelves(); } });
   app.querySelectorAll("[data-shelfdel]").forEach(b=> b.onclick = ()=>{ const i=+b.dataset.shelfdel; if (!confirm(`Delete the "${me.shelves[i].title}" shelf?`)) return; me.shelves.splice(i,1); shelfEdit=null; saveShelves(); });
@@ -9777,6 +9829,22 @@ async function deleteLogRow(id){ if (!LIVE||!me) return; invalidateCommunity(id)
 async function saveTop5(slot, id){ if (!LIVE||!me) return;
   const { error } = id ? await sb.from("top5").upsert({user_id:me.id, slot, game_id:id, game:getGame(id)}) : await sb.from("top5").delete().match({user_id:me.id, slot});
   if (error) dbFail(error); }
+// A new order for the Top 5: the whole list is written in one go, and one write finishes before the next starts, so a quick
+// second drag cannot land in the database ahead of the first.
+let t5Writes = Promise.resolve();
+function moveTop5(from, to){
+  top5.splice(to, 0, top5.splice(from, 1)[0]); if (!LIVE || !me) return;
+  const snap = top5.slice(); t5Writes = t5Writes.then(()=> writeTop5(snap)).catch(dbFail);
+}
+async function writeTop5(snap, db = sb){
+  if (!me) return; const uid = me.id, rows = [], empty = []; snap.forEach((id, slot)=>{ if (id) rows.push({ user_id: uid, slot, game_id: id, game: getGame(id) }); else empty.push(slot); });
+  let error = null;
+  if (rows.length){ ({ error } = await db.from("top5").upsert(rows));
+    // If the table lets a game sit in only one slot at a time, two slots cannot trade places in a single write: clear the list, then write it.
+    if (error && (error.code === "23505" || /duplicate|unique/i.test(error.message || ""))){ ({ error } = await db.from("top5").delete().eq("user_id", uid)); if (!error) ({ error } = await db.from("top5").insert(rows)); } }
+  if (!error && empty.length) ({ error } = await db.from("top5").delete().eq("user_id", uid).in("slot", empty));
+  if (error) dbFail(error);
+}
 async function saveRunner(year, category, place, id){ if (!LIVE||!me) return;
   const { error } = id ? await sb.from("ballot_runners").upsert({user_id:me.id, year, category, place, game_id:id, game:getGame(id)}) : await sb.from("ballot_runners").delete().match({user_id:me.id, year, category, place});
   if (error) dbFail(error); }
