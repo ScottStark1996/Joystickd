@@ -8735,7 +8735,7 @@ const Binder = (()=>{
     drawDock(); tray.scrollLeft = x; if (RM.matches) return;
     tray.querySelectorAll(".bd-tcard").forEach(n=>{ const o = was[n.dataset.id]; if (o == null || !n.animate) return; const d = o - n.getBoundingClientRect().left; if (Math.abs(d) > .5) n.animate([{ transform: "translateX(" + d + "px)" }, { transform: "translateX(0)" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" }); });
   }
-  function drawAll(){ drawLeaf(top, S.cur); under.style.visibility = "hidden"; mark(); drawPager(); drawDock(); }
+  function drawAll(){ drawLeaf(top, S.cur); top.style.visibility = ""; under.style.visibility = "hidden"; mark(); drawPager(); drawDock(); }
   // the owner always has one empty page at the end to put the next card on; a visitor sees no empty pages at the end
   function tidy(){
     const empty = p => p.every(c=> c == null);
@@ -8769,7 +8769,7 @@ const Binder = (()=>{
     mark(); return true;
   }
   function endFlip(go){
-    const f = flip; flip = null; el("bdBook").classList.remove("flipping"); el("bdApp").classList.remove("turning"); if (go) S.cur = f.to;
+    const f = flip; if (!f) return; flip = null; el("bdBook").classList.remove("flipping"); el("bdApp").classList.remove("turning"); if (go) S.cur = f.to;
     if ((f.dir > 0) === go){ const t = top; top = under; under = t; top.className = "bd-leaf is-top"; under.className = "bd-leaf is-under"; }   // the leaf that shows the current page is the top one
     [top, under].forEach(l=>{ l.style.transform = ""; l.style.opacity = ""; l.style.removeProperty("--shade"); l.style.removeProperty("--dim"); });
     under.style.visibility = "hidden"; el("bdCast").style.opacity = 0; mark(); drawPager();
@@ -8942,6 +8942,9 @@ const Binder = (()=>{
     S = { pages: D.pages.map(pg=> pg.map(id=> id != null && ids.has(String(id)) ? String(id) : null)), deck: [], cur: 0 };
     const placed = new Set(); S.pages.forEach(pg=> pg.forEach(id=>{ if (id) placed.add(id); })); S.deck = Array.from(ids).filter(id=> !placed.has(id)).sort(byAdded);
     top = el("bdLeaf1"); under = el("bdLeaf2"); top.className = "bd-leaf is-top"; under.className = "bd-leaf is-under";
+    // nothing from the last visit stays on the leaves: the one that was underneath is hidden, and one caught mid-turn is tilted and see-through
+    [top, under].forEach(l=>{ l.style.visibility = ""; l.style.transform = ""; l.style.opacity = ""; l.style.removeProperty("--shade"); l.style.removeProperty("--dim"); });
+    el("bdBook").classList.remove("flipping"); el("bdApp").classList.remove("turning"); el("bdCast").style.opacity = 0;
     busy = false; trayOpen = false; target = peek = flip = grab = null; zoomSlot = null; dirty = false; settle = Promise.resolve(); tidy(); wire(); allOn = true; closeAll(false);
     el("bdTitle").textContent = (isMe ? "Your" : P.username + "\u2019s") + " binder"; el("bdSub").textContent = isMe ? "Tap a sleeve or a card. Swipe to turn the page." : "Swipe to turn the page. Tap a card to look at it.";
     el("bdDockHead").setAttribute("aria-expanded", "false"); el("bdZoom").className = "bd-zoom";
