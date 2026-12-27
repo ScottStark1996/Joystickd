@@ -1051,12 +1051,6 @@
   .imgzoom img{display:block;width:min(92vw,620px);height:auto;margin:auto;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.7)}
   .imgzoom .cvz-x{position:fixed}
   @media(prefers-reduced-motion:reduce){.imgzoom{animation:none}}
-  /* Game page: "Save as trading card" carries the Pro tag, which needs a row to itself on a phone. */
-  @media(max-width:900px){
-    .gact .cta.tcbtn{grid-column:1/-1}
-    .gact.gact-tc .cta:first-child{grid-column:auto}
-    .gact.gact-tc .cta:first-child:nth-last-child(2){grid-column:1/-1}
-  }
 </style>
 </head>
 <body>
@@ -7588,7 +7582,7 @@ async function renderGame(app){
         ${gameTab==="reviews" ? gameReviews(g) : `
         ${g.blurb ? `<p class="desc">${esc(g.blurb)}</p>` : ""}
         ${l ? `
-          <div class="gact${l.rating!=null ? " gact-tc" : ""}"><button class="cta ghost" id="logBtn">Edit your log</button>${(l.review||"").trim() ? `<button class="cta ghost" data-saveimg="${g.id}" title="Save a shareable picture of this review">⤓ Save as image</button>` : ""}${l.rating!=null ? `<button class="cta ghost tcbtn" data-tcard="${g.id}" title="Make this review a collectible card in your deck">${me && myDeck().cards[g.id] ? "\u2713 In your deck" : `Save as trading card <span class="protag">Pro</span>`}</button>` : ""}</div>
+          <div class="gact"><button class="cta ghost" id="logBtn">Edit your log</button>${(l.review||"").trim() ? `<button class="cta ghost" data-saveimg="${g.id}" title="Save a shareable picture of this review">⤓ Save as image</button>` : ""}${l.rating!=null ? `<button class="cta ghost" data-tcard="${g.id}" title="Save this review as a collectible card in your deck">${me && myDeck().cards[g.id] ? "\u2713 In your deck" : `Trading card <span class="protag">Pro</span>`}</button>` : ""}</div>
           ${logCard(l, g, ballots.me, true, me?.id)}` : ""}
         <div class="gact">${l ? "" : `<button class="cta" id="logBtn">Log this game</button>`}${LIVE ? `<button class="cta ghost ${wishlist[g.id]?"wished":""}" id="wishBtn">${wishlist[g.id] ? "★ Wishlisted" : "☆ Wishlist"}</button>` : ""}<button class="cta ghost" id="shareGameBtn" title="Share this game's page">Share</button>${(LIVE && me && logs[g.id] && (friendLogs[g.id]||[]).length) ? `<button class="cta ghost" id="cmpGameBtn" title="Side-by-side with people you follow">Compare <span class="protag">Pro</span></button>` : ""}${userAverage(g.id) ? `<button class="cta ghost" id="commImgBtn" title="Save a picture of the community's ratings for this game">⤓ Community image</button>` : ""}</div>
         ${(()=>{ if (!LIVE || !me) return "";
@@ -8434,7 +8428,7 @@ async function saveReviewCollector(g, saved, who, pv, peek){
 }
 
 // =====================================================================================================================
-// Trading cards. A Pro member saves a review as a collectible card ("Save as trading card" on a game they have rated).
+// Trading cards. A Pro member saves a review as a collectible card (the "Trading card" button on a game they have rated).
 // The card joins their deck, which is the last tab of their profile, and can be arranged in a binder: pages of four
 // sleeves, turned like a book. Anyone can look at a member's deck and flip through their binder.
 //   profiles.deck = { v, cards: { gameId: { q, s, y, f, t, at } }, pages: [[gameId|null x4], ...] }
@@ -8505,7 +8499,7 @@ function profileCards(P, isMe){
   const icon = `<div style="font-size:34px">\uD83C\uDCCF</div>`;
   if (!isPro(P)) return `<div class="slock">${icon}<h3>Trading cards <span class="protag">Pro</span></h3><p>Turn any review into a collectible card, build a deck and arrange it in a binder you can flip through.</p><button class="cta" id="tcPro">See Joystickd Pro</button></div>`;
   const D = deckOf(P), ids = tcIds(P), page = {}; D.pages.forEach((p, i)=> p.forEach(id=>{ if (id != null) page[id] = i + 1; }));
-  if (!ids.length) return `<div class="slock">${icon}<h3>${isMe ? "No cards yet" : esc(P.username) + " has no cards yet"}</h3><p>${isMe ? "Open a game you have rated and choose \u201cSave as trading card\u201d. Every card you save joins your deck here, ready to arrange in your binder." : "Cards saved from reviews show up here."}</p></div>`;
+  if (!ids.length) return `<div class="slock">${icon}<h3>${isMe ? "No cards yet" : esc(P.username) + " has no cards yet"}</h3><p>${isMe ? "Open a game you have rated and choose \u201cTrading card\u201d. Every card you save joins your deck here, ready to arrange in your binder." : "Cards saved from reviews show up here."}</p></div>`;
   const order = ids.slice().sort((a, b)=> (D.cards[b].at || "").localeCompare(D.cards[a].at || "") || String(P.logs[a].game.title).localeCompare(String(P.logs[b].game.title)));
   const inB = ids.filter(id=> page[id]).length, pages = D.pages.length, t = themeFor(P.id, P);
   return `<div class="tc-tab"${t && t.accent ? ` style="--acc:${t.accent}"` : ""}>
@@ -8632,7 +8626,7 @@ const Binder = (()=>{
   function drawDock(){
     el("bdFan").innerHTML = S.deck.length ? S.deck.slice(0, 3).map(id=> cardImg(id, "")).join("") : "<b></b>";
     el("bdTray").innerHTML = S.deck.length ? S.deck.map(id=> `<button class="bd-tcard" role="listitem" data-id="${esc(id)}" aria-label="${esc(title(id))} card. Put it in the binder">${cardImg(id, "", true)}</button>`).join("")
-      : `<span class="bd-tray-empty">${Object.keys(deckOf(P).cards).length ? "Your deck is empty. Lift a card out of a sleeve to bring it back here." : "No cards yet. Open a game you have rated and choose \u201cSave as trading card\u201d."}</span>`;
+      : `<span class="bd-tray-empty">${Object.keys(deckOf(P).cards).length ? "Your deck is empty. Lift a card out of a sleeve to bring it back here." : "No cards yet. Open a game you have rated and choose \u201cTrading card\u201d."}</span>`;
     tcFill(el("bdDock"), P); hint();
   }
   function redrawTray(){
