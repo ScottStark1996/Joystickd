@@ -1102,6 +1102,100 @@
   .imgzoom img{display:block;width:min(92vw,620px);height:auto;margin:auto;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.7)}
   .imgzoom .cvz-x{position:fixed}
   @media(prefers-reduced-motion:reduce){.imgzoom{animation:none}}
+  /* ---- The binder as an object: a cover with a spine and rings, pages with clear pockets. Pro members choose the look. ---- */
+  .bd,.tc-tab,.bdl{--bd-cv1:#33408a;--bd-cv2:#182050;--bd-cvink:#f1f3fb;--bd-cvsub:rgba(241,243,251,.64);--bd-cvline:rgba(255,255,255,.26);--bd-cvplate:rgba(0,0,0,.24);--bd-cvbtn:#f0b429;--bd-cvbtnink:#1a1200;--bd-cvem:var(--acc,#f0b429);
+    --bd-pg1:#171d38;--bd-pg2:#0e1326;--bd-pgl:#323c6a;--bd-pgink:#7884aa;--bd-pggold:var(--gold);--bd-film:rgba(255,255,255,.05);--bd-filml:rgba(255,255,255,.18);--bd-hole:#070a17;
+    --bd-r1:#f2f5fc;--bd-r2:#97a1c0;--bd-r3:#535d80;--bd-fin:linear-gradient(transparent,transparent);--bd-stitch:1;
+    --bd-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .62 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+  /* finishes: what the cover is made of */
+  .bdf-leather{--bd-fin:var(--bd-grain),linear-gradient(120deg,rgba(255,255,255,.07),rgba(255,255,255,0) 45%)}
+  .bdf-matte{--bd-stitch:0;--bd-fin:linear-gradient(120deg,rgba(255,255,255,.05),rgba(255,255,255,0) 50%)}
+  .bdf-carbon{--bd-fin:repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(0,0,0,.3) 0 2px,transparent 2px 6px)}
+  .bdf-foil{--bd-stitch:0;--bd-fin:linear-gradient(118deg,rgba(255,96,176,.34),rgba(96,168,255,.3) 20%,rgba(110,255,206,.26) 40%,rgba(255,232,120,.3) 60%,rgba(255,120,96,.3) 80%,rgba(190,110,255,.34))}
+
+  /* the open binder: cover rim and spine behind the page, the pages still to come at its right edge */
+  .bd{background:radial-gradient(95% 62% at 50% 42%,#172040,var(--bg) 72%)}
+  .bd-book{left:calc(50% + 6.5px * var(--k,1))}
+  .bd-shell{position:absolute;left:-24px;top:-10px;right:-11px;bottom:-11px;z-index:0;pointer-events:none;border-radius:15px 20px 20px 15px;
+            background:var(--bd-fin),linear-gradient(135deg,var(--bd-cv1),var(--bd-cv2));box-shadow:0 20px 38px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.16)}
+  .bd-shell::before{content:"";position:absolute;left:0;top:0;bottom:0;width:24px;border-radius:15px 0 0 15px;background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,.14) 68%,rgba(0,0,0,.34))}
+  .bd-shell::after{content:"";position:absolute;inset:4px;border-radius:11px 16px 16px 11px;border:1px dashed var(--bd-cvline);opacity:calc(var(--bd-stitch) * .8)}
+  .bd-stack{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:12px;background:var(--bd-pg2);box-shadow:1.5px 1px 0 0 var(--bd-pgl),3px 2px 0 0 var(--bd-pg2),4.5px 3px 0 0 var(--bd-pgl),6px 4px 0 0 var(--bd-pg2),7.5px 5px 0 0 var(--bd-pgl)}
+  .bd-book[data-left="2"] .bd-stack{box-shadow:1.5px 1px 0 0 var(--bd-pgl),3px 2px 0 0 var(--bd-pg2),4.5px 3px 0 0 var(--bd-pgl)}
+  .bd-book[data-left="1"] .bd-stack{box-shadow:1.5px 1px 0 0 var(--bd-pgl)}
+  .bd-book[data-left="0"] .bd-stack{box-shadow:none}
+  .bd-paper{border-radius:12px;background:linear-gradient(180deg,var(--bd-pg1),var(--bd-pg2));box-shadow:inset 0 0 0 1px var(--bd-pgl),0 4px 10px rgba(0,0,0,.3)}
+  .bd-paper::before{border-radius:12px 0 0 12px;background:linear-gradient(90deg,rgba(0,0,0,.36),rgba(0,0,0,.14));box-shadow:inset -1px 0 0 var(--bd-pgl)}
+  .bd-hole{left:6px;width:14px;height:14px;margin-top:-7px;background:var(--bd-hole);box-shadow:inset 0 0 0 1px var(--bd-pgl),0 0 0 2.5px rgba(128,128,128,.12)}
+  .bd-pno{color:var(--bd-pgink)}
+  .bd-shade,.bd-dim,.bd-cast{border-radius:12px}
+  .bd-back{background:linear-gradient(180deg,var(--bd-film),rgba(0,0,0,.12));box-shadow:inset 0 0 0 1px var(--bd-filml),inset 0 -12px 14px -11px rgba(0,0,0,.5)}
+  .bd-lip path{stroke:var(--bd-filml)}
+  .bd-plus{background:linear-gradient(var(--bd-pgink),var(--bd-pgink)) center/100% 2.5px no-repeat,linear-gradient(var(--bd-pgink),var(--bd-pgink)) center/2.5px 100% no-repeat}
+  .bd-sleeve.empty::after{color:var(--bd-pgink)}
+  .bd-sleeve.target .bd-back{box-shadow:inset 0 0 0 2px var(--bd-pggold),0 0 0 5px rgba(240,180,41,.16)}           /* the gold of a waiting sleeve is darker on a light page */
+  .bd-sleeve.target .bd-plus{background:linear-gradient(var(--bd-pggold),var(--bd-pggold)) center/100% 2.5px no-repeat,linear-gradient(var(--bd-pggold),var(--bd-pggold)) center/2.5px 100% no-repeat}
+  .bd-sleeve.empty.target::after{color:var(--bd-pggold)}
+  @keyframes bdPulse{50%{box-shadow:inset 0 0 0 2px var(--bd-pggold),0 0 0 9px rgba(240,180,41,.06)}}
+  .bd-rings::before{content:"";position:absolute;left:-14px;top:9%;bottom:9%;width:5px;border-radius:3px;background:linear-gradient(90deg,var(--bd-r3),var(--bd-r2) 45%,var(--bd-r3));box-shadow:0 1px 2px rgba(0,0,0,.6);opacity:.85}
+  .bd-rings i{left:-17px;width:36px;height:12px;margin-top:-6px;border-radius:6px;background:linear-gradient(180deg,var(--bd-r1),var(--bd-r2) 46%,var(--bd-r3));box-shadow:0 3px 4px rgba(0,0,0,.55),inset 0 -2px 1.5px rgba(0,0,0,.28),inset 0 1.5px 0 rgba(255,255,255,.55)}
+  .bd-rings i::before{content:"";position:absolute;left:-3px;top:50%;width:17px;height:17px;margin-top:-8.5px;border-radius:50%;z-index:-1;background:radial-gradient(circle at 36% 30%,var(--bd-r1),var(--bd-r2) 55%,var(--bd-r3));box-shadow:0 1px 2px rgba(0,0,0,.6)}
+  .bd-edit{flex:none;margin-left:auto;width:38px;height:38px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--text)}
+  .bd-edit svg{display:block;width:20px;height:20px;margin:0 auto;fill:currentColor}
+  .bd-edit[hidden]{display:none}
+
+  /* the closed binder on the Cards tab */
+  .tc-cover{padding:24px 20px 20px 56px;border-radius:13px 20px 20px 13px;color:var(--bd-cvink);background:var(--bd-fin),linear-gradient(135deg,var(--bd-cv1),var(--bd-cv2));
+            box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.2),2px 2px 0 0 var(--bd-pgl),4px 4px 0 0 var(--bd-pg1),7px 7px 0 0 var(--bd-cv2),7px 22px 32px rgba(0,0,0,.45)}
+  .tc-cover::before{border-radius:13px 0 0 13px;background:linear-gradient(90deg,rgba(0,0,0,.44),rgba(0,0,0,.14) 72%,rgba(0,0,0,.34));box-shadow:inset -1px 0 0 rgba(0,0,0,.35)}
+  .tc-cover::after{content:"";position:absolute;left:42px;top:8px;right:8px;bottom:8px;border-radius:9px 13px 13px 9px;border:1.5px dashed var(--bd-cvline);opacity:var(--bd-stitch);pointer-events:none}
+  .tc-cover-rings i{background:linear-gradient(180deg,var(--bd-r1),var(--bd-r2) 50%,var(--bd-r3));box-shadow:0 2px 3px rgba(0,0,0,.6),inset 0 -1.5px 1px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5)}
+  .tc-cover-label{position:relative;z-index:1;background:var(--bd-cvplate);box-shadow:inset 0 0 0 1px var(--bd-cvline),inset 0 2px 5px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.08)}
+  .tc-cover-label b{color:var(--bd-cvink)}
+  .tc-cover-label em{color:var(--bd-cvem)}
+  .tc-cover-meta{position:relative;z-index:1;color:var(--bd-cvsub)}
+  .tc-cover-open{position:relative;z-index:1;background:var(--bd-cvbtn);color:var(--bd-cvbtnink)}
+  .tc-cover-emb{position:absolute;right:22px;bottom:18px;width:78px;height:78px;color:var(--bd-cvink);opacity:.2;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.5))}
+  .tc-cover-emb svg{display:block;width:100%;height:100%;fill:currentColor}
+  .tc-look{display:flex;justify-content:flex-end;max-width:430px;margin:17px auto 0}
+  @media (max-width:350px){ .tc-cover-emb{right:16px;bottom:16px;width:58px;height:58px} }
+  .tc-look button{padding:8px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--text);font-weight:700;font-size:13px}
+
+  /* the sheet where the look is chosen: a small binder, closed and open, shows each choice as it is made */
+  .bdl{position:sticky;top:0;z-index:3;display:flex;justify-content:center;gap:18px;margin:10px -22px 0;padding:10px 22px 14px;background:var(--panel);box-shadow:0 1px 0 var(--line)}   /* stays in view while the sheet scrolls */
+  .sheet > .bdl{max-width:none}                                       /* the strip runs edge to edge, past the sheet's padding */
+  .bdl-cover,.bdl-page{position:relative;flex:none;width:100px;height:146px}
+  .bdl-cover{border-radius:7px 11px 11px 7px;background:var(--bd-fin),linear-gradient(135deg,var(--bd-cv1),var(--bd-cv2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.2),0 10px 20px rgba(0,0,0,.45)}
+  .bdl-cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:15px;border-radius:7px 0 0 7px;background:linear-gradient(90deg,rgba(0,0,0,.44),rgba(0,0,0,.14) 72%,rgba(0,0,0,.34))}
+  .bdl-cover::after{content:"";position:absolute;left:18px;top:4px;right:4px;bottom:4px;border-radius:5px 8px 8px 5px;border:1px dashed var(--bd-cvline);opacity:var(--bd-stitch)}
+  .bdl-cover b{position:absolute;left:23px;right:9px;top:14px;padding:5px 6px;border-radius:5px;background:var(--bd-cvplate);box-shadow:inset 0 0 0 1px var(--bd-cvline);color:var(--bd-cvink);font:800 9.5px/1.2 Outfit,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bdl-cover svg{position:absolute;right:11px;bottom:11px;width:34px;height:34px;fill:var(--bd-cvink);opacity:.22;filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+  .bdl-ring{position:absolute;left:-5px;width:17px;height:5.5px;margin-top:-2.75px;border-radius:3px;background:linear-gradient(180deg,var(--bd-r1),var(--bd-r2) 50%,var(--bd-r3));box-shadow:0 1px 2px rgba(0,0,0,.6);z-index:2}
+  .bdl-ring.a{top:18%}.bdl-ring.b{top:50%}.bdl-ring.c{top:82%}
+  .bdl-page{border-radius:11px}
+  .bdl-page::before{content:"";position:absolute;left:-7px;top:-3px;right:-3px;bottom:-3px;border-radius:6px 9px 9px 6px;background:var(--bd-fin),linear-gradient(135deg,var(--bd-cv1),var(--bd-cv2));box-shadow:0 10px 20px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.09)}
+  .bdl-sheet{position:absolute;inset:0;border-radius:5px;background:linear-gradient(180deg,var(--bd-pg1),var(--bd-pg2));box-shadow:inset 0 0 0 1px var(--bd-pgl),1.5px 1px 0 var(--bd-pgl),3px 2px 0 var(--bd-pg2);display:grid;grid-template-columns:1fr 1fr;gap:4px 3.5px;padding:11px 5px 17px 13px}
+  .bdl-sheet i{border-radius:3.5px;background:linear-gradient(180deg,var(--bd-film),rgba(0,0,0,.12));box-shadow:inset 0 0 0 1px var(--bd-filml)}
+  .bdl-sheet i.has{background:linear-gradient(160deg,#6b5a2a,#1c2030 55%,#3a2a55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+  .bdl-sw{display:flex;flex-wrap:wrap;gap:7px}
+  .bdl-sw button{position:relative;flex:none;width:35px;height:35px;padding:0;border-radius:50%;border:2px solid var(--line);background:linear-gradient(135deg,var(--a),var(--b))}
+  .bdl-sw button[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,180,41,.22)}
+  .bdl-sw.ring button{background:linear-gradient(180deg,var(--a),var(--b) 50%,var(--c))}
+  .bdl-emb{display:flex;flex-wrap:wrap;gap:7px}
+  .bdl-emb button{flex:none;width:40px;height:40px;padding:0;border-radius:11px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-weight:700;font-size:11px}
+  .bdl-emb button svg{display:block;width:22px;height:22px;margin:0 auto;fill:currentColor}
+  .bdl-emb button[aria-pressed="true"]{color:var(--text);border-color:var(--gold)}
+  .bdl-name{width:100%}
+  #bdLookWrap .set-sub{display:block;margin:0;padding:14px 2px 7px;font-size:11px;letter-spacing:.14em}
+  #bdLookWrap .actions{flex-wrap:wrap;align-items:center;margin-top:18px}
+  #bdLookWrap .chips{margin-top:0}
+  #bdLookWrap .sheet{padding-top:0}                                   /* no padding above, so the strip sticks flush with the sheet's top edge in every browser */
+  #bdLookTitle{outline:none;padding-top:22px}
+  .bdl-reset{margin-right:auto;padding:6px 2px;background:none;border:0;color:var(--muted);font-weight:700;font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+  /* the small pages in "All pages" follow the page color too */
+  .bd-pgp{background:linear-gradient(180deg,var(--bd-pg1),var(--bd-pg2));box-shadow:inset 0 0 0 1px var(--bd-pgl),0 6px 14px rgba(0,0,0,.35)}
+  .bd-pgp::before{box-shadow:inset -1px 0 0 var(--bd-pgl)}
+  .bd-pgs i{background:var(--bd-film);box-shadow:inset 0 0 0 1px var(--bd-filml)}
 </style>
 </head>
 <body>
@@ -1754,12 +1848,35 @@
   <div class="tc-bar"><button class="go" id="tcZoomSave">Save as image</button><button id="tcZoomOpts">Card options</button><button id="tcZoomRev">Read review</button><button id="tcZoomGame">Game page</button><button id="tcZoomClose">Close</button></div>
 </div>
 
+<div class="sheet-wrap" id="bdLookWrap">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bdLookTitle">
+    <h2 id="bdLookTitle" tabindex="-1">Customize your binder</h2>
+    <div class="bdl" id="bdlPrev" aria-hidden="true">
+      <div class="bdl-cover"><i class="bdl-ring a"></i><i class="bdl-ring b"></i><i class="bdl-ring c"></i><b id="bdlName"></b><span id="bdlEmb"></span></div>
+      <div class="bdl-page"><div class="bdl-sheet"><i class="has"></i><i class="has"></i><i class="has"></i><i></i></div><i class="bdl-ring a"></i><i class="bdl-ring b"></i><i class="bdl-ring c"></i></div>
+    </div>
+    <div class="set-sub" id="bdlCoverLbl">Cover color: <span id="bdlCoverName"></span></div>
+    <div class="bdl-sw" id="bdlCover" role="group" aria-labelledby="bdlCoverLbl"></div>
+    <div class="set-sub" id="bdlFinishLbl">Cover finish</div>
+    <div class="chips" id="bdlFinish" role="group" aria-labelledby="bdlFinishLbl"></div>
+    <div class="set-sub" id="bdlPagesLbl">Pages: <span id="bdlPagesName"></span></div>
+    <div class="bdl-sw" id="bdlPages" role="group" aria-labelledby="bdlPagesLbl"></div>
+    <div class="set-sub" id="bdlRingsLbl">Rings: <span id="bdlRingsName"></span></div>
+    <div class="bdl-sw ring" id="bdlRings" role="group" aria-labelledby="bdlRingsLbl"></div>
+    <div class="set-sub" id="bdlEmblemLbl">Cover emblem</div>
+    <div class="bdl-emb" id="bdlEmblem" role="group" aria-labelledby="bdlEmblemLbl"></div>
+    <label class="set-sub" for="bdlTitle">Name on the cover</label>
+    <input class="txt bdl-name" id="bdlTitle" maxlength="24" autocomplete="off">
+    <div class="actions"><button class="bdl-reset" id="bdlReset">Standard look</button><button class="cta ghost" id="bdlCancel">Cancel</button><button class="cta" id="bdlSave">Save look</button></div>
+  </div>
+</div>
 <div class="bd" id="bd" role="dialog" aria-modal="true" aria-labelledby="bdTitle" hidden>
   <div class="bd-app" id="bdApp">
     <i class="bd-sab" id="bdSab"></i>
-    <header class="bd-top" id="bdTop"><button class="bd-x" id="bdClose" aria-label="Close the binder">&#10005;</button><div class="bd-ttl"><h2 id="bdTitle">Card binder</h2><span id="bdSub"></span></div></header>
+    <header class="bd-top" id="bdTop"><button class="bd-x" id="bdClose" aria-label="Close the binder">&#10005;</button><div class="bd-ttl"><h2 id="bdTitle">Card binder</h2><span id="bdSub"></span></div><button class="bd-edit" id="bdEdit" aria-label="Customize the binder" title="Customize" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.5-9-7.5zM6.5 12a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8zm3-4.2a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8zm5 0a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8zm3 4.2a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8z"/></svg></button></header>
     <main class="bd-stage" id="bdStage">
       <div class="bd-book" id="bdBook">
+        <div class="bd-shell" aria-hidden="true"></div><div class="bd-stack" aria-hidden="true"></div>
         <div class="bd-leaf is-under" id="bdLeaf2"></div>
         <div class="bd-cast"><i id="bdCast"></i></div>
         <div class="bd-leaf is-top" id="bdLeaf1"></div>
@@ -1837,7 +1954,7 @@ const PRO_FEATURES = [
   { key:"cards",   name:"Review and list image styles",    desc:"Poster, Cinematic, Magazine and Collector card layouts for reviews and a Cinematic film poster for your lists, plus colors, backgrounds and patterns for every image you save.", built:true },
   { key:"shelves", name:"Two extra shelves on your profile", desc:"Your own titled Top 5s \u2014 \u201cBest soundtracks\u201d, \u201cComfort games\u201d, anything.", built:true },
   { key:"compare", name:"Comparison cards",                       desc:"Side-by-side review and profile images with people you follow.", built:true },
-  { key:"tcards",  name:"Trading cards and a binder",             desc:"Save any review as a collectible card, build a deck and arrange it in a binder anyone can flip through.", built:true, plain:true },
+  { key:"tcards",  name:"Trading cards and a binder",             desc:"Save any review as a collectible card, build a deck and arrange it in a binder anyone can flip through. Pick the binder’s cover, pages and rings.", built:true, plain:true },
 ];
 // Gate: true if the current user is Pro; otherwise opens the Pro sheet and returns false.
 function requirePro(featureKey){ if (!LIVE) { toast("Pro needs the live site"); return false; } if (!me){ openAuth("signin"); return false; } if (isPro(me)) return true; openPro(featureKey); return false; }
@@ -8545,6 +8662,37 @@ async function saveReviewCollector(g, saved, who, pv, peek){
 // (saveReviewCollector with its "pv" argument), so it changes when the rating or the review does.
 // =====================================================================================================================
 const TC_MAX = 300, BD_MAX_PAGES = 75, TC_SCALE = .55;                  // four cards a page: room for a full deck
+// ---- The binder's look: cover color and finish, pages, rings, an emblem and a name. Kept with the deck, so visitors see it too. ----
+const BD_COVERS = { midnight: ["Midnight", "#33408a", "#182050"], onyx: ["Onyx", "#2e2f36", "#131417"], oxblood: ["Oxblood", "#6e222c", "#36101a"], forest: ["Forest", "#1f5441", "#0f2a20"],
+  violet: ["Violet", "#4d3585", "#261a44"], ocean: ["Ocean", "#165c6e", "#0a2d37"], sand: ["Sand", "#c4a87e", "#8f7652", 1], bone: ["Bone", "#e4dfd2", "#b1ab9b", 1] };          // [name, lit side, shaded side, a light cover?]
+const BD_FINISHES = { leather: "Leather", matte: "Matte", carbon: "Carbon", foil: "Foil" };
+const BD_PAGES = { midnight: ["Midnight", "#171d38", "#0e1326", "#323c6a"], black: ["Black", "#1b1c20", "#0d0e11", "#3b3d45"], slate: ["Slate", "#2e3545", "#1c212c", "#525c72"], cream: ["Cream", "#ece6d6", "#d8d0bb", "#b9b098", 1] };
+const BD_RINGS = { silver: ["Silver", "#f2f5fc", "#97a1c0", "#535d80"], gold: ["Gold", "#fff1c2", "#e0a92e", "#8a5f10"], black: ["Black", "#70757f", "#2f323a", "#101114"], rose: ["Rose gold", "#ffe2d8", "#d99684", "#8a4f44"] };
+const BD_EMBLEMS = { none: ["None", ""],
+  trophy: ["Trophy", "M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v2H8v-2h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zM7 7H6v1a2 2 0 0 0 1.1 1.8A5 5 0 0 1 7 9zm10 0v2c0 .3 0 .5-.1.8A2 2 0 0 0 18 8V7z"],
+  gamepad: ["Controller", "M7.5 7h9A5.5 5.5 0 0 1 22 12.5v2.2a2.8 2.8 0 0 1-5 1.7L15.6 15H8.4L7 16.4a2.8 2.8 0 0 1-5-1.7v-2.2A5.5 5.5 0 0 1 7.5 7zM7 9.5V11H5.5v1.5H7V14h1.5v-1.5H10V11H8.5V9.5zm8.2 1.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm2.6-1.7a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"],
+  star: ["Star", "M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.1 1.2-6.6L2.5 9.5l6.6-.9z"],
+  crown: ["Crown", "M3 8l4.5 4L12 5l4.5 7L21 8l-1.8 10H4.8zM5 19.5h14V21H5z"],
+  bolt: ["Bolt", "M13.5 2 5 13.5h5.5L9.5 22 19 10h-5.8z"],
+  flame: ["Flame", "M12 2c1 3.5 5.5 5.6 5.5 11a5.5 5.5 0 0 1-11 0c0-2 .8-3.4 1.8-4.6.3 1.6 1 2.4 1.9 2.8C9.8 8.2 10.8 4.6 12 2z"] };
+const BD_LOOK0 = { c: "midnight", f: "leather", p: "midnight", r: "silver", e: "none", t: "" };
+const bdName = v => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 24);
+const bdLookOf = d => { const l = (d && d.look && typeof d.look === "object") ? d.look : {};
+  return { c: BD_COVERS[l.c] ? l.c : "midnight", f: BD_FINISHES[l.f] ? l.f : "leather", p: BD_PAGES[l.p] ? l.p : "midnight", r: BD_RINGS[l.r] ? l.r : "silver", e: BD_EMBLEMS[l.e] ? l.e : "none", t: typeof l.t === "string" ? bdName(l.t) : "" }; };
+const bdHexMix = (a, b, t) => { const p = h => [1, 3, 5].map(i=> parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i)=> Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+function bdLookVars(L){
+  const c = BD_COVERS[L.c], pg = BD_PAGES[L.p], r = BD_RINGS[L.r], lc = !!c[3], lp = !!pg[4];
+  return [`--bd-cv1:${c[1]}`, `--bd-cv2:${c[2]}`, `--bd-cvink:${lc ? "#1d1a14" : "#f1f3fb"}`, `--bd-cvsub:${lc ? "rgba(29,26,20,.68)" : "rgba(241,243,251,.64)"}`, `--bd-cvline:${lc ? "rgba(29,26,20,.36)" : "rgba(255,255,255,.26)"}`,
+    `--bd-cvplate:${lc ? "rgba(255,255,255,.36)" : "rgba(0,0,0,.24)"}`, `--bd-cvbtn:${lc ? "#1d1a14" : "#f0b429"}`, `--bd-cvbtnink:${lc ? "#f6f1e4" : "#1a1200"}`, `--bd-cvem:${lc ? "rgba(29,26,20,.72)" : "var(--acc,#f0b429)"}`,
+    `--bd-pg1:${pg[1]}`, `--bd-pg2:${pg[2]}`, `--bd-pgl:${pg[3]}`, `--bd-pgink:${lp ? "#6f6753" : bdHexMix(pg[3], "#ffffff", .38)}`, `--bd-pggold:${lp ? "#8a5a00" : "var(--gold)"}`, `--bd-film:${lp ? "rgba(0,0,0,.045)" : "rgba(255,255,255,.05)"}`, `--bd-filml:${lp ? "rgba(0,0,0,.26)" : "rgba(255,255,255,.18)"}`,
+    `--bd-hole:${lp ? "#3a372f" : bdHexMix(pg[2], "#000000", .55)}`,
+    `--bd-r1:${r[1]}`, `--bd-r2:${r[2]}`, `--bd-r3:${r[3]}`].join(";");
+}
+const bdEmblem = k => BD_EMBLEMS[k] && BD_EMBLEMS[k][1] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${BD_EMBLEMS[k][1]}"/></svg>` : "";
+function bdLookApply(node, L){
+  bdLookVars(L).split(";").forEach(kv=>{ const i = kv.indexOf(":"); node.style.setProperty(kv.slice(0, i), kv.slice(i + 1)); });
+  Object.keys(BD_FINISHES).forEach(f=> node.classList.toggle("bdf-" + f, f === L.f));
+}
 const tcBlank = () => ({ cards: {}, pages: [] });
 function cleanDeck(d){
   const out = tcBlank(); if (!d || typeof d !== "object") return out;
@@ -8555,6 +8703,7 @@ function cleanDeck(d){
   const seen = new Set();
   (Array.isArray(d.pages) ? d.pages : []).slice(0, BD_MAX_PAGES).forEach(p=> out.pages.push([0, 1, 2, 3].map(i=>{ const k = Array.isArray(p) && p[i] != null ? String(p[i]) : null; if (!k || !out.cards[k] || seen.has(k)) return null; seen.add(k); return k; })));
   while (out.pages.length && out.pages[out.pages.length - 1].every(c=> c == null)) out.pages.pop();          // kept without empty pages at the end
+  const lk = bdLookOf(d); if (Object.keys(BD_LOOK0).some(k=> lk[k] !== BD_LOOK0[k])) out.look = lk;          // a look is kept only when it differs from the standard one
   return out;
 }
 const myDeck = () => me ? (me.deck || (me.deck = tcBlank())) : tcBlank();
@@ -8578,7 +8727,7 @@ function tcSorter(P, how){
 let tcSaveTimer = null;
 async function saveDeck(){
   clearTimeout(tcSaveTimer); tcSaveTimer = null; if (!me) return false; const d = me.deck = cleanDeck(myDeck()); if (!LIVE) return true;
-  const { error } = await sb.from("profiles").update({ deck: Object.keys(d.cards).length ? { v: 1, cards: d.cards, pages: d.pages } : null }).eq("id", me.id);
+  const { error } = await sb.from("profiles").update({ deck: Object.keys(d.cards).length || d.look ? Object.assign({ v: 1, cards: d.cards, pages: d.pages }, d.look ? { look: d.look } : {}) : null }).eq("id", me.id);
   if (!error) return true;
   if (/PRO_REQUIRED/.test(error.message || "")){ openPro("tcards"); return false; }
   if (/deck/i.test(error.message || "") && /column|schema/i.test(error.message || "")){ toast("Trading cards aren't set up in the database yet"); return false; }
@@ -8631,20 +8780,62 @@ function profileCards(P, isMe){
   const D = deckOf(P), ids = tcIds(P), page = {}; D.pages.forEach((p, i)=> p.forEach(id=>{ if (id != null) page[id] = i + 1; }));
   if (!ids.length) return `<div class="slock">${icon}<h3>${isMe ? "No cards yet" : esc(P.username) + " has no cards yet"}</h3><p>${isMe ? "Open a game you have rated and choose \u201cTrading card\u201d. Every card you save joins your deck here, ready to arrange in your binder." : "Cards saved from reviews show up here."}</p></div>`;
   const order = ids.slice().sort(tcSorter(P));
-  const inB = ids.filter(id=> page[id]).length, pages = D.pages.length, t = themeFor(P.id, P);
-  return `<div class="tc-tab"${t && t.accent ? ` style="--acc:${t.accent}"` : ""}>
+  const inB = ids.filter(id=> page[id]).length, pages = D.pages.length, t = themeFor(P.id, P), L = bdLookOf(D);
+  return `<div class="tc-tab bdf-${L.f}" style="${t && t.accent ? `--acc:${t.accent};` : ""}${bdLookVars(L)}">
     ${isMe || inB ? `<button class="tc-cover" id="tcOpen"><span class="tc-cover-rings" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="tc-cover-label"><b>${esc(P.username)}</b><em>Card binder</em></span>
+      <span class="tc-cover-label"><b>${esc(L.t || P.username)}</b><em>${L.t ? esc(P.username) + "\u2019s card binder" : "Card binder"}</em></span>
       <span class="tc-cover-meta">${inB ? `${inB} card${inB === 1 ? "" : "s"} on ${pages} page${pages === 1 ? "" : "s"}` : "Empty. Open it to add cards from your deck"}</span>
-      <span class="tc-cover-open">Open binder</span></button>` : ""}
+      <span class="tc-cover-open">Open binder</span>${L.e !== "none" ? `<span class="tc-cover-emb" aria-hidden="true">${bdEmblem(L.e)}</span>` : ""}</button>${isMe ? `<div class="tc-look"><button id="tcLook">Customize binder</button></div>` : ""}` : ""}
     <div class="tc-deck-h"><h2>Deck</h2><span>${ids.length} card${ids.length === 1 ? "" : "s"}</span>${ids.length > 1 ? `<label class="sortwrap tc-sort">Sort <select id="tcSort">${Object.entries(TC_SORTS).map(([k, v])=> `<option value="${k}"${tcSort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>` : ""}</div>
     <div class="tc-grid">${order.map(id=> `<button class="tc-cell" data-tcview="${esc(id)}">${tcImg(P, id, "tc-thumb", true)}${page[id] ? `<span class="tc-in">p. ${page[id]}</span>` : ""}</button>`).join("")}</div></div>`;
 }
 function wireCards(P, isMe){
   const root = $("#app"), pro = $("#tcPro"), open = $("#tcOpen"); if (pro) pro.onclick = ()=> openPro("tcards"); if (open) open.onclick = ()=> Binder.open(P, isMe);
   root.querySelectorAll("[data-tcview]").forEach(b=> b.onclick = ()=> tcView(P, b.dataset.tcview, b, isMe)); tcFill(root, P);
+  const look = $("#tcLook"); if (look) look.onclick = openBdLook;
   const sort = $("#tcSort"); if (sort) sort.onchange = e=>{ tcSort = TC_SORTS[e.target.value] ? e.target.value : "recent"; try { localStorage.setItem("jd_tcSort", tcSort); } catch(err){} render(); };
 }
+
+// ---- the sheet where the binder's look is chosen ----
+let bdlEdit = null, bdlFrom = null;
+function openBdLook(){
+  if (!me || !requirePro("tcards")) return; bdlFrom = document.activeElement; bdlEdit = bdLookOf(myDeck()); $("#bdlTitle").value = bdlEdit.t; $("#bdlTitle").placeholder = me.username || "Your username"; paintBdLook();
+  $("#bdLookWrap").classList.add("open"); $("#bdLookWrap .sheet").scrollTop = 0; $("#bdLookTitle").focus({ preventScroll: true });
+}
+function closeBdLook(){
+  const w = $("#bdLookWrap"), from = bdlFrom; bdlEdit = bdlFrom = null; if (!w.classList.contains("open")) return; w.classList.remove("open");
+  if (from && from.isConnected && from.focus) try { from.focus({ preventScroll: true }); } catch(e){}                 // back to the button that opened it
+}
+function paintBdLook(){
+  const L = bdlEdit; if (!L) return; const name = bdName($("#bdlTitle").value);
+  [["#bdlCover", L.c], ["#bdlFinish", L.f], ["#bdlPages", L.p], ["#bdlRings", L.r], ["#bdlEmblem", L.e]].forEach(([id, cur])=>
+    $(id).querySelectorAll("[data-k]").forEach(b=>{ const on = b.dataset.k === cur; b.setAttribute("aria-pressed", on); if (b.classList.contains("chip")) b.classList.toggle("on", on); }));
+  $("#bdlCoverName").textContent = BD_COVERS[L.c][0]; $("#bdlPagesName").textContent = BD_PAGES[L.p][0]; $("#bdlRingsName").textContent = BD_RINGS[L.r][0];
+  bdLookApply($("#bdlPrev"), L); $("#bdlName").textContent = name || me.username || "Your binder"; $("#bdlEmb").innerHTML = bdEmblem(L.e);
+}
+function wireBdLook(){
+  // the choices are drawn once; picking one only moves the mark, so the button you pressed keeps the keyboard's place
+  const sw = (obj, three)=> Object.entries(obj).map(([k, v])=> `<button data-k="${k}" aria-pressed="false" aria-label="${esc(v[0])}" title="${esc(v[0])}" style="--a:${v[1]};--b:${v[2]}${three ? `;--c:${v[3]}` : ""}"></button>`).join("");
+  $("#bdlCover").innerHTML = sw(BD_COVERS); $("#bdlPages").innerHTML = sw(BD_PAGES); $("#bdlRings").innerHTML = sw(BD_RINGS, true);
+  $("#bdlFinish").innerHTML = Object.entries(BD_FINISHES).map(([k, v])=> `<button class="chip" data-k="${k}" aria-pressed="false">${v}</button>`).join("");
+  $("#bdlEmblem").innerHTML = Object.entries(BD_EMBLEMS).map(([k, v])=> `<button data-k="${k}" aria-pressed="false" aria-label="${esc(v[0])}" title="${esc(v[0])}">${bdEmblem(k) || "None"}</button>`).join("");
+  const pick = (id, key)=> $(id).addEventListener("click", e=>{ const b = e.target.closest && e.target.closest("[data-k]"); if (!b || !bdlEdit) return; bdlEdit[key] = b.dataset.k; paintBdLook(); });
+  pick("#bdlCover", "c"); pick("#bdlFinish", "f"); pick("#bdlPages", "p"); pick("#bdlRings", "r"); pick("#bdlEmblem", "e");
+  $("#bdlTitle").addEventListener("input", paintBdLook); $("#bdlCancel").onclick = closeBdLook; $("#bdLookWrap").addEventListener("click", e=>{ if (e.target === e.currentTarget) closeBdLook(); });
+  $("#bdlReset").onclick = ()=>{ if (!bdlEdit) return; bdlEdit = Object.assign({}, BD_LOOK0); $("#bdlTitle").value = ""; paintBdLook(); };
+  // Escape closes this sheet only: the binder underneath checks for an open sheet when the same key reaches it, so the sheet closes a moment later
+  document.addEventListener("keydown", e=>{ if (e.key === "Escape" && $("#bdLookWrap").classList.contains("open")) setTimeout(closeBdLook, 0); });
+  $("#bdlSave").onclick = async ()=>{ const btn = $("#bdlSave"); if (!bdlEdit || !me || btn.disabled || !requirePro("tcards")) return; const t = bdName($("#bdlTitle").value); btn.disabled = true;
+    try {
+      if (t && !(await textOk("list", t))) return toast(BLOCKED_MSG);
+      const d = myDeck(), before = JSON.stringify(d); d.look = Object.assign({}, bdlEdit, { t });
+      if (!(await saveDeck())){ me.deck = cleanDeck(JSON.parse(before)); return; }
+      closeBdLook(); toast("Binder look saved"); Binder.relook(); render();                                             // the open binder and the cover on the Cards tab both change
+      const again = $("#tcLook"); if (again && !Binder.isOpen()) again.focus({ preventScroll: true });
+    } finally { btn.disabled = false; }
+  };
+}
+wireBdLook();
 
 // ---- one card up close (from the deck) ----
 let tcZ = null;
@@ -8790,7 +8981,7 @@ const Binder = (()=>{
   }
   function drawPager(){
     const w = el("bdWhere"), n = S.pages.length, t = "Page " + (S.cur + 1) + " of " + n; w.textContent = t; w.disabled = n < 2; w.setAttribute("aria-label", n < 2 ? t : t + ". See all pages");
-    el("bdPrev").disabled = S.cur <= 0; el("bdNext").disabled = S.cur >= n - 1;
+    el("bdPrev").disabled = S.cur <= 0; el("bdNext").disabled = S.cur >= n - 1; el("bdBook").dataset.left = Math.min(3, n - 1 - S.cur);   // how thick the pages still to come look
   }
   function drawDock(){
     el("bdFan").innerHTML = S.deck.length ? S.deck.slice(0, 3).map(id=> cardImg(id, "")).join("") : "<b></b>";
@@ -8816,8 +9007,8 @@ const Binder = (()=>{
   function layout(){
     const app = el("bdApp"), dockH = !isMe ? 0 : trayOpen ? DOCK_OPEN : DOCK_CLOSED; app.style.setProperty("--dock", dockH + "px"); app.classList.toggle("deck-open", trayOpen); app.classList.toggle("visitor", !isMe);
     const topH = el("bdTop").offsetHeight + 10; app.style.setProperty("--top", topH + "px");
-    const roomH = app.clientHeight - topH - PAGER - dockH - el("bdSab").offsetHeight - 8, roomW = app.clientWidth - 22;
-    el("bdBook").style.setProperty("--k", Math.max(.3, Math.min(1.15, roomW / BW, roomH / BH)).toFixed(4));
+    const roomH = app.clientHeight - topH - PAGER - dockH - el("bdSab").offsetHeight - 8, roomW = app.clientWidth - 8;
+    el("bdBook").style.setProperty("--k", Math.max(.3, Math.min(1.15, roomW / (BW + 35), roomH / (BH + 21))).toFixed(4));
   }
   function setTray(open){ if (trayOpen === open) return; trayOpen = open; el("bdDockHead").setAttribute("aria-expanded", open); if (!open) target = null; layout(); mark(); settle = RM.matches ? Promise.resolve() : wait(360); }
 
@@ -8990,7 +9181,7 @@ const Binder = (()=>{
     else if (zoomSlot == null && e.key === "ArrowLeft") turn(-1); else if (zoomSlot == null && e.key === "ArrowRight") turn(1);
   }
   function wire(){
-    if (wired) return; wired = true; const book = el("bdBook");
+    if (wired) return; wired = true; const book = el("bdBook"); el("bdEdit").addEventListener("click", openBdLook);
     book.addEventListener("pointerdown", onDown); book.addEventListener("pointermove", onMove); book.addEventListener("pointerup", onUp); book.addEventListener("pointercancel", onUp); book.addEventListener("click", onBookClick);
     el("bdTray").addEventListener("click", e=>{ const b = e.target.closest && e.target.closest(".bd-tcard"); if (b) putIn(b.dataset.id, b); });
     el("bdDockHead").addEventListener("click", ()=>{ if (!busy) setTray(!trayOpen); });
@@ -9006,7 +9197,7 @@ const Binder = (()=>{
   }
 
   function open(p, mine){
-    if (isOpen) return; P = p; isMe = !!mine && !!me && p.id === me.id && isPro(p); bdAt = bdViewKey(); const D = deckOf(P), ids = new Set(tcIds(P));
+    if (isOpen) return; P = p; isMe = !!mine && !!me && p.id === me.id && isPro(p); bdAt = bdViewKey(); const D = deckOf(P), ids = new Set(tcIds(P)); bdLookApply(el("bd"), bdLookOf(D)); el("bdEdit").hidden = !isMe;
     S = { pages: D.pages.map(pg=> pg.map(id=> id != null && ids.has(String(id)) ? String(id) : null)), deck: [], cur: 0 };
     const placed = new Set(); S.pages.forEach(pg=> pg.forEach(id=>{ if (id) placed.add(id); })); S.deck = Array.from(ids).filter(id=> !placed.has(id)).sort(tcSorter(P));
     top = el("bdLeaf1"); under = el("bdLeaf2"); top.className = "bd-leaf is-top"; under.className = "bd-leaf is-under";
@@ -9014,7 +9205,7 @@ const Binder = (()=>{
     [top, under].forEach(l=>{ l.style.visibility = ""; l.style.transform = ""; l.style.opacity = ""; l.style.removeProperty("--shade"); l.style.removeProperty("--dim"); });
     el("bdBook").classList.remove("flipping"); el("bdApp").classList.remove("turning"); el("bdCast").style.opacity = 0;
     busy = false; trayOpen = false; target = peek = flip = grab = null; zoomSlot = null; dirty = false; settle = Promise.resolve(); tidy(); wire(); allOn = true; closeAll(false);
-    el("bdTitle").textContent = (isMe ? "Your" : P.username + "\u2019s") + " binder"; el("bdSub").textContent = isMe ? "Tap a sleeve or a card. Swipe to turn the page." : "Swipe to turn the page. Tap a card to look at it.";
+    el("bdTitle").textContent = (isMe ? "Your" : P.username + "\u2019s") + " binder"; el("bdSub").textContent = isMe ? "Tap a sleeve, swipe to turn pages." : "Swipe to turn the page. Tap a card to look at it.";
     el("bdDockHead").setAttribute("aria-expanded", "false"); el("bdZoom").className = "bd-zoom";
     el("bd").hidden = false; document.documentElement.classList.add("bd-lock"); isOpen = true; layout(); drawAll(); el("bdClose").focus({ preventScroll: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ if (isOpen) layout(); });
@@ -9023,7 +9214,7 @@ const Binder = (()=>{
     if (!isOpen) return; closeAll(false); isOpen = false; bdAt = null; el("bd").hidden = true; document.documentElement.classList.remove("bd-lock"); document.querySelectorAll(".bd-ghost").forEach(g=> g.remove());
     if (isMe && dirty){ me.deck = cleanDeck(myDeck()); saveDeck(); if (quietly !== true) render(); }
   }
-  return { open, close, isOpen: ()=> isOpen, _dbg: { jump, all: ()=> allOn, state: ()=> JSON.parse(JSON.stringify(S)), busy: ()=> busy, flip: ()=> flip, setFlip: (dir, p)=>{ if (!flip) beginFlip(dir); setFlip(p); }, endFlip: g=> endFlip(g) } };
+  return { open, close, relook: ()=>{ if (isOpen) bdLookApply(el("bd"), bdLookOf(deckOf(P))); }, isOpen: ()=> isOpen, _dbg: { jump, all: ()=> allOn, state: ()=> JSON.parse(JSON.stringify(S)), busy: ()=> busy, flip: ()=> flip, setFlip: (dir, p)=>{ if (!flip) beginFlip(dir); setFlip(p); }, endFlip: g=> endFlip(g) } };
 })();
 tcInit();
 
