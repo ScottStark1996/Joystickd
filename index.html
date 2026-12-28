@@ -513,6 +513,25 @@
   .slist{display:flex;flex-wrap:wrap;gap:8px}
   .slist button{text-align:left;display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 6px;color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
   .slist .mini{width:22px;height:30px;border-radius:4px;background-size:cover;background-position:center;background-color:var(--panel)}
+  /* single games called out on the Stats tab: cover, what it is, the game, a line of detail, and a number */
+  .spicks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+  .spick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:84px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px 10px 10px;color:var(--text)}
+  .spick:hover{border-color:rgba(255,255,255,.24)}
+  .spick:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .spick .cov{width:46px;height:62px;border-radius:7px;background-color:var(--panel2);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  .spick .tx{min-width:0}
+  .spick small{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .spick .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:2px;font-family:Outfit;font-weight:700;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}
+  .spick .sub{display:block;margin-top:3px;font-size:12px;font-weight:600;line-height:1.35;color:var(--muted)}
+  .spick .sub b{color:var(--text)}
+  .spick .val{font-family:Outfit;font-weight:800;font-size:22px;line-height:1;white-space:nowrap;text-align:center;color:var(--gold)}
+  .spick .val small{margin-top:4px;font-size:10px}
+  .spick.sm{min-height:0;gap:10px;padding:8px 14px 8px 8px}
+  .spick.sm .cov{width:33px;height:44px;border-radius:5px}
+  .spick.sm .t{-webkit-line-clamp:1;font-size:14.5px}
+  .spick.wait{cursor:default;border-style:dashed;animation:spWait 1.1s ease-in-out infinite alternate}
+  @keyframes spWait{from{opacity:.35}to{opacity:.8}}
+  @media (prefers-reduced-motion:reduce){ .spick.wait{animation:none;opacity:.6} }
   .cmprow{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font:inherit;font-weight:600;cursor:pointer;text-align:left;margin-bottom:6px}
   .cmprow.on{border-color:var(--gold)}.cmprow .tick{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;color:#1a1200}
   .cmprow.on .tick{background:var(--gold);border-color:var(--gold)}.cmprow small{display:block;font-weight:500;color:var(--muted);font-size:12px}
@@ -4808,7 +4827,7 @@ let listView = null;        // list id currently open on a profile, else null
 let listSort = "order", listSortFor = null;   // "order" = as its maker arranged it; "high" / "low" = by Joystickd average. listSortFor = the list it applies to
 let listComm = (()=>{ try { return localStorage.getItem("jd_listComm")==="1"; } catch(e){ return false; } })();   // show the Joystickd average on every row
 let listCounts = (()=>{ try { return localStorage.getItem("jd_listCounts")!=="0"; } catch(e){ return true; } })();   // show "37 ratings" under each average
-const listStats = { by:{}, busy:{}, failedAt:0 };   // game id -> { avg (null = nobody has rated it yet), count, at }
+const listStats = { by:{}, busy:{}, failedAt:0 };   // game id -> { avg (null = nobody has rated it yet), count, logs (members who logged it; null = not known), at }
 const LIST_STATS_FRESH = 120000;
 let friendsExpanded = null;  // game id whose "From people you follow" list is fully expanded
 let listDraft = null;       // editor state {id?, name, numbered, showRatings, games:[]}
@@ -5743,7 +5762,14 @@ const platEntries = (id, l) => !l?.platinum ? [] : [{ id, num:l.platNum, date:l.
 const platNumText = l => { const t = (n,lab)=> n ? `#${n}${lab ? ` (${lab})` : ""}` : null;
   return [t(l.platNum, l.platLabel), hasPlat2(l) ? t(l.plat2Num, l.plat2Label) : null, hasPlat3(l) ? t(l.plat3Num, l.plat3Label) : null].filter(Boolean).join(" · "); };
 // ---- Stats tab (Pro) ----------------------------------------------------------
-// Everything is computed from the logs already loaded for the profile; no extra queries.
+// Computed from the logs already loaded for the profile. The one thing it asks the database for is the site-wide numbers
+// behind "vs. the community" (the same store the lists use); those cards show as loading until the numbers arrive.
+const STAT_MIN_RATINGS = 3;   // a game needs this many ratings on Joystickd before a rating is compared with its average
+// Site-wide numbers for one game: { avg, count, logs }. null while they are still loading.
+function commStat(id){
+  if (!LIVE){ const all = communityRatings(id); return { avg: all.length ? mean(all) : null, count: all.length, logs: all.length + 2 }; }
+  return listStats.by[id] || null;
+}
 function profileStats(P, isMe){
   const L = P.logs, ids = Object.keys(L).map(Number), N = ids.length;
   if (!N) return `<div class="empty small">${isMe ? "Log a few games and your stats will appear here." : `${esc(P.username)} hasn't logged anything yet.`}</div>`;
@@ -5794,6 +5820,40 @@ function profileStats(P, isMe){
       return `<div class="scol"${labels[i] ? ` title="${esc(String(labels[i]))}: ${v}"` : ""}><i class="${v?"":"dim"}" style="height:${Math.max(3, v/mx*100)}%;${colorFn?colorFn(i):""}">${showNum ? `<em>${v}</em>` : ""}</i><small>${showLab ? labels[i] : "&nbsp;"}</small></div>`; }).join("")}</div>`; };
   const chip = id => { const g=getGame(id); return g ? `<button data-open="${g.id}"><span class="mini" style="${coverStyle(g)}"></span>${esc(g.title)}${L[id].rating!=null?` <span style="${ratingText(L[id].rating)}">${L[id].rating}</span>`:""}</button>` : ""; };
   const gameLine = id => { const g=getGame(id); return g ? `<button class="linklike" data-open="${g.id}">${esc(g.title)}</button>` : ""; };
+  // ---- single games called out ----
+  const who = isMe ? "You" : esc(P.username), whoHas = isMe ? "you have" : `${esc(P.username)} has`;
+  const pick = (id, kicker, sub, val, cls) => { const g = getGame(id); return g ? `<button class="spick${cls ? " " + cls : ""}" data-open="${g.id}"><span class="cov" style="${coverStyle(g)}"></span><span class="tx"><small>${kicker}</small><b class="t">${esc(g.title)}</b>${sub ? `<span class="sub">${sub}</span>` : ""}</span>${val ? `<span class="val">${val}</span>` : ""}</button>` : ""; };
+  const rnum = v => `<span style="${ratingText(v)}">${v}</span>`;
+  const newer = (a, b) => bestDate(L[b]).localeCompare(bestDate(L[a])) || a - b;
+  // best in each category: the highest score; between equal scores the higher overall rating, then the better all-round scores, then the newer log
+  const subOf = (id, k) => { const v = L[id].subs?.[k]; return v == null || v === "" || isNaN(+v) ? null : +v; };
+  const subMean = id => { const v = SUBS.map(sc=> subOf(id, sc.key)).filter(x=> x != null); return v.length ? mean(v) : 0; };
+  const catBest = SUBS.map(sc=>{ const have = ids.filter(id=> subOf(id, sc.key) != null); if (!have.length) return null;
+    const mx = Math.max(...have.map(id=> subOf(id, sc.key))), tied = have.filter(id=> subOf(id, sc.key) === mx).sort((a,b)=> R(L[b].rating)-R(L[a].rating) || subMean(b)-subMean(a) || newer(a, b));
+    return { sc, id: tied[0], v: mx, more: tied.length - 1 }; }).filter(Boolean);
+  const bestHTML = catBest.length ? `<section class="ssec" id="stBest"><h2>Best in each category</h2><div class="g">The game ${isMe?"you":"they"} scored highest in each one</div>
+      <div class="spicks">${catBest.map(c=> pick(c.id, esc(c.sc.label.split(/[,(&]/)[0].trim()), c.more ? `+${c.more} more at ${c.v}` : "", rnum(c.v), "sm")).join("")}</div></section>` : "";
+  // you vs. the community: the rated game furthest above the site's average and the one furthest below (games with enough ratings), and the logged game with the fewest logs on the site
+  const cs = ids.map(id=> ({ id, s: commStat(id) })), commWait = cs.some(x=> !x.s), commFail = commWait && !!listStats.failedAt;
+  if (LIVE) loadListStats(ids);
+  const gaps = cs.filter(x=> x.s && x.s.avg != null && x.s.count >= STAT_MIN_RATINGS && L[x.id].rating != null).map(x=>{ const a = Math.round(x.s.avg * 10) / 10; return { id: x.id, a, n: x.s.count, d: Math.round((L[x.id].rating - a) * 10) / 10 }; });
+  const gapSort = dir => (a, b)=> dir * (b.d - a.d) || b.n - a.n || newer(a.id, b.id);                         // the wider gap; between equal gaps the game with more ratings
+  const above = gaps.filter(g=> g.d > 0).sort(gapSort(1))[0], below = gaps.filter(g=> g.d < 0).sort(gapSort(-1))[0];
+  const counted = cs.filter(x=> x.s && x.s.logs != null).map(x=> ({ id: x.id, n: Math.max(1, x.s.logs) })), fewest = counted.length ? Math.min(...counted.map(c=> c.n)) : 0;
+  const rare = counted.filter(c=> c.n === fewest).sort((a, b)=> R(L[b.id].rating)-R(L[a.id].rating) || newer(a.id, b.id)), deep = rare[0];   // between equally rare games, the one rated highest
+  const gapCard = (g, word) => pick(g.id, `${who} rated it ${word}`, `${who} ${rnum(L[g.id].rating)} \u00b7 Community <b>${g.a.toFixed(1)}</b> \u00b7 ${g.n} ratings`, (g.d > 0 ? "+" : "\u2212") + Math.abs(g.d).toFixed(1));
+  const deepSub = !deep ? "" : deep.n === 1 ? (rare.length > 1 ? `One of ${rare.length} games only ${whoHas} logged` : `Only ${whoHas} logged it`) : `${deep.n} members have logged it${rare.length > 1 ? ` \u00b7 ${rare.length - 1} more with as few` : ""}`;
+  const vsCards = (above ? gapCard(above, "higher") : "") + (below ? gapCard(below, "lower") : "") + (deep ? pick(deep.id, "Deep cut", deepSub, `${deep.n}<small>log${deep.n === 1 ? "" : "s"}</small>`) : "");
+  const vsHTML = `<section class="ssec" id="stVs"><h2>${who} vs. the community</h2><div class="g">The widest gaps between ${isMe?"your":"their"} rating and the Joystickd average, among games with ${STAT_MIN_RATINGS}+ ratings</div>
+      ${commFail ? `<div class="hint" style="margin-top:0">Couldn't load the community numbers. <button class="ghostlink" style="margin:0" data-lstatretry>Try again</button></div>`
+        : commWait ? `<div class="spicks" aria-busy="true" aria-label="Loading the community numbers"><div class="spick wait"></div><div class="spick wait"></div><div class="spick wait"></div></div>`
+        : `${vsCards ? `<div class="spicks">${vsCards}</div>` : ""}${!above && !below ? `<div class="hint"${vsCards ? "" : ` style="margin-top:0"`}>${gaps.length ? `${who} and the community agree on every game compared so far.` : `No game ${isMe?"you've":"they've"} rated has ${STAT_MIN_RATINGS} ratings on Joystickd yet, so there is nothing to compare.`}</div>` : ""}`}</section>`;
+  // first platinum: number 1 if a platinum carries it, otherwise the earliest by number or date
+  const pes = plats.flatMap(id=> platEntries(id, L[id])), numbered = pes.filter(e=> e.num != null).sort((a,b)=> a.num - b.num)[0], dated = pes.filter(e=> e.date).sort((a,b)=> a.date.localeCompare(b.date) || (a.num ?? 1e9) - (b.num ?? 1e9))[0];
+  const firstPlat = !numbered ? dated : (!dated || numbered === dated || numbered.num === 1 || !numbered.date || numbered.date <= dated.date) ? numbered : dated;
+  const firstPlatHTML = firstPlat ? (()=>{ const l = L[firstPlat.id], days = !firstPlat.second && l.firstTrophy && firstPlat.date && firstPlat.date >= l.firstTrophy ? Math.round((new Date(firstPlat.date + "T00:00") - new Date(l.firstTrophy + "T00:00")) / 864e5) : null;
+    const sub = [firstPlat.date ? fmtDate(firstPlat.date) : "", firstPlat.label ? esc(firstPlat.label) : "", days == null ? "" : days === 0 ? "the same day as the first trophy" : `${days} day${days === 1 ? "" : "s"} after the first trophy`].filter(Boolean).join(" \u00b7 ");
+    return `<div class="spicks" id="stFirstPlat" style="margin-top:14px">${pick(firstPlat.id, firstPlat.num > 1 ? "Earliest platinum logged" : "First platinum", sub, firstPlat.num ? `#${firstPlat.num}` : "")}</div>`; })() : "";
   return `
     <div class="stiles">
       ${tile(N, "games logged", first ? `since ${fmtDate(first)}` : "")}
@@ -5810,8 +5870,10 @@ function profileStats(P, isMe){
       ${cols(months.map(m=> new Date(m+"-02").toLocaleString(undefined,{month:"short"})), perMonth)}</section>
     ${ratings.length ? `<section class="ssec"><h2>Rating spread</h2><div class="g">${ratings.length} rated \u00b7 ${Math.round(ratings.filter(v=>v>=8).length/ratings.length*100)}% at 8 or higher</div>
       ${cols(steps.map(v=> v%1===0 ? String(v) : ""), steps.map(v=>distC[v]||0), i=> `background:${ratingGradient(snapHalf(steps[i]))}`)}</section>` : ""}
+    ${vsHTML}
     ${subAvg.length ? `<section class="ssec"><h2>By category</h2><div class="g">${you} rate${isMe?"":"s"} ${esc(subAvg[0].sc.label.split(/[,(&]/)[0].trim().toLowerCase())} highest</div>
       ${bars(subAvg.map(x=>[x.sc.label.split(/[,(&]/)[0].trim(), x]), v=>v.avg, v=>`<b>${v.avg.toFixed(1)}</b> \u00b7 ${v.n}`, v=>`background:${ratingGradient(snapHalf(v.avg))}`)}</section>` : ""}
+    ${bestHTML}
     ${Object.keys(byGenre).length ? `<section class="ssec"><h2>Genres</h2><div class="g">Most logged, with ${isMe?"your":"their"} average rating</div>
       ${bars(top(byGenre), v=>v.n, v=>`<b>${v.n}</b>${v.r.length?` \u00b7 avg ${mean(v.r).toFixed(1)}`:""}`)}</section>` : ""}
     ${(()=>{ const rated2 = Object.entries(byDev).filter(([k,v])=> v.r.length>=2); const pool = rated2.length>=3 ? rated2 : Object.entries(byDev).filter(([k,v])=>v.r.length);
@@ -5832,6 +5894,7 @@ function profileStats(P, isMe){
       ${hoursArr.length ? `<h2 style="font-size:15px;margin-top:18px">Time to platinum</h2><div class="g">Hours per platinum</div>
         ${(()=>{ const buckets=[["<10",0,10],["10\u201325",10,25],["25\u201350",25,50],["50\u2013100",50,100],["100\u2013200",100,200],["200+",200,1e9]];
           return cols(buckets.map(b=>b[0]), buckets.map(([_,lo,hi])=> hoursArr.filter(h=> h>=lo && h<hi).length)); })()}` : ""}
+      ${firstPlatHTML}
       <div class="stiles" style="margin-top:14px">
         ${hardest ? tile(`${L[hardest].platDiff}/10`, "hardest (diff)", gameLine(hardest)) : ""}
         ${longest ? tile(`${fmtH(L[longest].platHours)} hrs`, "longest", gameLine(longest)) : ""}
@@ -6011,6 +6074,7 @@ function renderLogs(app, P, isMe){
   });
   if (profileTab==="following" || profileTab==="followers") wireFollowActions(app);   // on anyone's profile: the names open profiles and Follow works
   if (profileTab==="lists") wireLists(app, P, isMe);                                  // also on anyone's profile, so their lists open
+  if (profileTab==="stats") app.querySelectorAll("[data-lstatretry]").forEach(b=> b.onclick = ()=>{ listStats.failedAt = 0; render(); });
   if (!isMe) return;
   if (profileTab==="reports") wireReports(app);
   app.querySelectorAll("[data-slot]").forEach(b=> b.onclick = e=>{ e.stopPropagation(); const i=+b.dataset.slot;
@@ -6118,13 +6182,13 @@ async function loadListStats(ids){
   need.forEach(id=> listStats.busy[id] = true);
   try {
     for (let i=0; i<need.length; i+=150){ const part = need.slice(i, i+150);
-      const { data, error } = await sb.from("game_stats").select("game_id,avg_rating,rating_count").in("game_id", part); if (error) throw error;
+      const { data, error } = await sb.from("game_stats").select("game_id,avg_rating,rating_count,log_count").in("game_id", part); if (error) throw error;
       const got = {}; (data||[]).forEach(r=> got[r.game_id] = r);
-      part.forEach(id=>{ const r = got[id]; listStats.by[id] = { avg: r && r.avg_rating!=null ? +r.avg_rating : null, count: r ? +(r.rating_count||0) : 0, at: Date.now() }; }); }
+      part.forEach(id=>{ const r = got[id]; listStats.by[id] = { avg: r && r.avg_rating!=null ? +r.avg_rating : null, count: r ? +(r.rating_count||0) : 0, logs: r && r.log_count!=null ? +r.log_count : null, at: Date.now() }; }); }
     listStats.failedAt = 0;
   } catch(e){ listStats.failedAt = Date.now(); }
   need.forEach(id=> delete listStats.busy[id]);
-  if (view.tab==="logs" && profileTab==="lists" && listView!=null && !view.gameId) render();
+  if (view.tab==="logs" && !view.gameId && ((profileTab==="lists" && listView!=null) || profileTab==="stats")) render();   // the Stats tab uses these numbers too
 }
 // A list's rows in the order the viewer asked for. Each row keeps its place in the maker's order. By rating: ties go to the game
 // with more ratings, and games nobody has rated yet go last (in the maker's order) with no number.
