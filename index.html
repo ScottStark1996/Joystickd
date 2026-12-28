@@ -910,7 +910,8 @@
   .tc-cover-label em{display:block;margin-top:2px;font-style:normal;font-family:Outfit;font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
   .tc-cover-meta{display:block;margin-top:14px;color:var(--muted);font-size:13.5px;font-weight:600}
   .tc-cover-open{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:12px;background:var(--gold);color:#1a1200;font-family:Outfit;font-weight:700;font-size:15px}
-  .tc-deck-h{display:flex;align-items:baseline;gap:10px;margin:26px 2px 12px}
+  .tc-deck-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 10px;margin:26px 2px 12px}
+  .tc-deck-h .tc-sort{margin-left:auto;align-self:center}                                    /* Sort sits at the right, and drops to its own line when the row is too narrow */
   .tc-deck-h h2{font-size:20px;margin:0}.tc-deck-h span{color:var(--muted);font-size:13.5px;font-weight:600}
   .tc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
   .tc-cell{position:relative;display:block;min-width:0;padding:0;border-radius:5.8%/4%;background:none}
@@ -8559,6 +8560,21 @@ function cleanDeck(d){
 const myDeck = () => me ? (me.deck || (me.deck = tcBlank())) : tcBlank();
 const deckOf = P => P && me && P.id === me.id ? myDeck() : (P && P.deck) || tcBlank();
 const tcIds = P => Object.keys(deckOf(P).cards).filter(id=> P.logs && P.logs[id] && P.logs[id].rating != null && P.logs[id].game);   // a card needs its log
+// The order a deck is shown in, on the Cards tab and in the binder's tray. Remembered on this device.
+const TC_SORTS = { recent: "Recently added", title: "Title A\u2013Z", high: "Rating: high \u2192 low", low: "Rating: low \u2192 high",
+  played: "Date played: latest", playedOld: "Date played: earliest", plat: "Platinum date: latest", platOld: "Platinum date: earliest" };
+let tcSort = (()=>{ try { const v = localStorage.getItem("jd_tcSort"); return v && TC_SORTS[v] ? v : "recent"; } catch(e){ return "recent"; } })();
+function tcSorter(P, how){
+  const D = deckOf(P), L = id => (P.logs && P.logs[id]) || {}, name = id => String((L(id).game || {}).title || "");
+  const byName = (a, b)=> name(a).localeCompare(name(b), undefined, { sensitivity: "base", numeric: true });
+  const added = (a, b)=> ((D.cards[b] || {}).at || "").localeCompare((D.cards[a] || {}).at || "");
+  const playedOn = id => L(id).date || "", platOn = id => { const l = L(id); return l.platinum ? (l.platDate || l.plat2On || l.plat3On || "") : ""; };
+  // By a date: a card without that date comes after the ones that have it, whichever way the dates run.
+  const byDate = (on, dir)=> (a, b)=>{ const x = on(a), y = on(b); return x && y ? dir * x.localeCompare(y) : x ? -1 : y ? 1 : 0; };
+  const fn = { recent: added, title: ()=> 0, high: (a, b)=> R(L(b).rating) - R(L(a).rating), low: (a, b)=> R(L(a).rating) - R(L(b).rating),
+    played: byDate(playedOn, -1), playedOld: byDate(playedOn, 1), plat: byDate(platOn, -1), platOld: byDate(platOn, 1) }[TC_SORTS[how] ? how : tcSort] || added;
+  return (a, b)=> fn(a, b) || byName(a, b);                                                  // ties go by title
+}
 let tcSaveTimer = null;
 async function saveDeck(){
   clearTimeout(tcSaveTimer); tcSaveTimer = null; if (!me) return false; const d = me.deck = cleanDeck(myDeck()); if (!LIVE) return true;
@@ -8614,19 +8630,20 @@ function profileCards(P, isMe){
   if (!isPro(P)) return `<div class="slock">${icon}<h3>Trading cards <span class="protag">Pro</span></h3><p>Turn any review into a collectible card, build a deck and arrange it in a binder you can flip through.</p><button class="cta" id="tcPro">See Joystickd Pro</button></div>`;
   const D = deckOf(P), ids = tcIds(P), page = {}; D.pages.forEach((p, i)=> p.forEach(id=>{ if (id != null) page[id] = i + 1; }));
   if (!ids.length) return `<div class="slock">${icon}<h3>${isMe ? "No cards yet" : esc(P.username) + " has no cards yet"}</h3><p>${isMe ? "Open a game you have rated and choose \u201cTrading card\u201d. Every card you save joins your deck here, ready to arrange in your binder." : "Cards saved from reviews show up here."}</p></div>`;
-  const order = ids.slice().sort((a, b)=> (D.cards[b].at || "").localeCompare(D.cards[a].at || "") || String(P.logs[a].game.title).localeCompare(String(P.logs[b].game.title)));
+  const order = ids.slice().sort(tcSorter(P));
   const inB = ids.filter(id=> page[id]).length, pages = D.pages.length, t = themeFor(P.id, P);
   return `<div class="tc-tab"${t && t.accent ? ` style="--acc:${t.accent}"` : ""}>
     ${isMe || inB ? `<button class="tc-cover" id="tcOpen"><span class="tc-cover-rings" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="tc-cover-label"><b>${esc(P.username)}</b><em>Card binder</em></span>
       <span class="tc-cover-meta">${inB ? `${inB} card${inB === 1 ? "" : "s"} on ${pages} page${pages === 1 ? "" : "s"}` : "Empty. Open it to add cards from your deck"}</span>
       <span class="tc-cover-open">Open binder</span></button>` : ""}
-    <div class="tc-deck-h"><h2>Deck</h2><span>${ids.length} card${ids.length === 1 ? "" : "s"}</span></div>
+    <div class="tc-deck-h"><h2>Deck</h2><span>${ids.length} card${ids.length === 1 ? "" : "s"}</span>${ids.length > 1 ? `<label class="sortwrap tc-sort">Sort <select id="tcSort">${Object.entries(TC_SORTS).map(([k, v])=> `<option value="${k}"${tcSort === k ? " selected" : ""}>${v}</option>`).join("")}</select></label>` : ""}</div>
     <div class="tc-grid">${order.map(id=> `<button class="tc-cell" data-tcview="${esc(id)}">${tcImg(P, id, "tc-thumb", true)}${page[id] ? `<span class="tc-in">p. ${page[id]}</span>` : ""}</button>`).join("")}</div></div>`;
 }
 function wireCards(P, isMe){
   const root = $("#app"), pro = $("#tcPro"), open = $("#tcOpen"); if (pro) pro.onclick = ()=> openPro("tcards"); if (open) open.onclick = ()=> Binder.open(P, isMe);
   root.querySelectorAll("[data-tcview]").forEach(b=> b.onclick = ()=> tcView(P, b.dataset.tcview, b, isMe)); tcFill(root, P);
+  const sort = $("#tcSort"); if (sort) sort.onchange = e=>{ tcSort = TC_SORTS[e.target.value] ? e.target.value : "recent"; try { localStorage.setItem("jd_tcSort", tcSort); } catch(err){} render(); };
 }
 
 // ---- one card up close (from the deck) ----
@@ -8750,7 +8767,6 @@ const Binder = (()=>{
   function readReview(slot){ const id = S.pages[S.cur][slot], l = id && P.logs[id]; if (!l || !l.game || busy || flip) return; openT5(l.game.id, P, !!me && P.id === me.id); }
   const urlNow = id => { const o = opt(id); return o ? tcUrls.get(tcKey(P, id, o, TC_SCALE)) || "" : ""; };
   const cardImg = (id, cls, lazy) => { const u = urlNow(id); return `<img class="${cls}" data-tcimg="${esc(id)}"${lazy ? ' data-tclazy="1"' : ""}${u ? ` src="${u}"` : ""} alt="" decoding="sync" draggable="false">`; };
-  const byAdded = (a, b) => ((opt(b) || {}).at || "").localeCompare((opt(a) || {}).at || "") || String(title(a)).localeCompare(String(title(b)));
 
   /* drawing */
   const LIP = '<svg class="bd-lip" viewBox="0 0 175 22" aria-hidden="true"><path d="M9 7.5H74.5a13 13 0 0 0 26 0H166"/></svg>';
@@ -8992,7 +9008,7 @@ const Binder = (()=>{
   function open(p, mine){
     if (isOpen) return; P = p; isMe = !!mine && !!me && p.id === me.id && isPro(p); bdAt = bdViewKey(); const D = deckOf(P), ids = new Set(tcIds(P));
     S = { pages: D.pages.map(pg=> pg.map(id=> id != null && ids.has(String(id)) ? String(id) : null)), deck: [], cur: 0 };
-    const placed = new Set(); S.pages.forEach(pg=> pg.forEach(id=>{ if (id) placed.add(id); })); S.deck = Array.from(ids).filter(id=> !placed.has(id)).sort(byAdded);
+    const placed = new Set(); S.pages.forEach(pg=> pg.forEach(id=>{ if (id) placed.add(id); })); S.deck = Array.from(ids).filter(id=> !placed.has(id)).sort(tcSorter(P));
     top = el("bdLeaf1"); under = el("bdLeaf2"); top.className = "bd-leaf is-top"; under.className = "bd-leaf is-under";
     // nothing from the last visit stays on the leaves: the one that was underneath is hidden, and one caught mid-turn is tilted and see-through
     [top, under].forEach(l=>{ l.style.visibility = ""; l.style.transform = ""; l.style.opacity = ""; l.style.removeProperty("--shade"); l.style.removeProperty("--dim"); });
