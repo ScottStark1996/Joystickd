@@ -36,6 +36,14 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;max-width:100vw}
+  /* Page backdrop (Pro): the vines behind a profile page. The layer is a sibling of <main>. The body is made a layer
+     group of its own, so that a layer placed "under everything" (z-index -1) lands between the body's colour and what
+     is on the page. (Making the body see-through instead changed the game page's blurred backdrop by a hair.) */
+  body{isolation:isolate}
+  #pback{position:absolute;left:0;width:100%;z-index:-1;overflow:hidden;pointer-events:none}
+  #pback svg,.back-prev svg{position:absolute;left:0;display:block;overflow:visible}
+  #pback .pb-cover{position:absolute;background:var(--bg)}
+  .back-prev{position:relative;overflow:hidden;height:150px;margin-top:10px;border:1px solid var(--line);border-radius:14px}
   button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;appearance:none;-webkit-appearance:none;padding:0;margin:0;background-clip:border-box}
   h1,h2,h3{font-family:Outfit,sans-serif;margin:0;letter-spacing:-.01em}
   a{color:inherit}
@@ -570,6 +578,14 @@
   .avfr.sm .avatar.sm{width:34px;height:34px}.ulink .avfr .avatar.sm{width:18px;height:18px}
   .look-prev{border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid var(--line)}
   .look-prev .profile-head{margin:0;padding:12px;border-radius:14px}
+  /* Profile look sheet: the preview stays at the top of the sheet while the choices scroll under it. The strip is solid
+     and runs edge to edge (past the sheet's side padding), so nothing shows around the preview box. */
+  .look-stick{position:sticky;top:0;z-index:3;margin:10px -22px 0;padding:10px 22px;background:var(--panel);box-shadow:0 1px 0 var(--line)}
+  .sheet > .look-stick{max-width:none}
+  .look-stick .look-prev{margin-bottom:0}
+  #lookWrap .sheet{padding-top:0}                                    /* no padding above, so the strip sticks flush with the sheet's top edge in every browser */
+  #lookWrap #lookTitle{padding-top:22px}
+  @media (max-height:560px){ .look-stick{position:static} }          /* too little room: let it scroll away as it used to */
   .look-sec{margin-top:14px}.look-sec h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
   .swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .swatch{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
@@ -1249,6 +1265,7 @@
   </div>
 </header>
 
+<div id="pback" aria-hidden="true" hidden></div>
 <main id="app"></main>
 <footer class="sitefoot">Joystickd is owned and operated by Scott Stark Games LLC, Fort Lauderdale, Florida. &copy; 2026 Scott Stark Games LLC.</footer>
 
@@ -1453,8 +1470,9 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lookTitle">
     <h2 id="lookTitle">Profile look</h2>
     <div class="g">Pick an accent, a header style and an avatar frame. Pro only — everyone sees it.</div>
-    <div class="look-prev" id="lookPrev"></div>
+    <div class="look-stick"><div class="look-prev" id="lookPrev"></div></div>
     <div class="look-sec"><h3>Page background</h3><div class="g" style="margin-bottom:8px">Changes the whole page while someone is on your profile.</div><div class="chips" id="lookBg"></div></div>
+    <div class="look-sec"><h3>Page backdrop</h3><div class="g" style="margin-bottom:8px">A drawing behind your whole profile page, under everything else.</div><div class="chips" id="lookBack"></div><div class="back-prev" id="lookBackPrev" aria-hidden="true" hidden></div></div>
     <div class="look-sec"><h3>Accent color</h3><div class="swatches" id="lookSwatches"></div></div>
     <div class="look-sec"><h3>Header pattern</h3><div class="chips" id="lookPatterns"></div></div>
     <div class="look-sec"><h3>Header tint</h3><div class="chips" id="lookTints"></div></div>
@@ -1985,7 +2003,7 @@ const proTag = uid => isProId(uid) ? `<span class="protag" title="Joystickd Pro"
 const PRO_FEATURES = [
   { key:"stats",   name:"Stats tab on your profile",            desc:"Games per year, rating spread, genres, platinum hours, streaks and more.", built:true },
   { key:"frames",  name:"Custom avatar frames",                   desc:"Shown everywhere your avatar appears, including share images.", built:true },
-  { key:"theme",   name:"Profile look, banners & username color", desc:"Pick an accent for your profile page and your name across Joystickd, and put a banner behind your name: Skyline, Forest, Graveyard, Lakeside and many more.", built:true },
+  { key:"theme",   name:"Profile look, banners & username color", desc:"Pick an accent for your profile page and your name across Joystickd, and put a banner behind your name: Skyline, Forest, Graveyard, Lakeside and many more. Vines can climb the back of your whole page.", built:true },
   { key:"cards",   name:"Review and list image styles",    desc:"Poster, Cinematic, Magazine and Collector card layouts for reviews and a Cinematic film poster for your lists, plus colors, backgrounds and patterns for every image you save.", built:true },
   { key:"shelves", name:"Two extra shelves on your profile", desc:"Your own titled Top 5s \u2014 \u201cBest soundtracks\u201d, \u201cComfort games\u201d, anything.", built:true },
   { key:"compare", name:"Comparison cards",                       desc:"Side-by-side review and profile images with people you follow.", built:true },
@@ -4012,12 +4030,215 @@ function applyPageBg(key){
 }
 const hexRgb = h => { const m=/^#?([0-9a-f]{6})$/i.exec(h||""); if (!m) return [240,180,41]; const n=parseInt(m[1],16); return [n>>16&255, n>>8&255, n&255]; };
 const rgba = (h,a) => { const [r,g,b]=hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
+// ---- Page backdrop (Pro): climbing vines behind a profile page -----------------------------------------------------
+// A flat illustration: two-tone heart leaves lit from the upper left, tapering stems, a few curling tendrils. A vine
+// climbs each side of the page and sends branches in behind the content, so leaves show wherever the page has room
+// (between sections, beside a short row, in the margins on a computer), with a thicket along the foot of the page.
+// Text that sits straight on the page keeps clear: no leaf or tendril is drawn behind it.
+//
+// The drawing is made in slices (BACK_BAND tall) and only for the part of the page near the screen, so a very long
+// page (All games with hundreds of games) costs no more than a short one. For that, nothing in a slice depends on
+// any other slice: the stems follow a fixed wavy line, and every leaf and branch takes its random numbers from its
+// own place on the plant (vineKey), not from whatever was drawn before it. The plant is measured from the top of the
+// page, so it stays put while the page below it grows; only the thicket is tied to the foot. Each profile grows its
+// own plant (the seed comes from the profile's id), and everyone who looks at that profile sees the same one.
+const BACKDROPS = { none:"None", vines:"Vines" }, BACK_AMOUNTS = { light:"Lighter", full:"Fuller" }, BACK_COLORS = { accent:"Accent color", green:"Green" };
+const BACK_BAND = 700, BACK_FOOT = 460, BACK_GREEN = "#2fd37a";
+const backOwn = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
+// The backdrop part of a look, made safe: unknown values fall back to no backdrop / the fuller amount / the accent colour.
+const cleanBack = b => ({ kind: backOwn(BACKDROPS, b?.kind) ? b.kind : "none", amount: backOwn(BACK_AMOUNTS, b?.amount) ? b.amount : "full", color: backOwn(BACK_COLORS, b?.color) ? b.color : "accent" });
+const vineRng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+const vineKey = (...parts) => { let h = 0x811C9DC5; parts.forEach(p => { h = Math.imul(h ^ (p | 0), 0x01000193); h ^= h >>> 13; h = Math.imul(h, 0x5BD1E995); h ^= h >>> 15; }); return h >>> 0; };
+const vineSeed = id => { let h = 0x811C9DC5; String(id ?? "").split("").forEach(ch => { h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193); }); return h >>> 0; };
+// The tones: the page colour with more or less of the vine colour mixed in, so the vines stay quiet on any page colour.
+function vineTones(bg, color, amount){ const k = amount === "light" ? .8 : 1, m = t => mixHex(bg, color, t * k); return { back: m(.075), stem: m(.2), dark: m(.15), light: m(.24), dark2: m(.185), light2: m(.285), young: m(.31) }; }
+
+// The pen: draws leaves, stems, tendrils and whole branches into its own pile of shapes, and hands them back as two
+// pictures for one slice of the page: the far layer (larger, darker, plainer) and the near one.
+// o = { W, H, top, colL, colR, seed, amount, tones, avoid: [{ l, t, r, b }] }  (everything measured from the top of the page area)
+function vinePen(o){
+  const L = { stem:{}, thin:[], dark:[], light:[], dark2:[], light2:[], young:[], back:[], backStem:{} };
+  const f = n => +n.toFixed(1), PI = Math.PI, UP = -PI / 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), adiff = (t, a) => { let d = (t - a) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return d; };
+  const AV = o.avoid || [], clear = (x, y, r) => !AV.some(a => x > a.l - r && x < a.r + r && y > a.t - r && y < a.b + r);
+  // a smooth line through points
+  const curveD = pts => { let d = `M${f(pts[0][0])} ${f(pts[0][1])}`; const P = i => pts[Math.max(0, Math.min(pts.length - 1, i))];
+    for (let i = 0; i < pts.length - 1; i++){ const a = P(i - 1), b = P(i), c = P(i + 1), e = P(i + 2);
+      d += `C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (e[0] - b[0]) / 6)} ${f(c[1] - (e[1] - b[1]) / 6)} ${f(c[0])} ${f(c[1])}`; }
+    return d; };
+  // a stem that tapers: cut into short lengths, each as wide as wOf says for where it starts
+  const stem = (back, pts, per, wOf, skip = 1) => { const store = back ? L.backStem : L.stem, n = pts.length;
+    for (let i = 0; i < n - 1; i += per){ const end = Math.min(n - 1, i + per), seg = []; for (let k = i; k < end; k += skip) seg.push(pts[k]); seg.push(pts[end]);
+      const key = (Math.round(wOf(i, n) * 4) / 4).toFixed(2); (store[key] = store[key] || []).push(curveD(seg)); } };
+  // a heart-shaped leaf: its base at (x, y), pointing along ang. The whole leaf goes down in the darker tone and the
+  // half that faces the light goes over it in the lighter one, which also draws the midrib.
+  const leaf = (rnd, x, y, ang, len, q = {}) => { const R = (a, b) => a + rnd() * (b - a);
+    const c = Math.cos(ang), sn = Math.sin(ang), k = R(.86, 1.1), tip = R(-.1, .1) * len, bend = R(-.05, .05) * len, lop = R(.84, 1), two = rnd() < .38;
+    const T = (px, py) => f(x + px * c - py * sn) + " " + f(y + px * sn + py * c);
+    const out = (sg, w) => `C${T(-len * .1, sg * w * .5)} ${T(len * .03, sg * w * 1.14)} ${T(len * .3, sg * w * 1.04)}C${T(len * .56, sg * w * .95)} ${T(len * .78, sg * w * .3 + tip * .5)} ${T(len, tip)}`;       // base to tip, round one side
+    const home = (sg, w) => `C${T(len * .78, sg * w * .3 + tip * .5)} ${T(len * .56, sg * w * .95)} ${T(len * .3, sg * w * 1.04)}C${T(len * .03, sg * w * 1.14)} ${T(-len * .1, sg * w * .5)} ${T(len * .07, 0)}`;      // tip to base, round the other
+    const w = len * .39 * k, lit = (Math.cos(ang + PI / 2) * -.5 + Math.sin(ang + PI / 2) * -.85) > 0 ? 1 : -1, wA = w * (lit > 0 ? 1 : lop), wB = w * (lit > 0 ? lop : 1);
+    if (!clear(x + c * len * .5, y + sn * len * .5, len * (q.back ? .3 : .55))) return;        // never behind text
+    if (o.leaves) o.leaves.push([x + c * len * .5, y + sn * len * .5, len, q.back ? 1 : 0]);      // (for the tests: where each leaf went)
+    const whole = `M${T(len * .07, 0)}${out(1, wA)}${home(-1, wB)}Z`;
+    if (q.back){ L.back.push(whole); return; }
+    if (q.young || len < 8.5){ L.young.push(whole); return; }
+    (two ? L.dark2 : L.dark).push(whole);
+    (two ? L.light2 : L.light).push(`M${T(len * .07, 0)}${out(lit, lit > 0 ? wA : wB)}Q${T(len * .52, bend + tip * .35)} ${T(len * .07, 0)}Z`);
+  };
+  const tendril = (x, y, ang, r, dir) => { if (!clear(x + Math.cos(ang) * r * 2, y + Math.sin(ang) * r * 2, r * 3)) return; const pts = [[x, y]]; let a = ang, px = x, py = y;
+    for (let i = 0; i < 11; i++){ const st = r * (1 - i * .078); a += dir * (.22 + i * .115); px += Math.cos(a) * st; py += Math.sin(a) * st; pts.push([px, py]); } L.thin.push(curveD(pts)); };
+  // a leaf on its short stalk, at a point on a stem that is heading along pa; sd says which side of the stem
+  const put = (rnd, px, py, pa, sd, size, q) => { const R = (a, b) => a + rnd() * (b - a), la = pa + sd * R(.9, 1.4), sl = size * R(.12, .3), bx = px + Math.cos(la) * sl, by = py + Math.sin(la) * sl, aim = la + sd * R(-.2, .25), droop = R(.08, .3);
+    if (!q.back && clear(bx, by, 2)) L.thin.push(`M${f(px)} ${f(py)}L${f(bx)} ${f(by)}`);
+    leaf(rnd, bx, by, aim + adiff(PI / 2, aim) * droop, size, q); };
+  // a branch (or a shoot of the thicket): it wanders, leans towards `up`, carries leaves, may fork, and ends in a young leaf and a curl
+  // g = { x, y, ang, len, w0, w1, leaf, gap, up, steer, wander, minY, depth, maxDepth, branchGap, branchLen: [a, b], curl, back }
+  const grow = (rnd, g) => { const R = (a, b) => a + rnd() * (b - a);
+    const ph = [R(0, 6.3), R(0, 6.3), R(0, 6.3)], fr = [R(.006, .012), R(.017, .03), R(.04, .07)];
+    const nz = t => Math.sin(t * fr[0] + ph[0]) * .55 + Math.sin(t * fr[1] + ph[1]) * .32 + Math.sin(t * fr[2] + ph[2]) * .13;
+    const ds = 5, pts = [[g.x, g.y, g.ang]]; let x = g.x, y = g.y, a = g.ang, d = 0;
+    while (d < g.len){ a += adiff(g.up, a) * g.steer * ds + nz(d) * g.wander * ds; x += Math.cos(a) * ds; y += Math.sin(a) * ds; d += ds; pts.push([x, y, a]);
+      if (y < (g.minY ?? o.top) || y > o.H + 40 || x < -70 || x > o.W + 70) break; }
+    const len = d, wAt = t => g.w0 + (g.w1 - g.w0) * Math.pow(t, .75);
+    stem(g.back, pts, 8, (i, n) => wAt(i / n), 2);
+    let next = g.gap * R(.5, 1), side = rnd() < .5 ? 1 : -1, lastBranch = -(g.branchGap || 0) * R(0, .6);
+    for (let i = 1; i < pts.length - 1; i++){ const dd = i * ds; if (dd < next) continue; next = dd + g.gap * R(.8, 1.25); side = -side;
+      const [px, py, pa] = pts[i], t = dd / len, sz = g.leaf * (1 - .5 * Math.pow(t, 1.6)) * R(.78, 1.15), q = { back: g.back, young: t > .86 };
+      put(rnd, px, py, pa, side, sz, q); if (rnd() < .28) put(rnd, px, py, pa, -side, sz * R(.55, .8), q);
+      if (g.depth < g.maxDepth && g.branchGap && dd - lastBranch > g.branchGap * R(.75, 1.3) && t < .92){ lastBranch = dd; const bl = R(g.branchLen[0], g.branchLen[1]) * (1 - .35 * t);
+        grow(rnd, { x: px, y: py, ang: pa + side * R(.85, 1.3), len: bl, w0: Math.max(.9, wAt(t) * .7), w1: .55, leaf: g.leaf * .86, gap: g.gap * .62, up: UP + side * R(.3, 1), steer: R(.005, .016), wander: g.wander * 1.7, minY: g.minY,
+          depth: g.depth + 1, maxDepth: g.maxDepth, branchGap: 0, branchLen: [0, 0], curl: g.curl * 1.2, back: g.back }); }
+      else if (!g.back && rnd() < g.curl) tendril(px, py, pa - side * R(.9, 1.4), sz * R(.26, .38), -side);
+    }
+    const [ex, ey, ea] = pts[pts.length - 1]; leaf(rnd, ex, ey, ea + R(-.3, .3), Math.max(6, g.leaf * .42), { back: g.back, young: true });
+    if (!g.back && rnd() < .7) tendril(pts[pts.length - 2][0], pts[pts.length - 2][1], ea + R(-.5, .5), g.leaf * R(.2, .3), rnd() < .5 ? 1 : -1);
+  };
+  // the two pictures for the slice that starts at y0 and is h tall (shapes may reach past its edges; they are not cut off)
+  const svg = (y0, h) => { const T = o.tones, S = (store, col) => Object.keys(store).map(w => `<path d="${store[w].join("")}" stroke="${col}" stroke-width="${w}"/>`).join(""), F = (arr, fill) => arr.length ? `<path d="${arr.join("")}" fill="${fill}"/>` : "";
+    const open = `<svg viewBox="0 ${y0} ${o.W} ${h}" width="${o.W}" height="${h}" style="top:${y0}px" focusable="false">`, G = `<g fill="none" stroke-linecap="round" stroke-linejoin="round">`;
+    const far = S(L.backStem, T.back), farLeaves = F(L.back, T.back), near = S(L.stem, T.stem) + (L.thin.length ? `<path d="${L.thin.join("")}" stroke="${T.stem}" stroke-width=".9"/>` : "");
+    const nearLeaves = F(L.dark, T.dark) + F(L.light, T.light) + F(L.dark2, T.dark2) + F(L.light2, T.light2) + F(L.young, T.young);
+    return { far: far || farLeaves ? `${open}${G}${far}</g>${farLeaves}</svg>` : "", near: near || nearLeaves ? `${open}${G}${near}</g>${nearLeaves}</svg>` : "" }; };
+  return { leaf, tendril, put, grow, stem, svg, UP };
+}
+// The climbers of one page: the two in front and, in the fuller amount, two larger and darker ones behind them.
+// The right one is the stronger: headings sit on the left, so the left one is kept lighter.
+function vineSides(o){
+  const phone = o.W < 700, full = o.amount !== "light", mL = Math.max(0, o.colL), mR = Math.max(0, o.W - o.colR);
+  const side = (i, sgn, q) => { const r = vineRng(vineKey(o.seed, 1, i)), R = (a, b) => a + r() * (b - a), m = sgn < 0 ? mL : mR, sc = q.sc || 1;
+    const base = (phone ? 8 : Math.max(22, m * .46)) + (q.shift || 0), amp = phone ? 8 : Math.min(26, Math.max(10, m * .2)), wl = R(120, 170), p = R(0, 6.3), p2 = R(0, 6.3), flip = r() < .5 ? 1 : -1;
+    return { i, sgn, sc, flip, back: !!q.back, tipY: o.top + (q.drop || 0), x: y => (sgn < 0 ? base : o.W - base) + amp * Math.sin(y / wl + p) + amp * .35 * Math.sin(y / (wl * .41) + p2),
+      w0: (phone ? 3.3 : 4.4) * sc, w1: 1.1 * sc, leaf: (phone ? 19 : 24) * sc, gap: (phone ? 29 : 33) * sc, inwardP: phone ? .9 : .7, branchGap: q.branchGap * sc, branchLen: q.branchLen, maxDepth: q.back ? 1 : 2, curl: q.back ? 0 : .13 }; };
+  const S = [], long = phone ? [110, 235] : [150, 330];
+  if (full){ S.push(side(0, -1, { back: true, sc: 1.5, shift: phone ? 14 : 34, branchGap: 230, branchLen: long, drop: 110 }));
+             S.push(side(1, 1, { back: true, sc: 1.5, shift: phone ? 16 : 40, branchGap: 215, branchLen: long, drop: 50 })); }
+  S.push(side(2, -1, { branchGap: phone ? (full ? 210 : 290) : (full ? 190 : 260), branchLen: phone ? (full ? [80, 170] : [60, 130]) : (full ? [140, 300] : [110, 220]), drop: phone ? 46 : 20 }));
+  S.push(side(3, 1, { branchGap: phone ? (full ? 150 : 215) : (full ? 175 : 240), branchLen: phone ? (full ? [120, 250] : [90, 190]) : (full ? [150, 330] : [120, 250]) }));
+  return S;
+}
+// Slice k of the climbers: the stems through it, and the leaves, tendrils and branches that start in it.
+function vineBand(o, k){
+  const P = vinePen(o), y0 = k * BACK_BAND, y1 = Math.min(y0 + BACK_BAND, o.H + 14);
+  vineSides(o).forEach(S => { if (y1 <= S.tipY) return;
+    const yTop = Math.max(y0, S.tipY), wOf = y => S.w1 + (S.w0 - S.w1) * Math.pow(Math.min(1, (y - S.tipY) / 700), .75), ang = y => Math.atan2(-6, S.x(y - 6) - S.x(y));
+    const pts = []; for (let y = y1 + 2; y > yTop - 2; y -= 10) pts.push([S.x(y), y]); pts.push([S.x(yTop - 2), yTop - 2]);          // a touch past both ends, so slices join without a gap
+    P.stem(S.back, pts, 4, i => wOf(pts[i][1]));
+    // leaves: one place every `gap` down the stem, sides taking turns; each draws its numbers from its own place
+    const n0 = Math.max(0, Math.floor((y0 - S.tipY - 14) / S.gap) - 1), n1 = Math.ceil((y1 - S.tipY - 14) / S.gap) + 1;
+    for (let n = n0; n <= n1; n++){ const r = vineRng(vineKey(o.seed, 2, S.i, n)), R = (a, b) => a + r() * (b - a), y = S.tipY + 14 + (n + R(-.22, .22)) * S.gap;
+      if (y < y0 || y >= y1 || y > o.H + 4) continue;
+      const sd = (n % 2 ? 1 : -1) * S.flip, px = S.x(y), pa = ang(y), sz = S.leaf * (.5 + .5 * Math.min(1, (y - S.tipY) / 520)) * R(.78, 1.15), q = { back: S.back, young: y - S.tipY < 90 };
+      P.put(r, px, y, pa, sd, sz, q); if (r() < .28) P.put(r, px, y, pa, -sd, sz * R(.55, .8), q);
+      if (!S.back && r() < S.curl) P.tendril(px, y, pa - sd * R(.9, 1.4), sz * R(.26, .38), -sd); }
+    // branches: one place every `branchGap`, mostly reaching in behind the content; shorter near the tip
+    const g = S.branchGap, j0 = Math.max(0, Math.floor((y0 - S.tipY - 70) / g) - 1), j1 = Math.ceil((y1 - S.tipY - 70) / g) + 1;
+    for (let j = j0; j <= j1; j++){ const r = vineRng(vineKey(o.seed, 3, S.i, j)), R = (a, b) => a + r() * (b - a), y = S.tipY + 70 + (j + R(-.3, .3)) * g;
+      if (y < y0 || y >= y1 || y > o.H - 10) continue;
+      const inw = r() < S.inwardP, dir = inw ? -S.sgn : S.sgn, t = Math.min(1, (y - S.tipY) / 420), bl = R(S.branchLen[0], S.branchLen[1]) * (inw ? .82 : .37) * (.45 + .55 * t), pa = ang(y);
+      P.grow(r, { x: S.x(y), y, ang: pa + dir * R(.85, 1.3), len: bl, w0: Math.max(.9, wOf(y) * .7), w1: .55, leaf: S.leaf * .86 * (.6 + .4 * t), gap: S.gap * .62, up: P.UP + dir * R(.3, 1), steer: R(.005, .016), wander: .02,
+        depth: 1, maxDepth: S.maxDepth, branchGap: S.maxDepth > 1 ? Math.max(60, bl * .42) : 0, branchLen: [bl * .22, bl * .5], curl: S.curl * 1.2, back: S.back }); }
+    // the growing tip
+    if (S.tipY >= y0 && S.tipY < y1){ const r = vineRng(vineKey(o.seed, 5, S.i)), R = (a, b) => a + r() * (b - a), a = ang(S.tipY + 6);
+      P.leaf(r, S.x(S.tipY), S.tipY, a + R(-.3, .3), Math.max(6, S.leaf * .42), { back: S.back, young: true });
+      if (!S.back) P.tendril(S.x(S.tipY + 8), S.tipY + 8, a + R(-.5, .5), S.leaf * R(.2, .3), r() < .5 ? 1 : -1); }
+  });
+  return P.svg(y0, BACK_BAND);
+}
+// The thicket at the foot of the page: shoots all along the bottom edge, tallest in the corners.
+function vineFoot(o){
+  const P = vinePen(o), r = vineRng(vineKey(o.seed, 4)), R = (a, b) => a + r() * (b - a), phone = o.W < 700, full = o.amount !== "light", H = o.H, n = phone ? (full ? 8 : 5) : Math.round(o.W / (full ? 95 : 150));
+  for (let i = 0; i < n; i++){ const u = (i + R(.25, .75)) / n, edge = Math.abs(u - .5) * 2, lean = (u < .5 ? 1 : -1) * R(.05, .5) * (.3 + edge * .5), back = full && i % 3 === 1, sc = back ? 1.45 : 1;
+    const len = (phone ? R(70, 120) + edge * edge * R(90, 170) : R(90, 150) + edge * edge * R(120, 230)) * (full ? 1 : .8);
+    P.grow(r, { x: u * o.W, y: H + 10, ang: P.UP + lean, len, w0: 2.5 * sc, w1: .7 * sc, leaf: (phone ? 21 : 26) * R(.9, 1.15) * sc, gap: (full ? 23 : 18) * sc, up: P.UP + lean * 1.4, steer: .006, wander: .02,
+      depth: 1, maxDepth: 2, branchGap: 70 * sc, branchLen: [30, 75], curl: back ? 0 : .12, back, minY: Math.max(o.top, H - BACK_FOOT + 40) }); }
+  return P.svg(H - BACK_FOOT, BACK_FOOT + 14);
+}
+// A small sample for the Profile look sheet: the vines of a look on that look's page colour, W wide and H tall.
+function vineSample(t, W, H, id){
+  const bg = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg, o = { W, H, top: 0, colL: 18, colR: W - 18, seed: vineSeed(id), amount: t.back.amount, tones: vineTones(bg, t.back.color === "green" ? BACK_GREEN : t.accent, t.back.amount), avoid: [] };
+  const a = vineBand(o, 0), b = vineFoot(o); return a.far + b.far + a.near + b.near;
+}
+
+// ---- putting it behind the page
+// backWant is what the page on screen asks for (set while a profile is drawn, cleared by every other page); backState
+// is what is in the layer now. syncBackdrop() measures the page and redraws only when something that matters changed.
+let backWant = null, backState = null, backRaf = 0, backFillRaf = 0, backWatching = false;
+function setBackdrop(t, id){
+  backWant = t && t.back && t.back.kind === "vines" ? { seed: vineSeed(id), amount: t.back.amount, bg: (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg, color: t.back.color === "green" ? BACK_GREEN : t.accent } : null;
+  if (backWant) backWatch(); queueBackdrop();
+}
+function queueBackdrop(){ if (!backWant && !backState) return; if (!backRaf) backRaf = requestAnimationFrame(()=>{ backRaf = 0; syncBackdrop(); }); }
+// Anything that can move the page's text or change its size asks for a fresh look at it (once per frame at most).
+function backWatch(){ if (backWatching) return; backWatching = true; const app = $("#app");
+  if (window.ResizeObserver) new ResizeObserver(queueBackdrop).observe(app);
+  if (window.MutationObserver) new MutationObserver(queueBackdrop).observe(app, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("resize", queueBackdrop); document.fonts?.ready?.then(queueBackdrop);
+  window.addEventListener("scroll", ()=>{ if (backState && !backFillRaf) backFillRaf = requestAnimationFrame(()=>{ backFillRaf = 0; fillBackdrop(); }); }, { passive: true });
+}
+// The boxes of all text that sits straight on the page colour (headings, tab names, notes), measured from the top of
+// the page area. Text on a card, a panel, a button or a picture has something solid behind it and doesn't count.
+function backTextBoxes(app, topY){
+  const solid = new Map(), covered = e => { if (e === app || !e) return false; if (solid.has(e)) return solid.get(e);
+    const cs = getComputedStyle(e), m = /rgba?\(([^)]+)\)/.exec(cs.backgroundColor), al = m ? (m[1].split(",").length > 3 ? parseFloat(m[1].split(",")[3]) : 1) : 0;
+    const v = cs.backgroundImage !== "none" || al > .5 || covered(e.parentElement); solid.set(e, v); return v; };
+  const out = [], tw = document.createTreeWalker(app, NodeFilter.SHOW_TEXT), rg = document.createRange(); let n;
+  while ((n = tw.nextNode())){ if (!n.nodeValue.trim() || covered(n.parentElement)) continue; rg.selectNodeContents(n);
+    for (const r of rg.getClientRects()) if (r.width > 1 && r.height > 1) out.push({ l: r.left - 5, r: r.right + 5, t: r.top - topY - 3, b: r.bottom - topY + 3 }); }
+  return out;
+}
+function syncBackdrop(){
+  const layer = $("#pback"), app = $("#app"), head = backWant && app.querySelector(".profile-head");
+  if (!head){ if (backState){ layer.innerHTML = ""; layer.hidden = true; backState = null; } return; }
+  const de = document.documentElement, W = de.clientWidth, ar = app.getBoundingClientRect(), cs = getComputedStyle(app), top0 = app.offsetTop, H = Math.ceil(Math.max(app.offsetHeight, de.clientHeight - top0));
+  const colL = ar.left + parseFloat(cs.paddingLeft), colR = ar.right - parseFloat(cs.paddingRight), hr = head.getBoundingClientRect(), hb = { l: hr.left, r: hr.right, t: hr.top - ar.top, b: hr.bottom - ar.top };
+  // with no room beside the header (a phone), the vines start under it; on a wide screen they climb the margins from the top
+  const top = colL < 60 ? Math.round(hb.b + 4) : 0, cover = head.classList.contains("themed") ? `<div class="pb-cover" style="left:${hb.l}px;top:${hb.t}px;width:${hb.r - hb.l}px;height:${hb.b - hb.t}px;border-radius:${getComputedStyle(head).borderRadius}"></div>` : "";
+  const avoid = backTextBoxes(app, ar.top), o = { W, H, top, colL, colR, seed: backWant.seed, amount: backWant.amount, tones: vineTones(backWant.bg, backWant.color, backWant.amount), avoid };
+  const sig = JSON.stringify([W, H, top0, top, Math.round(colL), Math.round(colR), cover, backWant, avoid.length, avoid.reduce((h, a) => (Math.imul(h, 31) + Math.round(a.l) * 7 + Math.round(a.t) * 13 + Math.round(a.r) * 17 + Math.round(a.b)) | 0, 7)]);
+  if (backState && backState.sig === sig) return fillBackdrop();
+  const foot = vineFoot(o);
+  layer.hidden = false; layer.style.top = top0 + "px"; layer.style.height = H + "px";
+  layer.innerHTML = `<div class="pb-far">${foot.far}</div><div class="pb-near">${foot.near}</div>${cover}`;
+  backState = { sig, o, n: Math.ceil(H / BACK_BAND), done: {} };
+  fillBackdrop();
+}
+// Draws the slices near the screen that haven't been drawn yet (a screen above, two below), and drops the ones left
+// far behind (they are drawn again if you scroll back), so a very long page never piles them all up.
+function fillBackdrop(){
+  const s = backState; if (!s) return; const layer = $("#pback"), far = layer.firstElementChild, near = layer.children[1], y = window.scrollY - layer.offsetTop;
+  const a = Math.max(0, Math.floor((y - innerHeight) / BACK_BAND)), b = Math.min(s.n - 1, Math.floor((y + innerHeight * 3) / BACK_BAND));
+  for (let k = a; k <= b; k++) if (!s.done[k]){ s.done[k] = true; const v = vineBand(s.o, k);
+    if (v.far){ far.insertAdjacentHTML("beforeend", v.far); far.lastElementChild.dataset.k = k; } if (v.near){ near.insertAdjacentHTML("beforeend", v.near); near.lastElementChild.dataset.k = k; } }
+  Object.keys(s.done).forEach(k => { if (k < a - 8 || k > b + 8){ delete s.done[k]; layer.querySelectorAll(`svg[data-k="${k}"]`).forEach(e => e.remove()); } });
+}
 function cleanTheme(t){ t = t && typeof t==="object" ? t : {}; return {
   accent: /^#[0-9a-f]{6}$/i.test(t.accent||"") ? t.accent.toLowerCase() : DEFAULT_THEME.accent,
   pattern: PATTERNS[t.pattern] ? t.pattern : "none", tint: TINTS[t.tint] ? t.tint : "soft",
   nameColor: t.nameColor !== false, frame: (t.frame==="accent" || FRAMES[t.frame]) ? t.frame : "none", nameFx: FRAMES[t.nameFx]?.stops ? t.nameFx : "accent", nameSoft: t.nameSoft === true,
   badgeFx: t.badgeFx==="accent" || (FRAMES[t.badgeFx]?.stops) ? t.badgeFx : "gold",
   bg: PAGE_BGS[t.bg] ? t.bg : "navy",
+  // a drawing behind the whole profile page (none unless chosen): which one, how much of it, and its colour
+  back: cleanBack(t.back),
   // a thin black edge around header text, each part switched on its own (all off unless chosen)
   outline: { bio: t.outline?.bio === true, name: t.outline?.name === true, stats: t.outline?.stats === true },
   score: SCORE_STYLES[t.score] ? t.score : "gradient",
@@ -4250,7 +4471,7 @@ function paintSwatches(box, attr, id, accent){
 let swatchRaf = 0;
 function swatchRepaint(paint){ if (swatchRaf) return; swatchRaf = requestAnimationFrame(()=>{ swatchRaf = 0; paint(); }); }
 let lookDraft = null;
-function openLook(){ if (!requirePro("theme")) return; lookDraft = cleanTheme(me.theme); paintLook(); $("#lookWrap").classList.add("open"); }
+function openLook(){ if (!requirePro("theme")) return; lookDraft = cleanTheme(me.theme); $("#lookWrap").classList.add("open"); paintLook(); }
 // joystickd.com/?look=1 (announcement links): your own profile with the Profile look sheet open. Signed out, it asks you
 // to sign in; without Pro, it opens the Pro sheet at the banners line (openLook does both).
 function lookLink(){ if (me){ view.tab = "logs"; view.user = null; view.gameId = null; profileTab = "overview"; render(); window.scrollTo(0, 0); } openLook(); }
@@ -4274,6 +4495,16 @@ function paintLook(){
   $("#lookNameStrength").querySelectorAll("[data-namestr]").forEach(b=> b.onclick = ()=>{ lookDraft.nameSoft = b.dataset.namestr==="soft"; paintLook(); });
   $("#lookBg").innerHTML = Object.entries(PAGE_BGS).map(([k,b])=> `<button class="chip ${t.bg===k?"on":""}" data-bg="${k}" style="display:flex;align-items:center;gap:8px"><span style="width:18px;height:18px;border-radius:50%;background:${b.bg};border:2px solid ${b.line};flex:none"></span>${b.name}</button>`).join("");
   $("#lookBg").querySelectorAll("[data-bg]").forEach(b=> b.onclick = ()=>{ lookDraft.bg=b.dataset.bg; applyPageBg(lookDraft.bg); paintLook(); });
+  // Page backdrop: None or Vines; with vines chosen, how much of them and in which colour, and a small sample.
+  // Your own profile behind the sheet shows the choice straight away (Cancel puts the saved one back).
+  { const b = t.back, chips = (set, attr, cur) => Object.entries(set).map(([k, v])=> `<button class="chip ${cur===k?"on":""}" data-${attr}="${k}" aria-pressed="${cur===k}">${v}</button>`).join("");
+    $("#lookBack").innerHTML = chips(BACKDROPS, "back", b.kind) + (b.kind === "vines" ? `<div class="chip-vers" role="group" aria-label="How much"><span>How much</span>${chips(BACK_AMOUNTS, "backamt", b.amount)}</div><div class="chip-vers" role="group" aria-label="Vine color"><span>Color</span>${chips(BACK_COLORS, "backcol", b.color)}</div>` : "");
+    const box = $("#lookBackPrev"); box.hidden = b.kind !== "vines";
+    if (!box.hidden){ box.style.background = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg; box.innerHTML = vineSample(t, box.clientWidth || Math.min(520, innerWidth - 44), 150, me.id); } else box.innerHTML = "";
+    $("#lookBack").querySelectorAll("[data-back]").forEach(x=> x.onclick = ()=>{ lookDraft.back.kind = x.dataset.back; paintLook(); });
+    $("#lookBack").querySelectorAll("[data-backamt]").forEach(x=> x.onclick = ()=>{ lookDraft.back.amount = x.dataset.backamt; paintLook(); });
+    $("#lookBack").querySelectorAll("[data-backcol]").forEach(x=> x.onclick = ()=>{ lookDraft.back.color = x.dataset.backcol; paintLook(); });
+    if (view.tab === "logs" && !view.gameId && !(view.user && view.user.toLowerCase() !== me.username.toLowerCase())) setBackdrop(t, me.id); }
   $("#lookBadgeFx").innerHTML = [["gold","Gold"],["accent","Accent color"], ...Object.entries(FRAMES).filter(([k,f])=>f.stops && k!=="gold").map(([k,f])=>[k,f.name])].map(([k,label])=> `<button class="chip ${t.badgeFx===k?"on":""}" data-badgefx="${k}"><span class="protag" style="margin:0;${badgeCss({...t, badgeFx:k})}">Pro</span><span style="margin-left:8px;font-weight:500;font-size:12px">${label}</span></button>`).join("");
   $("#lookBadgeFx").querySelectorAll("[data-badgefx]").forEach(b=> b.onclick = ()=>{ lookDraft.badgeFx=b.dataset.badgefx; paintLook(); });
   $("#lookNameColor").checked = t.nameColor;
@@ -5140,7 +5371,7 @@ function render(){
   bdNavCheck();
   const app = $("#app");
   syncRoute();
-  applyPageBg(null);
+  applyPageBg(null); setBackdrop(null);
   document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b.dataset.tab===view.tab));
   const n = Object.keys(logs).length; $("#logCount").textContent = n ? n : "";
   syncTabsMore();                                                               // after the count, which changes the strip's width
@@ -5979,7 +6210,7 @@ function profileStats(P, isMe){
 const myProfileObj = () => ({ id: me?.id, username: me?.username || "Hellgates666", bio: me?.bio || "", founder: !!me?.founder, badgeLayout: me?.badgeLayout||null, emblemUrl: me?.emblemUrl||null, emblemName: me?.emblemName||null, emblemDesc: me?.emblemDesc||null, hidePlats: !!me?.hidePlats, hidePlaying: !!me?.hidePlaying, proUntil: me?.proUntil||null, theme: me?.theme||null, shelves: me?.shelves||[], deck: me ? myDeck() : null, logs, top5, ballot: ballots.me, runners: myRunners, wishlist, playing, lists: myLists });
 function renderLogs(app, P, isMe){
   const logs = P.logs, top5 = P.top5;
-  { const t = themeFor(P.id, P); if (t && t.bg !== "navy") applyPageBg(t.bg); }
+  { const t = themeFor(P.id, P); if (t && t.bg !== "navy") applyPageBg(t.bg); setBackdrop(t, P.id); }
   const ids = Object.keys(logs).sort((a,b)=> bestDate(logs[b]).localeCompare(bestDate(logs[a])));
   const rated = ids.length;
   const ratedIds = ids.filter(id=>logs[id].rating!=null);
@@ -10497,7 +10728,7 @@ function wireSettingsUI(){
   $("#setLook").onclick = ()=>{ closeEditProf(); openLook(); };
   $("#setShelf").onclick = ()=>{ closeEditProf(); if ((me?.shelves||[]).length >= 2) { toast("You already have 2 shelves — edit them on your profile"); return; } addShelf(); };
   $("#lookCancel").onclick = ()=>{ $("#lookWrap").classList.remove("open"); render(); };
-  $("#lookWrap").addEventListener("click", e=>{ if(e.target.id==="lookWrap") $("#lookWrap").classList.remove("open"); });
+  $("#lookWrap").addEventListener("click", e=>{ if(e.target.id==="lookWrap"){ $("#lookWrap").classList.remove("open"); render(); } });
   $("#lookSave").onclick = ()=> saveLook(cleanTheme(lookDraft));
   $("#setCard").onclick = ()=>{ closeEditProf(); openCardStyle(); };
   $("#cmpCancel").onclick = ()=> $("#cmpWrap").classList.remove("open");
