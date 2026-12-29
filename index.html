@@ -4365,10 +4365,13 @@ async function textOk(surface, txt){
 // igdb-sync keeps a full copy of IGDB in Postgres, so search / popular / lookups are answered by SQL
 // functions directly from the browser (no edge-function hop or cold start). The edge function remains
 // for what the table can't answer (brand-new games, thin searches), where it merges the live IGDB API in.
+// The search can find a game by another name it goes by ("Biohazard 4" finds Resident Evil 4) and marks such a result
+// with that name. The site doesn't show it, so the mark comes off here, before the game is cached or saved with a log.
+const dropAka = list => { (Array.isArray(list) ? list : []).forEach(g=>{ if (g) delete g.aka; }); return list; };
 async function igdbLocal(action, p){
   try {
     if (action === "search"){ const q = String(p.q||"").trim().slice(0,80); if (!q) return null;
-      const { data, error } = await sb.rpc("search_games", { q, lim: p.lim || SEARCH_PAGE }); return (!error && Array.isArray(data) && data.length >= 3) ? data : null; }
+      const { data, error } = await sb.rpc("search_games", { q, lim: p.lim || SEARCH_PAGE }); return (!error && Array.isArray(data) && data.length >= 3) ? dropAka(data) : null; }
     if (action === "popular"){ const { data, error } = await sb.rpc("popular_games", { y: Number(p.year||0), lim: 40 }); return (!error && Array.isArray(data) && data.length) ? data : null; }
     if (action === "game" || action === "games"){
       const ids = action === "game" ? [Number(p.id)] : (p.ids||[]).map(Number).filter(Boolean).slice(0,100);
@@ -4388,6 +4391,7 @@ async function igdb(action, params={}){
   const text = await r.text(); let data;
   try { data = JSON.parse(text); } catch { throw new Error(`HTTP ${r.status}: ${text.slice(0,200) || "empty response"}`); }
   if (!r.ok || data.error) throw new Error(`HTTP ${r.status}: ${data.error || data.message || data.msg || text.slice(0,200)}`);
+  if (action === "search") dropAka(data);
   data.forEach(cacheGame);
   return data;
 }
@@ -5698,24 +5702,19 @@ function renderHome(app){
     </section>${appBoxHtml()}` : "";
   body.innerHTML = `
     ${home.loading && !home.loaded ? `<div class="empty"><div class="spinner"></div>Loading…</div>` : `
-    ${(()=>{ const mine = me ? Object.keys(playing).map(id=> getGame(+id)).filter(Boolean).sort((a,b)=> (playing[b.id]||"").localeCompare(playing[a.id]||"")) : [];
-      return mine.length ? `<section class="hsec" id="homePlaying">
-      <h2><i class="live-dot"></i>You're playing<span>Log it when you're done</span></h2>
-      ${row(mine, g=> sinceText(playing[g.id]))}
-    </section>` : ""; })()}
     <section class="hsec">
       <h2>${home.topSrc==="igdb" ? "Popular" : "Highest rated"} ${home.topYearOf || YEAR}<span>${home.topSrc==="oc" ? "Critic scores via OpenCritic" : home.topSrc==="igdb" ? "Via IGDB" : "Critic scores"}</span></h2>
       ${home.error ? `<code class="err">${esc(home.error)}</code>` : home.topYear.length ? row(home.topYear, home.topSrc==="igdb" ? null : homeTopCap) : `<div class="empty small">Nothing yet.</div>`}
+    </section>
+    <section class="hsec">
+      <h2>New from people you follow<span>Latest 10 logs</span></h2>
+      ${friendNote || (home.friendLogs.length ? `<div class="reviews">${home.friendLogs.map((f,i)=> feedCard(f,i,"f")).join("")}</div>` : `<div class="empty small">No logs from people you follow yet.</div>`)}
     </section>
     ${(()=>{ const fpl = me ? (home.friendPlaying||[]).map(x=> ({ x, g:getGame(x.gameId) })).filter(y=> y.g) : [];
       return fpl.length ? `<section class="hsec" id="homeFriendsPlaying">
       <h2>Playing right now<span>People you follow</span></h2>
       ${row(fpl.map(y=> y.g), (g,i)=>{ const u = fpl[i].x.users; return `${esc(u[0])}${u.length > 1 ? ` +${u.length-1}` : ""}`; })}
     </section>` : ""; })()}
-    <section class="hsec">
-      <h2>New from people you follow<span>Latest 10 logs</span></h2>
-      ${friendNote || (home.friendLogs.length ? `<div class="reviews">${home.friendLogs.map((f,i)=> feedCard(f,i,"f")).join("")}</div>` : `<div class="empty small">No logs from people you follow yet.</div>`)}
-    </section>
     <section class="hsec">
       <h2>Popular with people you follow<span>Most logged</span></h2>
       ${friendNote || (home.friendPopular.length ? row(home.friendPopular.map(x=>x.game), (g,i)=>{ const x=home.friendPopular[i]; return `${x.n} log${x.n===1?"":"s"}${x.avg ? ` · avg ${x.avg}` : ""}`; }) : `<div class="empty small">Nothing yet.</div>`)}
@@ -6015,11 +6014,11 @@ function renderLogs(app, P, isMe){
           : `<${tag} class="slot" ${isMe?`data-slot="${i}"`:""}><span class="rank">${i+1}</span><span class="plus">${isMe?"+":""}</span></${tag}>`; }).join("")}
       </div>${isMe && t5edit && top5.some(Boolean) ? `<p class="hint t5-hint">Drag a game left or right to change its place.</p>` : ""}
     </section>
+    ${shelvesHtml(P, isMe)}
     ${playIds.length && !P.hidePlaying ? `<section class="psec" id="nowPlaying">
       <h2><i class="live-dot"></i>Now playing</h2>
       <div class="hrow">${playIds.map(id=> card(getGame(+id), sinceText(P.playing[id]))).join("")}</div>
     </section>` : ""}
-    ${shelvesHtml(P, isMe)}
     <section class="psec">
       <h2>Latest games logged</h2>
       ${rated ? `<div class="hrow">${ids.slice(0,10).map(id=>card(getGame(id), fmtDate(bestDate(logs[id])) || undefined, isMe, !isMe, isMe?null:logs[id])).join("")}</div>`
