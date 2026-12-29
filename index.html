@@ -484,6 +484,17 @@
   .fscore{font-family:Outfit;font-weight:800;font-size:24px}
   img.plat.infollow{height:30px;width:auto}
   .cta.wished{color:var(--gold)}
+  /* Playing: the button on a game page, and the dot beside "Now playing" */
+  .cta.nowplaying{color:#6ad69a;box-shadow:inset 0 0 0 1px rgba(106,214,154,.42)}
+  .play-ico{flex:none;width:14px;height:14px}
+  .live-dot{display:inline-block;flex:none;align-self:center;width:9px;height:9px;margin-right:8px;border-radius:50%;background:#6ad69a;box-shadow:0 0 0 4px rgba(106,214,154,.16);vertical-align:middle}
+  /* Dropped: a tag wherever a log's score shows, and a chip under the rating on game cards */
+  .droptag{display:inline-block;align-self:center;vertical-align:middle;font-family:Manrope,sans-serif;font-weight:700;font-size:10.5px;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;color:#f3aca4;background:rgba(214,84,72,.14);border:1px solid rgba(214,84,72,.4);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .dropchip{position:absolute;top:37px;right:8px;font-family:Manrope,sans-serif;font-weight:800;font-size:9.5px;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;color:#ffd9d4;background:rgba(22,10,12,.84);border:1px solid rgba(214,84,72,.6);border-radius:6px;padding:2px 6px}
+  #droppedToggle.on .switch{background:#d65448}
+  .hsec h2 .live-dot{margin-right:0}
+  .rev-title small .droptag{margin-left:5px}
+  @media(max-width:640px){ .pfilters .pf-show{flex:1 1 100%} .pfilters .pf-show select{flex:1;min-width:0;width:100%} }   /* phones: Show gets a row of its own */
   .hero{margin:6px 0 26px;padding:26px 24px;border-radius:18px;background:linear-gradient(135deg,var(--panel),#1b1a2e 60%,#2a2010);border:1px solid var(--line)}
   .hero h1{font-size:34px;line-height:1.05;font-weight:800;max-width:18ch}
   .hero h1 span{color:var(--gold)}
@@ -1542,6 +1553,7 @@
       <button class="set-row" id="epBio">Edit bio…</button>
       <button class="set-row" id="setBadges" hidden>Profile badges…</button>
       <button class="set-row" id="setPlats">Platinum count on profile: <b id="setPlatsState">shown</b></button>
+      <button class="set-row" id="setPlaying">Now playing on profile: <b id="setPlayingState">shown</b></button>
       <div class="set-sub">Pro</div>
       <button class="set-row" id="setLook">Profile look &amp; avatar frame… <span class="protag">Pro</span></button>
       <button class="set-row" id="setShelf">Add a shelf… <span class="protag">Pro</span></button>
@@ -1559,7 +1571,7 @@
     <h2 id="privTitle">Privacy</h2>
     <div class="guide">
       <p><b>Who we are:</b> Joystickd is owned and operated by Scott Stark Games LLC.</p>
-      <p><b>What Joystickd stores:</b> your email address and password (handled by our database provider, Supabase — we never see your password), your username, optional profile picture and bio, and everything you create here: logs, ratings, reviews, comments, likes, follows, award ballots and wishlist entries.</p>
+      <p><b>What Joystickd stores:</b> your email address and password (handled by our database provider, Supabase — we never see your password), your username, optional profile picture and bio, and everything you create here: logs, ratings, reviews, comments, likes, follows, award ballots, wishlist entries and the games you mark as playing.</p>
       <p><b>Notifications:</b> if you turn them on in the iOS or Android app, we also store your device's push token so Apple or Google can deliver notifications to your phone. Signing out or deleting the app stops them.</p>
       <p><b>Data sources:</b> game details and artwork come from IGDB; critic scores from OpenCritic.</p>
       <p><b>What we don't do:</b> no ads, no selling or sharing your data, no tracking beyond what's needed to run the site. Emails are used for sign-in, confirmation and password resets, and for occasional Joystickd announcements you can unsubscribe from.</p>
@@ -1575,7 +1587,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="delTitle">
     <h2 id="delTitle">Delete your account</h2>
     <div class="guide">
-      <p>This permanently deletes your account and <b>everything</b> attached to it — your logs, ratings, reviews, comments, platinum history, follows, ballots and wishlist. There is no undo and no recovery.</p>
+      <p>This permanently deletes your account and <b>everything</b> attached to it — your logs, ratings, reviews, comments, platinum history, follows, ballots, wishlist and games you're playing. There is no undo and no recovery.</p>
       <p>To confirm, type your username below.</p>
     </div>
     <input type="text" id="delConfirm" class="txt" placeholder="Your username" autocomplete="off" autocapitalize="off">
@@ -1763,6 +1775,10 @@
     <div class="hint">Tap the left half of a pip for a .5, the right half for a whole number. Tap your current rating again to clear it.</div>
     <button class="plat-toggle" id="playedToggle" role="switch" aria-checked="false" style="margin-top:12px">
       <span class="pt-text">Just mark as played<small>Log it without a rating — you can rate it later</small></span>
+      <span class="switch"><i></i></span>
+    </button>
+    <button class="plat-toggle" id="droppedToggle" role="switch" aria-checked="false" style="margin-top:10px">
+      <span class="pt-text">I dropped this game<small>You stopped before the end. A rating and a review are still welcome</small></span>
       <span class="switch"><i></i></span>
     </button>
 
@@ -4461,7 +4477,7 @@ async function loadCommunity(id){
   if (S.error){ console.warn("game_summary unavailable, using legacy loader:", S.error.message); return loadCommunityLegacy(id); }
   communityCache[id] = { summary: S.data || {} };
   friendLogs[id] = F.error ? [] : (F.data||[]);
-  await fillSpoilers(friendLogs[id], id);
+  await fillFlags(friendLogs[id], id);
   friendLogs[id].forEach(r=> absorbRow(id, r));
 }
 async function loadGameReviews(id, sort, append=false){
@@ -4470,7 +4486,7 @@ async function loadGameReviews(id, sort, append=false){
   const off = append && st && st.sort===sort ? st.rows.length : 0;
   const { data, error } = await sb.rpc("game_reviews", { gid:id, sort, lim:20, off });
   if (error){ console.warn("game_reviews:", error.message); gameReviewsState[id] = { sort, rows: append ? st.rows : [], total: append ? st.total : 0 }; return; }
-  const rows = data||[]; await fillSpoilers(rows, id); rows.forEach(r=> absorbRow(id, r));
+  const rows = data||[]; await fillFlags(rows, id); rows.forEach(r=> absorbRow(id, r));
   gameReviewsState[id] = { sort, rows: append && st && st.sort===sort ? st.rows.concat(rows) : rows, total: rows[0]?.total_count ?? (append ? st.total : 0) };
 }
 // Legacy path (only if the RPCs aren't installed yet): download rows and compute the same summary locally.
@@ -4634,6 +4650,28 @@ async function fillSpoilers(rows, gid){
   return rows;
 }
 const ckey = (gid, uid) => `${gid}:${uid}`;
+// ---- dropped games -----------------------------------------------------------
+// A log can be marked as dropped: the member stopped before the end. It is an ordinary log (a rating and a review are
+// optional) with a "Dropped" tag wherever its score shows. The column comes from playing-dropped.sql.
+let droppedCol = true;               // false once the database says it has no dropped column (playing-dropped.sql not run yet)
+const droppedFlags = {};             // "gid:uid" -> true/false, for rows that had to be looked up separately
+const DROP_TAG = `<span class="droptag">Dropped</span>`;
+const playedWord = l => l && l.dropped ? "Dropped" : "Played";      // what stands in for the score on a log with no rating
+// Rows from a database function that doesn't hand the mark back get it from one small lookup, before anything is drawn.
+async function fillDropped(rows, gid){
+  rows = (rows||[]).filter(Boolean); const need = [], key = r => ckey(gid ?? r.game_id, r.user_id);
+  for (const r of rows){ if (r.dropped != null) continue; if (key(r) in droppedFlags) r.dropped = droppedFlags[key(r)]; else need.push(r); }
+  if (!need.length || !LIVE || !droppedCol) return rows;
+  try { for (let i = 0; i < need.length; i += 50){ const part = need.slice(i, i+50);
+      const { data, error } = await sb.from("logs").select("user_id,game_id").eq("dropped", true).in("user_id", [...new Set(part.map(r=>r.user_id))]).in("game_id", [...new Set(part.map(r=> gid ?? r.game_id))]);
+      if (error){ if (/dropped/i.test(error.message||"")) droppedCol = false; break; }
+      const on = new Set((data||[]).map(d=> ckey(d.game_id, d.user_id)));
+      part.forEach(r=>{ r.dropped = droppedFlags[key(r)] = on.has(key(r)); }); }
+  } catch(e){ console.warn("dropped flags:", e); }
+  return rows;
+}
+// Both marks at once, for rows that came from a database function.
+async function fillFlags(rows, gid){ await Promise.all([fillSpoilers(rows, gid), fillDropped(rows, gid)]); return (rows||[]).filter(Boolean); }
 async function loadComments(gid, uid){
   if (!LIVE) return;
   const { data } = await sb.from("review_comments").select("id,user_id,body,created_at").eq("game_id", gid).eq("review_user", uid).order("created_at",{ascending:true});
@@ -4821,6 +4859,7 @@ const SUBS = [
 let logs = {};           // gameId -> {game, rating, review, date, subs, platinum, ...}
 let top5 = [null,null,null,null,null];
 let wishlist = {};          // gameId -> added_at (mine)
+let playing = {};           // gameId -> since when (mine): games I'm playing right now. Kept in the wishlist table with status 'playing'.
 let myLists = [];           // my lists, newest first
 let listView = null;        // list id currently open on a profile, else null
 // How the person looking at a list wants to see it. This never changes the list itself, only how it is shown to them.
@@ -5116,7 +5155,7 @@ function card(g, caption, editable, viewLog, theirLog){
   return `<button class="card" ${viewLog ? `data-plog="${g.id}"` : `data-open="${g.id}"`}>
     <div class="cover" style="${coverFallback(g)}">
       ${coverImg(g)}
-      ${l ? badgeFor(l) : ""}
+      ${l ? badgeFor(l) : ""}${l && l.dropped ? `<span class="dropchip">Dropped</span>` : ""}
       ${mine ? `<span class="mybadge" style="${ratingBadge(mine.rating ?? 5)}${mine.rating==null?"background:var(--panel2);color:var(--plat);":""}" title="Your rating">You: ${mine.platinum ? PLAT_IMG(mine.rating,"inbadge") : ""}${mine.rating ?? "✓"}</span>` : ""}
       ${editable ? `<span class="editchip" data-editlog="${g.id}" role="button" aria-label="Edit log" title="Edit log">✎</span>` : ""}
       ${coverText(g)}
@@ -5155,7 +5194,7 @@ function renderGrid(app){
 
 // ---- home page -------------------------------------------------------------
 const YEAR = new Date().getFullYear();
-let home = { loaded:false, loading:false, topYear:[], topYearOf:YEAR, topSrc:"oc", friendLogs:[], friendPopular:[], latest:[], error:null };
+let home = { loaded:false, loading:false, topYear:[], topYearOf:YEAR, topSrc:"oc", friendLogs:[], friendPopular:[], friendPlaying:[], latest:[], error:null };
 // "Highest rated <year>" on the home page: the same critic ranking as Years → Critic highest, best first.
 // OpenCritic scores only when there are enough of them; early in a year it falls back to last year's list.
 const HOME_TOP_N = 20, HOME_TOP_MIN = 6;
@@ -5205,8 +5244,8 @@ function feedCard(f, idx, kind){
           <button class="rev-cover" data-open="${g.id}" style="${coverStyle(g)}"></button>
           <div class="rev-body">
             <div class="rev-top">
-              <div class="rev-title"><button class="rev-tbtn" data-open="${g.id}">${esc(g.title)}</button><small><button class="ulink" data-user="${esc(f.user)}"${nameStyle(f.userId)}>${avatarEl(f.userId, f.user)} ${esc(f.user)}${proTag(f.userId)}</button> · ${fmtDate((f.when||"").slice(0,10))}</small></div>
-              <button class="rev-open" ${open} title="Open this log">${l.rating!=null ? `<span class="rev-score" style="${ratingText(l.rating, f.userId)}">${l.rating}</span>` : `<span class="rev-score played">Played</span>`}${l.platinum ? PLAT_IMG(l.rating,"inrev") : ""}</button>
+              <div class="rev-title"><button class="rev-tbtn" data-open="${g.id}">${esc(g.title)}</button><small><button class="ulink" data-user="${esc(f.user)}"${nameStyle(f.userId)}>${avatarEl(f.userId, f.user)} ${esc(f.user)}${proTag(f.userId)}</button> · ${fmtDate((f.when||"").slice(0,10))}${l.dropped && l.rating!=null ? DROP_TAG : ""}</small></div>
+              <button class="rev-open" ${open} title="Open this log">${l.rating!=null ? `<span class="rev-score" style="${ratingText(l.rating, f.userId)}">${l.rating}</span>` : `<span class="rev-score played">${playedWord(l)}</span>`}${l.platinum ? PLAT_IMG(l.rating,"inrev") : ""}</button>
             </div>
             ${l.review ? (()=>{ const key=`${kind}:${idx}`, long = l.review.length > 420 || (l.review.match(/\n/g)||[]).length > 5, exp = feedExpanded.has(key);
               return spoilerWrap(l, g.id, f.userId, mine, `<div class="review rev-text${(long && !exp) ? " clamp" : ""}" role="button" tabindex="0" ${open}>${esc(l.review)}</div>${long ? `<button class="linklike rev-more" data-fexpand="${key}">${exp ? "Show less" : "Read more"}</button>` : ""}`); })() : ""}
@@ -5264,17 +5303,21 @@ async function loadHome(){
       home.topYear = SAMPLE.filter(g=>g.year===YEAR).sort((a,b)=>(b.critic||0)-(a.critic||0));
       if (!home.topYear.length) home.topYear = [...SAMPLE].sort((a,b)=>(b.year-a.year)||((b.critic||0)-(a.critic||0))).slice(0,8);
       home.topYearOf = YEAR; home.topSrc = "mixed";
-      home.friendLogs = []; home.friendPopular = [];
+      home.friendLogs = []; home.friendPopular = []; home.friendPlaying = [];
     } else {
       const ids = me ? followingIds() : [];
       // One round trip for everything that depends on nothing else; the enrichments (award tags, hearts,
       // comment counts) come after a first paint, so the screen fills as soon as the lists land.
-      const [top, fl, lrRes] = await Promise.all([
+      const [top, fl, lrRes, fp] = await Promise.all([
         // critic ranking from the database; if that fails, the old IGDB "popular this year" list keeps the row alive
         loadHomeTop().catch(async e=>{ console.error(e); const old = await igdb("popular",{year:YEAR}).catch(e2=>{ home.error=String(e2.message||e2); return []; }); return { src:"igdb", games: old.slice(0, HOME_TOP_N), year: YEAR }; }),
         ids.length ? sb.from("logs").select("*").in("user_id", ids).order("created_at",{ascending:false, nullsFirst:false}).limit(200) : Promise.resolve({data:[]}),
         sb.rpc("latest_reviews", { lim: 15 }).then(r=>r, e=>({ data:null, error:e })),
+        // what the people you follow are playing right now (nothing, quietly, until playing-dropped.sql has been run)
+        ids.length ? sb.from("wishlist").select("user_id,game_id,game,added_at").eq("status","playing").in("user_id", ids).order("added_at",{ascending:false}).limit(60).then(r=>r, e=>({ data:null, error:e })) : Promise.resolve({data:[]}),
       ]);
+      const fpRows = fp && !fp.error ? fp.data : [];
+      home.friendPlaying = friendsPlaying(fpRows, await hiddenPlayers(fpRows));                    // not the ones who keep it to themselves
       home.topYear = top.games; home.topYearOf = top.year; home.topSrc = top.src;
       const rows = fl.data || [];
       rows.forEach(r=>cacheGame(r.game));
@@ -5282,7 +5325,7 @@ async function loadHome(){
       // Latest written reviews across the whole site (server filters blocked users)
       try {
         const { data: lr, error: lrErr } = lrRes;
-        home.latest = lrErr ? [] : (await fillSpoilers(lr)).map(latestRowToFeed);
+        home.latest = lrErr ? [] : (await fillFlags(lr)).map(latestRowToFeed);
       } catch(e){ home.latest = []; }
       const counts = {}; rows.forEach(r=>{ const c=(counts[r.game_id] ||= {id:r.game_id, n:0, rated:0, sum:0}); c.n++; if (r.rating!=null){ c.rated++; c.sum+=+r.rating; } });
       home.friendPopular = Object.values(counts).sort((a,b)=> b.n-a.n || (b.sum/(b.rated||1))-(a.sum/(a.rated||1))).slice(0,20).map(c=>({ game:getGame(c.id), n:c.n, avg: c.rated ? (c.sum/c.rated).toFixed(1) : null })).filter(x=>x.game);
@@ -5305,6 +5348,24 @@ async function loadHome(){
       }
     }
   } finally { home.loading=false; home.loaded=true; home.at=Date.now(); if (view.tab==="games" && !view.gameId && !view.query.trim()) renderHome($("#app")); }
+}
+// Edit profile: whether other people see what you're playing. Hidden takes the Now playing row off your profile and keeps
+// your games out of the "Playing right now" row of the people who follow you. The column comes from playing-dropped.sql.
+async function setHidePlaying(next, db = sb){
+  if (!me) return;
+  if (LIVE){ const { error } = await db.from("profiles").update({ hide_playing: next }).eq("id", me.id);
+    if (error) return /hide_playing/i.test(error.message||"") ? toast("That option isn't switched on yet") : dbFail(error); }
+  me.hidePlaying = next; $("#setPlayingState").textContent = next ? "hidden" : "shown"; toast(next ? "Now playing is hidden from other people" : "Now playing is shown on your profile"); render();
+}
+// Which of the players in these rows have switched Now playing off (nobody, if the database can't say).
+async function hiddenPlayers(rows, db = sb){
+  const ids = [...new Set((rows||[]).filter(Boolean).map(r=> r.user_id))]; if (!ids.length) return new Set();
+  try { const { data, error } = await db.from("profiles").select("id").eq("hide_playing", true).in("id", ids); return new Set(error ? [] : (data||[]).map(r=> r.id)); } catch(e){ return new Set(); }
+}
+// Rows of "who is playing what" -> one entry per game, most recently started first, with the names of everyone playing it.
+function friendsPlaying(rows, hidden){
+  const by = {}; (rows||[]).forEach(r=>{ if (!r || !r.game || isBlocked(r.user_id) || (hidden && hidden.has(r.user_id))) return; cacheGame(r.game); (by[r.game_id] ||= { gameId:r.game_id, users:[], when:r.added_at||"" }).users.push(follows.names[r.user_id] || "someone"); });
+  return Object.values(by).sort((a,b)=> b.when.localeCompare(a.when)).slice(0, 20);
 }
 function row(games, extra){ return `<div class="hrow">${games.map((g,i)=>card(g, extra?.(g,i))).join("")}</div>`; }
 // Persistent search scaffold: the input is created ONCE and reused across
@@ -5637,10 +5698,20 @@ function renderHome(app){
     </section>${appBoxHtml()}` : "";
   body.innerHTML = `
     ${home.loading && !home.loaded ? `<div class="empty"><div class="spinner"></div>Loading…</div>` : `
+    ${(()=>{ const mine = me ? Object.keys(playing).map(id=> getGame(+id)).filter(Boolean).sort((a,b)=> (playing[b.id]||"").localeCompare(playing[a.id]||"")) : [];
+      return mine.length ? `<section class="hsec" id="homePlaying">
+      <h2><i class="live-dot"></i>You're playing<span>Log it when you're done</span></h2>
+      ${row(mine, g=> sinceText(playing[g.id]))}
+    </section>` : ""; })()}
     <section class="hsec">
       <h2>${home.topSrc==="igdb" ? "Popular" : "Highest rated"} ${home.topYearOf || YEAR}<span>${home.topSrc==="oc" ? "Critic scores via OpenCritic" : home.topSrc==="igdb" ? "Via IGDB" : "Critic scores"}</span></h2>
       ${home.error ? `<code class="err">${esc(home.error)}</code>` : home.topYear.length ? row(home.topYear, home.topSrc==="igdb" ? null : homeTopCap) : `<div class="empty small">Nothing yet.</div>`}
     </section>
+    ${(()=>{ const fpl = me ? (home.friendPlaying||[]).map(x=> ({ x, g:getGame(x.gameId) })).filter(y=> y.g) : [];
+      return fpl.length ? `<section class="hsec" id="homeFriendsPlaying">
+      <h2>Playing right now<span>People you follow</span></h2>
+      ${row(fpl.map(y=> y.g), (g,i)=>{ const u = fpl[i].x.users; return `${esc(u[0])}${u.length > 1 ? ` +${u.length-1}` : ""}`; })}
+    </section>` : ""; })()}
     <section class="hsec">
       <h2>New from people you follow<span>Latest 10 logs</span></h2>
       ${friendNote || (home.friendLogs.length ? `<div class="reviews">${home.friendLogs.map((f,i)=> feedCard(f,i,"f")).join("")}</div>` : `<div class="empty small">No logs from people you follow yet.</div>`)}
@@ -5705,6 +5776,7 @@ const pageOf = tab => shown[tab] || PAGE;
 const moreBtn = (tab, total) => pageOf(tab) < total
   ? `<div style="text-align:center;margin-top:18px"><button class="cta ghost" data-more="${tab}">Show more (${total - pageOf(tab)} left)</button></div>` : "";
 let t5edit = false;
+let gamesShow = null;        // All games: null = everything, "dropped" = only dropped, "kept" = everything but dropped
 let profileTab = "overview", gamesSort = "recent", gamesGenre = null, gamesYear = null, platSort = "num", profRevSort = "newest";
 const PR_SORTS = {
   newest:{label:"Date: newest",       fn:L=>(a,b)=> bestDate(L[b]).localeCompare(bestDate(L[a]))},
@@ -5724,7 +5796,7 @@ async function loadOtherProfile(username){
     sb.from("lists").select("*").eq("user_id", p.id).order("updated_at",{ascending:false}),
   ]);
   (LS.data||[]).forEach(l=> (l.games||[]).forEach(cacheGame));
-  const W2 = {}; (W.data||[]).forEach(r=>{ W2[r.game_id]=r.added_at; cacheGame(r.game); });
+  const W2 = {}, PL2 = {}; (W.data||[]).forEach(r=>{ (r.status==="playing" ? PL2 : W2)[r.game_id]=r.added_at; cacheGame(r.game); });
   const L2 = {}; (L.data||[]).forEach(r=>{ L2[r.game_id]=rowToLog(r); cacheGame(r.game); });
   const T2 = [null,null,null,null,null]; (T.data||[]).forEach(r=>{ T2[r.slot]=r.game_id; cacheGame(r.game); });
   const B2 = {}; (B.data||[]).forEach(r=>{ (B2[r.year] ||= {})[r.category]=r.game_id; cacheGame(r.game); });
@@ -5733,7 +5805,7 @@ async function loadOtherProfile(username){
   await refreshGames(Object.keys(L2).map(Number));
   let excluded = null; if (me?.isAdmin){ const { data: ex } = await sb.rpc("is_excluded", { target:p.id }); excluded = !!ex; }
   notePro(p);
-  return { id:p.id, username:p.username, bio:p.bio||"", founder:!!p.founder, badgeLayout:p.badge_layout||null, emblemUrl:p.emblem_url||null, emblemName:p.emblem_name||null, emblemDesc:p.emblem_desc||null, hidePlats:!!p.hide_plats, proUntil:p.pro_until||null, theme:p.theme||null, deck: cleanDeck(p.deck), shelves: Array.isArray(p.shelves) ? p.shelves : [], logs:L2, top5:T2, ballot:B2, runners:R2, counts:fc, wishlist:W2, excluded, lists: LS.error ? [] : (LS.data||[]) };
+  return { id:p.id, username:p.username, bio:p.bio||"", founder:!!p.founder, badgeLayout:p.badge_layout||null, emblemUrl:p.emblem_url||null, emblemName:p.emblem_name||null, emblemDesc:p.emblem_desc||null, hidePlats:!!p.hide_plats, hidePlaying:!!p.hide_playing, proUntil:p.pro_until||null, theme:p.theme||null, deck: cleanDeck(p.deck), shelves: Array.isArray(p.shelves) ? p.shelves : [], logs:L2, top5:T2, ballot:B2, runners:R2, counts:fc, wishlist:W2, playing:PL2, excluded, lists: LS.error ? [] : (LS.data||[]) };
 }
 async function renderProfile(app){
   const wantOther = LIVE && view.user && view.user.toLowerCase()!==me?.username?.toLowerCase();
@@ -5862,6 +5934,7 @@ function profileStats(P, isMe){
       ${tile(platN, "platinums", hours ? `${fmtH(hours)} hrs reported` : "")}
       ${tile(tens.length, "perfect 10s", lows!=null ? `lowest ${lows}` : "")}
       ${tile(streak, streak===1 ? "month streak" : "month streak", last ? `last log ${fmtDate(last)}` : "")}
+      ${(()=>{ const d = ids.filter(id=> L[id].dropped).length; return d ? tile(d, "dropped", `${Math.round(d / N * 100)}% of games logged`) : ""; })()}
     </div>
     <section class="ssec"><h2>Games per year</h2><div class="g">By the date ${isMe?"you":"they"} played them</div>
       ${years.length ? cols(years, years.map(y=>byYear[y].n)) : `<div class="empty small">No dated logs yet.</div>`}
@@ -5904,7 +5977,7 @@ function profileStats(P, isMe){
     ${tens.length ? `<section class="ssec"><h2>${isMe?"Your":"Their"} 10s</h2><div class="g">${tens.length} game${tens.length===1?"":"s"} ${isMe?"you":"they"} called perfect</div><div class="slist">${tens.sort((a,b)=> bestDate(L[b]).localeCompare(bestDate(L[a]))).map(chip).join("")}</div></section>` : ""}`;
 }
 // My own profile as the same shape renderLogs / saveProfileImage expect for anyone else.
-const myProfileObj = () => ({ id: me?.id, username: me?.username || "Hellgates666", bio: me?.bio || "", founder: !!me?.founder, badgeLayout: me?.badgeLayout||null, emblemUrl: me?.emblemUrl||null, emblemName: me?.emblemName||null, emblemDesc: me?.emblemDesc||null, hidePlats: !!me?.hidePlats, proUntil: me?.proUntil||null, theme: me?.theme||null, shelves: me?.shelves||[], deck: me ? myDeck() : null, logs, top5, ballot: ballots.me, runners: myRunners, wishlist, lists: myLists });
+const myProfileObj = () => ({ id: me?.id, username: me?.username || "Hellgates666", bio: me?.bio || "", founder: !!me?.founder, badgeLayout: me?.badgeLayout||null, emblemUrl: me?.emblemUrl||null, emblemName: me?.emblemName||null, emblemDesc: me?.emblemDesc||null, hidePlats: !!me?.hidePlats, hidePlaying: !!me?.hidePlaying, proUntil: me?.proUntil||null, theme: me?.theme||null, shelves: me?.shelves||[], deck: me ? myDeck() : null, logs, top5, ballot: ballots.me, runners: myRunners, wishlist, playing, lists: myLists });
 function renderLogs(app, P, isMe){
   const logs = P.logs, top5 = P.top5;
   { const t = themeFor(P.id, P); if (t && t.bg !== "navy") applyPageBg(t.bg); }
@@ -5920,6 +5993,7 @@ function renderLogs(app, P, isMe){
   const max = Math.max(1,...counts);
 
   const wishIds = Object.keys(P.wishlist||{}).sort((a,b)=> (P.wishlist[b]||"").localeCompare(P.wishlist[a]||""));
+  const playIds = Object.keys(P.playing||{}).filter(id=> getGame(+id)).sort((a,b)=> (P.playing[b]||"").localeCompare(P.playing[a]||""));
   const TABS = [["overview","Overview",null],["games","All games",rated||null],["reviews","Reviews",reviewIds.length],["platinums","Platinums",platTotal],...((isMe || isPro(P)) ? [["stats","Stats",null]] : []),["wishlist","Wishlist",wishIds.length||null],["lists","Lists",(P.lists||[]).length||null],["awards","Game awards",awardYears||null],...((isMe || (isPro(P) && tcIds(P).length)) ? [["cards","Cards",(isPro(P) && tcIds(P).length)||null]] : [])];
   if (profileTab==="cards" && !TABS.some(t=> t[0]==="cards")) profileTab = "overview";
   if (LIVE){
@@ -5941,6 +6015,10 @@ function renderLogs(app, P, isMe){
           : `<${tag} class="slot" ${isMe?`data-slot="${i}"`:""}><span class="rank">${i+1}</span><span class="plus">${isMe?"+":""}</span></${tag}>`; }).join("")}
       </div>${isMe && t5edit && top5.some(Boolean) ? `<p class="hint t5-hint">Drag a game left or right to change its place.</p>` : ""}
     </section>
+    ${playIds.length && !P.hidePlaying ? `<section class="psec" id="nowPlaying">
+      <h2><i class="live-dot"></i>Now playing</h2>
+      <div class="hrow">${playIds.map(id=> card(getGame(+id), sinceText(P.playing[id]))).join("")}</div>
+    </section>` : ""}
     ${shelvesHtml(P, isMe)}
     <section class="psec">
       <h2>Latest games logged</h2>
@@ -5955,7 +6033,8 @@ function renderLogs(app, P, isMe){
   else if (profileTab==="games"){
     const genres = [...new Set(ids.flatMap(id=>tagsOf(getGame(id))))].sort();
     const years = [...new Set(ids.map(id=>getGame(id)?.year).filter(Boolean))].sort((a,b)=>b-a);
-    let list = ids.filter(id=> (!gamesGenre || tagsOf(getGame(id)).includes(gamesGenre)) && (!gamesYear || getGame(id)?.year===gamesYear));
+    const droppedN = ids.filter(id=> logs[id].dropped).length, show = droppedN ? gamesShow : null;       // the choice only exists on a profile with dropped games
+    let list = ids.filter(id=> (!gamesGenre || tagsOf(getGame(id)).includes(gamesGenre)) && (!gamesYear || getGame(id)?.year===gamesYear) && (!show || (show==="dropped") === !!logs[id].dropped));
     const sorters = {
       recent:  {label:"Most recent",        fn:(a,b)=> bestDate(logs[b]).localeCompare(bestDate(logs[a]))},
       high:    {label:"Rating: high → low", fn:(a,b)=> R(logs[b].rating)-R(logs[a].rating)},
@@ -5968,6 +6047,7 @@ function renderLogs(app, P, isMe){
         <label class="sortwrap pf-sort">Sort <select id="pSort">${Object.entries(sorters).map(([k,v])=>`<option value="${k}" ${gamesSort===k?"selected":""}>${v.label}</option>`).join("")}</select></label>
         <label class="sortwrap">Year <select id="pYear"><option value="">All years</option>${years.map(y=>`<option value="${y}" ${gamesYear===y?"selected":""}>${y}</option>`).join("")}</select></label>
         <label class="sortwrap pf-genre">Genre <select id="pGenre"><option value="">All genres</option>${genres.map(x=>`<option value="${esc(x)}" ${gamesGenre===x?"selected":""}>${esc(x)}</option>`).join("")}</select></label>
+        ${droppedN ? `<label class="sortwrap pf-show">Show <select id="pShow"><option value="">Everything</option><option value="dropped" ${show==="dropped"?"selected":""}>Dropped only (${droppedN})</option><option value="kept" ${show==="kept"?"selected":""}>Without dropped</option></select></label>` : ""}
       </div>
       ${list.length ? `<div class="grid">${list.slice(0, pageOf("games")).map(id=>card(getGame(id), logs[id].platinum && platNumText(logs[id]) ? `Platinum ${platNumText(logs[id])}` : undefined, isMe, !isMe, isMe?null:logs[id])).join("")}</div>${moreBtn("games", list.length)}` : `<div class="empty small">No games match${gamesYear ? ` from ${gamesYear}` : ""}${gamesGenre ? ` in ${esc(gamesGenre)}` : ""}.</div>`}`;
   }
@@ -6054,6 +6134,7 @@ function renderLogs(app, P, isMe){
   app.querySelectorAll("[data-plog]").forEach(b=> b.onclick = ()=> openT5(+b.dataset.plog, P, isMe));
   $("#t5EditBtn") && ($("#t5EditBtn").onclick = ()=>{ t5edit=!t5edit; render(); });
   $("#pGenre") && ($("#pGenre").onchange = e=>{ gamesGenre=e.target.value||null; shown={}; render(); });
+  $("#pShow") && ($("#pShow").onchange = e=>{ gamesShow=e.target.value||null; shown={}; render(); });
   $("#pSort") && ($("#pSort").onchange = e=>{ gamesSort=e.target.value; shown={}; render(); });
   $("#pYear") && ($("#pYear").onchange = e=>{ gamesYear=e.target.value ? +e.target.value : null; shown={}; render(); });
   $("#prSort") && ($("#prSort").onchange = e=>{ profRevSort=e.target.value; shown={}; render(); });
@@ -7595,7 +7676,7 @@ function logCard(l, g, ballot, isMe, uid){
   const w = l.showAwards ? awardsFor(ballot, g.id) : [];
   const rated = SUBS.filter(s=>l.subs?.[s.key]!=null);
   return `<div class="yourlog">
-    <div class="top">${l.rating!=null ? `<div class="score"><span style="${ratingText(l.rating, uid)}">${l.rating}</span><small> / 10</small></div>` : `<div class="score played">Played</div>`}${l.platinum ? PLAT_IMG(l.rating,"inlog") : ""}<div class="when">${dateLine(l)}</div></div>
+    <div class="top">${l.rating!=null ? `<div class="score"><span style="${ratingText(l.rating, uid)}">${l.rating}</span><small> / 10</small></div>` : `<div class="score played">${playedWord(l)}</div>`}${l.platinum ? PLAT_IMG(l.rating,"inlog") : ""}${l.dropped && l.rating!=null ? DROP_TAG : ""}<div class="when">${dateLine(l)}</div></div>
     ${w.length ? `<div class="award-tags">${w.map(x=>awardTag(x, isMe)).join("")}</div>` : ""}
     ${l.review ? spoilerWrap(l, g.id, uid, isMe, `<div class="review">${esc(l.review)}</div>`) : `<div class="review" style="color:var(--muted)">No review written.</div>`}
     ${l.platinum && platNumText(l) ? `<div class="platnum">Platinum ${platNumText(l)}</div>` : ""}
@@ -7638,7 +7719,7 @@ async function loadCommLatest(want, quiet){                                   //
   try {
     const { data, error } = await sb.rpc("latest_reviews", { lim: want });
     if (error) throw new Error(error.message || String(error));
-    const rows = Array.isArray(data) ? data : []; await fillSpoilers(rows);
+    const rows = Array.isArray(data) ? data : []; await fillFlags(rows);
     commLatest.items = rows.map(latestRowToFeed).filter(f=> !isBlocked(f.userId));
     commLatest.asked = want; commLatest.more = rows.length >= want && want < COMM_LATEST_MAX; commLatest.at = Date.now();
     loadFeedCommentCounts(commLatest.items);
@@ -7870,7 +7951,7 @@ async function renderGame(app){
         ${l ? `
           <div class="gact"><button class="cta ghost" id="logBtn">Edit your log</button>${(l.review||"").trim() ? `<button class="cta ghost" data-saveimg="${g.id}" title="Save a shareable picture of this review">⤓ Save as image</button>` : ""}${l.rating!=null ? `<button class="cta ghost" data-tcard="${g.id}" title="Save this review as a collectible card in your deck">${me && myDeck().cards[g.id] ? "\u2713 In your deck" : `Trading card <span class="protag">Pro</span>`}</button>` : ""}</div>
           ${logCard(l, g, ballots.me, true, me?.id)}` : ""}
-        <div class="gact">${l ? "" : `<button class="cta" id="logBtn">Log this game</button>`}${LIVE ? `<button class="cta ghost ${wishlist[g.id]?"wished":""}" id="wishBtn">${wishlist[g.id] ? "★ Wishlisted" : "☆ Wishlist"}</button>` : ""}<button class="cta ghost" id="shareGameBtn" title="Share this game's page">Share</button>${(LIVE && me && logs[g.id] && (friendLogs[g.id]||[]).length) ? `<button class="cta ghost" id="cmpGameBtn" title="Side-by-side with people you follow">Compare <span class="protag">Pro</span></button>` : ""}${userAverage(g.id) ? `<button class="cta ghost" id="commImgBtn" title="Save a picture of the community's ratings for this game">⤓ Community image</button>` : ""}</div>
+        <div class="gact">${l ? "" : `<button class="cta" id="logBtn">Log this game</button>`}<button class="cta ghost ${playing[g.id]?"nowplaying":""}" id="playBtn" aria-pressed="${!!playing[g.id]}" title="${playing[g.id] ? "You're playing this. Tap to take it off" : "Show that you're playing this right now"}">${PLAY_ICO(!!playing[g.id])}${playing[g.id] ? "Playing now" : "Playing"}</button>${LIVE ? `<button class="cta ghost ${wishlist[g.id]?"wished":""}" id="wishBtn">${wishlist[g.id] ? "★ Wishlisted" : "☆ Wishlist"}</button>` : ""}<button class="cta ghost" id="shareGameBtn" title="Share this game's page">Share</button>${(LIVE && me && logs[g.id] && (friendLogs[g.id]||[]).length) ? `<button class="cta ghost" id="cmpGameBtn" title="Side-by-side with people you follow">Compare <span class="protag">Pro</span></button>` : ""}${userAverage(g.id) ? `<button class="cta ghost" id="commImgBtn" title="Save a picture of the community's ratings for this game">⤓ Community image</button>` : ""}</div>
         ${(()=>{ if (!LIVE || !me) return "";
           const fids = followingIds(); if (!fids.length) return "";
           const all = (friendLogs[g.id]||[]).filter(r=> !isBlocked(r.user_id))
@@ -7881,9 +7962,9 @@ async function renderGame(app){
             ${rows.length ? `<div class="frows">${rows.map(r=>{ const name=revNames[r.user_id]||follows.names[r.user_id]||"…"; return `
               <button class="frow" data-fview="${r.user_id}">
                 ${avatarEl(r.user_id, name)}
-                <span class="fname">${esc(name)}${(r.review||"").trim() ? `<small>wrote a review</small>` : `<small>rating only</small>`}</span>
+                <span class="fname">${esc(name)}${r.dropped ? `<small>dropped it${(r.review||"").trim() ? ", wrote a review" : ""}</small>` : (r.review||"").trim() ? `<small>wrote a review</small>` : `<small>rating only</small>`}</span>
                 ${r.platinum ? PLAT_IMG(r.rating==null ? null : +r.rating,"infollow") : ""}
-                ${r.rating!=null ? `<span class="fscore" style="${ratingText(+r.rating, r.user_id)}">${+r.rating}</span>` : `<span class="fscore played">Played</span>`}
+                ${r.rating!=null ? `<span class="fscore" style="${ratingText(+r.rating, r.user_id)}">${+r.rating}</span>` : `<span class="fscore played">${playedWord(r)}</span>`}
               </button>`; }).join("")}</div>${all.length > FSHOW && !showAll ? `<button class="linklike" id="friendsMore" style="margin-top:8px">Show all ${all.length}</button>` : ""}`
             : `<div class="hint">None of the people you follow have logged this yet.</div>`}
           </section>`; })()}
@@ -7947,6 +8028,7 @@ async function renderGame(app){
     overrides[g.id] = { released:v.trim(), year:+v.slice(0,4) }; applyOverride(g); toast("Release date corrected"); render();
   });
   $("#wishBtn") && ($("#wishBtn").onclick = ()=> toggleWishlist(g));
+  $("#playBtn") && ($("#playBtn").onclick = ()=> setShelf(g, playing[g.id] ? null : "playing"));
   $("#shareGameBtn") && ($("#shareGameBtn").onclick = ()=> shareUrl(location.origin + location.pathname + "?g=" + g.id, `${g.title} on Joystickd`, "Game link copied"));
   $("#commImgBtn") && ($("#commImgBtn").onclick = ()=> openCommImg(g));
   $("#cmpGameBtn") && ($("#cmpGameBtn").onclick = ()=> openCompare("game", g));
@@ -8000,6 +8082,8 @@ $("#subsToggle").onclick = ()=>{
 $("#platToggle").onclick = ()=>{ draft.platinum = !draft.platinum; paintPlat(); };
 $("#playedToggle").onclick = ()=>{ draft.playedOnly = !draft.playedOnly; paintPlayed(); };
 function paintPlayed(){ $("#playedToggle").setAttribute("aria-checked", !!draft.playedOnly); $("#playedToggle").classList.toggle("on", !!draft.playedOnly); }
+$("#droppedToggle").onclick = ()=>{ draft.dropped = !draft.dropped; paintDropped(); };
+function paintDropped(){ $("#droppedToggle").setAttribute("aria-checked", !!draft.dropped); $("#droppedToggle").classList.toggle("on", !!draft.dropped); }
 function paintPlat2(open){ $("#plat2Box").hidden = !open; $("#plat2Add").hidden = open; if (!open) paintPlat3(false); }
 function paintPlat3(open){ $("#plat3Box").hidden = !open; $("#plat3Add").hidden = open; }
 $("#plat2Add").onclick = ()=>{ paintPlat2(true); $("#plat2Num").focus(); };
@@ -8024,7 +8108,7 @@ function paintAwardsToggle(){
 function openSheet(g){
   const l = logs[g.id] || {};
   draft = {gameId:g.id, rating: l.rating ?? null, playedOnly: !!(l.game && l.rating==null), subs:{...(l.subs||{})}, platinum: !!l.platinum,
-           platDiff: l.platDiff ?? null, platFun: l.platFun ?? null, platHours: l.platHours ?? null, showPlatStats: l.showPlatStats ?? true, showAwards: l.showAwards ?? true, spoiler: !!l.spoiler};
+           platDiff: l.platDiff ?? null, platFun: l.platFun ?? null, platHours: l.platHours ?? null, showPlatStats: l.showPlatStats ?? true, showAwards: l.showAwards ?? true, spoiler: !!l.spoiler, dropped: !!l.dropped};
   paintAwardsToggle(); paintSpoilToggle();
   $("#platHours").value = draft.platHours ?? "";
   $("#platNum").value = l.platNum ?? ""; $("#platLabel").value = l.platLabel || "";
@@ -8034,7 +8118,7 @@ function openSheet(g){
   const nextNum = Math.max(0, ...Object.values(logs).flatMap(x=>[x.platNum||0, x.plat2Num||0, x.plat3Num||0])) + 1;
   $("#platNumHint").textContent = l.platNum ? "" : `Next would be #${nextNum}`;
   $("#platNum").placeholder = l.platNum ? "" : String(nextNum);
-  paintPlat(); paintPlayed();
+  paintPlat(); paintPlayed(); paintDropped();
   $("#sheetTitle").textContent = l.game ? "Edit your log" : "Log this game";
   $("#sheetGame").textContent = g.year ? `${g.title} (${g.year})` : g.title;
   $("#reviewText").value = l.review || "";
@@ -8057,14 +8141,16 @@ $("#cvZoom").onclick = closeCoverZoom;                                    // any
 addEventListener("resize", ()=>{ if (!$("#cvZoom").hidden) cvZoomFit(); });
 
 $("#saveLog").onclick = async ()=>{
-  if (draft.rating==null && !draft.playedOnly){ toast("Pick a rating, or mark it as played"); return; }
+  if (draft.rating==null && !draft.playedOnly && !draft.dropped){ toast("Pick a rating, or mark it as played"); return; }
+  const firstLog = !logs[draft.gameId];
   const dPlayed=$("#playedDate").value, dTrophy=$("#firstTrophyDate").value, dPlat=$("#platDate").value;
   if (!(await textOk("review", $("#reviewText").value))){ toast(BLOCKED_MSG); return; }
   const hrs = parseFloat($("#platHours").value), pnum = parseInt($("#platNum").value);
   logs[draft.gameId] = { game:getGame(draft.gameId), rating: draft.playedOnly && draft.rating==null ? null : draft.rating, review:$("#reviewText").value.trim(), date:dPlayed, firstTrophy:dTrophy, platDate:dPlat, subs:{...draft.subs},
     platinum:!!draft.platinum, platinumVerified:false,
     platDiff: draft.platinum ? draft.platDiff : null, platFun: draft.platinum ? draft.platFun : null, platHours: draft.platinum && !isNaN(hrs) && hrs>0 ? hrs : null, platNum: draft.platinum && !isNaN(pnum) && pnum>0 ? pnum : null, ...plat2FromSheet(),
-    showPlatStats: !!draft.showPlatStats, showAwards: !!draft.showAwards, spoiler: !!draft.spoiler && !!$("#reviewText").value.trim() };
+    showPlatStats: !!draft.showPlatStats, showAwards: !!draft.showAwards, spoiler: !!draft.spoiler && !!$("#reviewText").value.trim(), dropped: !!draft.dropped };
+  if (playing[draft.gameId] && (firstLog || draft.dropped)) stopPlaying(draft.gameId);          // finished it or dropped it: no longer playing
   closeSheet(); render(); toast("Log saved");
   saveLogRow(draft.gameId);
   maybeAskPush("firstlog");
@@ -8093,13 +8179,39 @@ async function clearAvatar(uid){
   avatars[uid] = null; toast("Picture removed"); render();
 }
 
-async function toggleWishlist(g){
+// A game is on the wishlist, being played right now, or neither: one row per game in the wishlist table says which
+// (status 'playing' for Playing; the column comes from playing-dropped.sql). status: "want", "playing" or null to take it off.
+// "Since Dec 3" (the year only when it isn't this one), from the moment a game went on the Playing list.
+const sinceText = iso => { const d = new Date(iso || ""); return isNaN(d) ? "" : "Since " + d.toLocaleDateString(undefined, d.getFullYear() === new Date().getFullYear() ? { month:"short", day:"numeric" } : { month:"short", day:"numeric", year:"numeric" }); };
+const PLAY_ICO = on => `<svg class="play-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.8v14.4L19 12z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+async function setShelf(g, status){
   if (!requireAuth()) return;
-  if (wishlist[g.id]){ delete wishlist[g.id]; render(); toast("Removed from wishlist");
-    const { error } = await sb.from("wishlist").delete().match({user_id:me.id, game_id:g.id}); if (error) dbFail(error); }
-  else { wishlist[g.id] = new Date().toISOString(); render(); toast("Added to wishlist");
-    const { error } = await sb.from("wishlist").upsert({user_id:me.id, game_id:g.id, game:g}); if (error) dbFail(error); }
+  const was = playing[g.id] ? "playing" : wishlist[g.id] ? "want" : null, wasAt = playing[g.id] || wishlist[g.id];
+  if (was === status) return;
+  delete playing[g.id]; delete wishlist[g.id];
+  if (status === "playing") playing[g.id] = new Date().toISOString(); else if (status === "want") wishlist[g.id] = new Date().toISOString();
+  render(); toast(status === "playing" ? "Marked as playing" : status === "want" ? "Added to wishlist" : was === "playing" ? "No longer playing" : "Removed from wishlist");
+  if (!LIVE || !me) return;
+  const error = await writeShelf(g, status, was);
+  if (!error) return;
+  delete playing[g.id]; delete wishlist[g.id]; if (was === "playing") playing[g.id] = wasAt; else if (was === "want") wishlist[g.id] = wasAt;     // put it back the way it was
+  render(); if (/status/i.test(error.message||"")) toast("Playing isn't switched on yet"); else dbFail(error);
 }
+// The database side of setShelf. Returns the error, or null when it went through.
+async function writeShelf(g, status, was, db = sb){
+  const key = { user_id: me.id, game_id: g.id };
+  if (!status){ const { error } = await db.from("wishlist").delete().match(key); return error || null; }
+  // a plain wishlist add is written exactly as it always was; a move between the two also says which, and when
+  const row = status === "playing" ? { ...key, game: g, status: "playing", added_at: new Date().toISOString() } : was ? { ...key, game: g, status: "want", added_at: new Date().toISOString() } : { ...key, game: g };
+  let { error } = await db.from("wishlist").upsert(row);
+  if (error && was && !/status/i.test(error.message||"")){          // the row couldn't be changed in place: take it out and put it back in
+    const d = await db.from("wishlist").delete().match(key); if (d.error) return d.error;
+    ({ error } = await db.from("wishlist").upsert(row)); }
+  return error || null;
+}
+const toggleWishlist = g => setShelf(g, wishlist[g.id] ? null : "want");
+// Logged for the first time, or dropped: it comes off Playing without a word.
+function stopPlaying(id){ if (!playing[id]) return; delete playing[id]; const g = getGame(id); if (LIVE && me && g) writeShelf(g, null, "playing").then(e=>{ if (e) dbFail(e); }); }
 
 // ---- image delivery ----------------------------------------------------------
 // In the iOS app: write to a temp file and open the native share sheet (has "Save Image").
@@ -10088,14 +10200,21 @@ async function saveProfileImage(P, opts={}){
 
 // ---- database writes (live mode) ------------------------------------------
 function rowToLog(r){ return { game:r.game, rating: r.rating==null ? null : +r.rating, review:r.review||"", date:r.played_on||"", firstTrophy:r.first_trophy_on||"", platDate:r.platinum_on||"", subs:r.subs||{}, platinum:!!r.platinum, platinumVerified:!!r.platinum_verified,
-  platDiff:r.plat_diff==null?null:+r.plat_diff, platFun:r.plat_fun==null?null:+r.plat_fun, platHours:r.plat_hours==null?null:+r.plat_hours, platNum:r.plat_num==null?null:+r.plat_num, platLabel:r.plat_label||null, plat2Num:r.plat2_num==null?null:+r.plat2_num, plat2On:r.plat2_on||null, plat2Label:r.plat2_label||null, plat3Num:r.plat3_num==null?null:+r.plat3_num, plat3On:r.plat3_on||null, plat3Label:r.plat3_label||null, showPlatStats:r.show_plat_stats!==false, showAwards:r.show_awards!==false, spoiler:r.spoiler===true }; }
+  platDiff:r.plat_diff==null?null:+r.plat_diff, platFun:r.plat_fun==null?null:+r.plat_fun, platHours:r.plat_hours==null?null:+r.plat_hours, platNum:r.plat_num==null?null:+r.plat_num, platLabel:r.plat_label||null, plat2Num:r.plat2_num==null?null:+r.plat2_num, plat2On:r.plat2_on||null, plat2Label:r.plat2_label||null, plat3Num:r.plat3_num==null?null:+r.plat3_num, plat3On:r.plat3_on||null, plat3Label:r.plat3_label||null, showPlatStats:r.show_plat_stats!==false, showAwards:r.show_awards!==false, spoiler:r.spoiler===true, dropped:r.dropped===true }; }
 function logToRow(id, l){ return { user_id:me.id, game_id:id, game:l.game, rating:l.rating, review:l.review, played_on:l.date||null, first_trophy_on:l.firstTrophy||null, platinum_on:l.platDate||null, subs:l.subs, platinum:l.platinum, platinum_verified:false,
-  plat_diff:l.platDiff, plat_fun:l.platFun??null, plat_hours:l.platHours, plat_num:l.platNum, plat_label:l.platLabel||null, plat2_num:l.plat2Num||null, plat2_on:l.plat2On||null, plat2_label:l.plat2Label||null, plat3_num:l.plat3Num||null, plat3_on:l.plat3On||null, plat3_label:l.plat3Label||null, show_plat_stats:l.showPlatStats, show_awards:l.showAwards, ...(spoilerCol ? { spoiler: !!l.spoiler } : {}), updated_at:new Date().toISOString() }; }
-async function saveLogRow(id){ if (!LIVE||!me) return; invalidateCommunity(id); stats.rows=null; listStats.by={}; let { error } = await sb.from("logs").upsert(logToRow(id, logs[id]));
-  // The spoiler column comes from spoiler-tags.sql. If that hasn't been run, the log still saves - just without the tag.
-  if (error && spoilerCol && /spoiler/i.test(error.message||"")){ spoilerCol = false; const wanted = !!logs[id]?.spoiler; ({ error } = await sb.from("logs").upsert(logToRow(id, logs[id])));
-    if (!error && wanted) toast("Saved, but spoiler tags aren't switched on yet"); }
-  if (error) dbFail(error); }
+  plat_diff:l.platDiff, plat_fun:l.platFun??null, plat_hours:l.platHours, plat_num:l.platNum, plat_label:l.platLabel||null, plat2_num:l.plat2Num||null, plat2_on:l.plat2On||null, plat2_label:l.plat2Label||null, plat3_num:l.plat3Num||null, plat3_on:l.plat3On||null, plat3_label:l.plat3Label||null, show_plat_stats:l.showPlatStats, show_awards:l.showAwards, ...(spoilerCol ? { spoiler: !!l.spoiler } : {}), ...(droppedCol ? { dropped: !!l.dropped } : {}), updated_at:new Date().toISOString() }; }
+async function saveLogRow(id){ if (!LIVE||!me) return; invalidateCommunity(id); stats.rows=null; listStats.by={}; droppedFlags[ckey(id, me.id)] = !!logs[id]?.dropped;
+  let { error } = await sb.from("logs").upsert(logToRow(id, logs[id]));
+  // The spoiler column comes from spoiler-tags.sql and the dropped column from playing-dropped.sql. If one of them hasn't
+  // been run, the log still saves - just without that mark.
+  let note = "";
+  for (let i = 0; error && i < 2; i++){ const m = error.message||"";
+    if (droppedCol && /dropped/i.test(m)) droppedCol = false;
+    else if (spoilerCol && /spoiler/i.test(m)){ spoilerCol = false; if (logs[id]?.spoiler) note = "Saved, but spoiler tags aren't switched on yet"; }
+    else break;
+    ({ error } = await sb.from("logs").upsert(logToRow(id, logs[id]))); }
+  if (error) return dbFail(error);
+  if (!droppedCol && logs[id]?.dropped) toast("Saved, but Dropped isn't switched on yet"); else if (note) toast(note); }
 async function deleteLogRow(id){ if (!LIVE||!me) return; invalidateCommunity(id); stats.rows=null; listStats.by={}; const { error } = await sb.from("logs").delete().match({user_id:me.id, game_id:id}); if (error) dbFail(error); }
 async function saveTop5(slot, id){ if (!LIVE||!me) return;
   const { error } = id ? await sb.from("top5").upsert({user_id:me.id, slot, game_id:id, game:getGame(id)}) : await sb.from("top5").delete().match({user_id:me.id, slot});
@@ -10272,6 +10391,7 @@ function openEditProf(){
   $("#editProfMe").innerHTML = `${avatarEl(me.id, me.username, "big")}<div><b>${esc(me.username)}</b><small>${isPro(me) ? "Joystickd Pro" : "Free"}</small></div>`;
   $("#setBadges").hidden = !hasBadges();
   $("#setPlatsState").textContent = me.hidePlats ? "hidden" : "shown";
+  $("#setPlayingState").textContent = me.hidePlaying ? "hidden" : "shown";
   $("#epBio").textContent = me.bio ? "Edit bio…" : "Add a short bio…";
   const n = (me.shelves||[]).length;
   $("#setShelf").innerHTML = n >= 2 ? `Shelves: 2 of 2 (edit them on your profile) <span class="protag">Pro</span>` : `Add a shelf${n ? " (1 of 2)" : ""}… <span class="protag">Pro</span>`;
@@ -10422,6 +10542,7 @@ function wireSettingsUI(){
   $("#snapBtn").onclick = ()=>{ if (!me) return; closeEditProf(); openSnap(myProfileObj()); };
   $("#cmpProfBtn").onclick = ()=>{ closeEditProf(); openCompare("profile"); };
   // Hide the big platinum stat under the username (for players who don't chase platinums)
+  $("#setPlaying").onclick = ()=> setHidePlaying(!me?.hidePlaying);
   $("#setPlats").onclick = async ()=>{ if (!me) return; const next = !me.hidePlats;
     const { error } = await sb.from("profiles").update({ hide_plats: next }).eq("id", me.id); if (error) return dbFail(error);
     me.hidePlats = next; $("#setPlatsState").textContent = next ? "hidden" : "shown"; toast(next ? "Platinum count hidden from your profile" : "Platinum count shown on your profile"); render(); };
@@ -10451,7 +10572,7 @@ function wireSettingsUI(){
 // Read a profile by id or username, surviving a missing optional column.
 // If a newer optional column hasn't been added in Supabase yet, drop just that column and retry —
 // the bio, badges and everything else still load. (Used to fall back to id+username only.)
-const PROFILE_COLS = ["id","username","avatar_url","bio","is_admin","founder","badge_layout","emblem_url","emblem_name","emblem_desc","hide_plats","pro_until","pro_source","theme","shelves","deck"];
+const PROFILE_COLS = ["id","username","avatar_url","bio","is_admin","founder","badge_layout","emblem_url","emblem_name","emblem_desc","hide_plats","hide_playing","pro_until","pro_source","theme","shelves","deck"];
 let profileCols = PROFILE_COLS.slice();
 async function readProfile(where){
   // A name is matched exactly (upper/lower case aside). "_" and "%" in it are escaped: left as they are, the database reads
@@ -10547,8 +10668,8 @@ async function loadMyData(){
   ]);
   const RU = await sb.from("ballot_runners").select("*").eq("user_id", me.id);       // on its own, so a problem here can't hold up everything else
   myRunners = {}; (RU.data||[]).forEach(r=>{ ((myRunners[r.year] ||= {})[r.category] ||= {})[r.place] = r.game_id; cacheGame(r.game); });
-  if (P.data){ me.username = P.data.username; me.isAdmin = !!P.data.is_admin; avatars[me.id] = P.data.avatar_url; me.bio = P.data.bio || ""; me.founder = !!P.data.founder; me.badgeLayout = P.data.badge_layout||null; me.emblemUrl = P.data.emblem_url||null; me.emblemName = P.data.emblem_name||null; me.emblemDesc = P.data.emblem_desc||null; me.hidePlats = !!P.data.hide_plats; me.proUntil = P.data.pro_until||null; me.proSource = P.data.pro_source||null; me.theme = P.data.theme||null; me.deck = cleanDeck(P.data.deck); me.shelves = Array.isArray(P.data.shelves) ? P.data.shelves : []; me.shelves.forEach(sh=> (sh.games||[]).forEach(g=> g && cacheGame(g))); notePro(P.data); }
-  wishlist = {}; (W.data||[]).forEach(r=>{ wishlist[r.game_id]=r.added_at; cacheGame(r.game); });
+  if (P.data){ me.username = P.data.username; me.isAdmin = !!P.data.is_admin; avatars[me.id] = P.data.avatar_url; me.bio = P.data.bio || ""; me.founder = !!P.data.founder; me.badgeLayout = P.data.badge_layout||null; me.emblemUrl = P.data.emblem_url||null; me.emblemName = P.data.emblem_name||null; me.emblemDesc = P.data.emblem_desc||null; me.hidePlats = !!P.data.hide_plats; me.hidePlaying = !!P.data.hide_playing; me.proUntil = P.data.pro_until||null; me.proSource = P.data.pro_source||null; me.theme = P.data.theme||null; me.deck = cleanDeck(P.data.deck); me.shelves = Array.isArray(P.data.shelves) ? P.data.shelves : []; me.shelves.forEach(sh=> (sh.games||[]).forEach(g=> g && cacheGame(g))); notePro(P.data); }
+  wishlist = {}; playing = {}; (W.data||[]).forEach(r=>{ (r.status==="playing" ? playing : wishlist)[r.game_id]=r.added_at; cacheGame(r.game); });
   myLists = LS.error ? [] : (LS.data||[]); myLists.forEach(l=> (l.games||[]).forEach(cacheGame));
   if (me.isAdmin) await loadReports();
   logs = {}; (L.data||[]).forEach(r=>{ logs[r.game_id]=rowToLog(r); cacheGame(r.game); });
@@ -10559,7 +10680,7 @@ async function loadMyData(){
   await loadNotifs();
   refreshGames(Object.keys(logs).map(Number)).then(()=>{ if (view.tab==="logs") render(); });
 }
-function clearMyData(){ myRunners = {}; logs={}; top5=[null,null,null,null,null]; ballots.me={}; follows={rows:[], names:{}}; wishlist={}; myLists=[]; listView=null; blocks=new Set(); }
+function clearMyData(){ myRunners = {}; logs={}; top5=[null,null,null,null,null]; ballots.me={}; follows={rows:[], names:{}}; wishlist={}; playing={}; myLists=[]; listView=null; blocks=new Set(); }
 
 // ---- blocks ----------------------------------------------------------------
 // blocks: ids of users I've blocked. Blocking severs follows both ways (done
