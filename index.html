@@ -2008,7 +2008,7 @@ const proTag = uid => isProId(uid) ? `<span class="protag" title="Joystickd Pro"
 const PRO_FEATURES = [
   { key:"stats",   name:"Stats tab on your profile",            desc:"Games per year, rating spread, genres, platinum hours, streaks and more.", built:true },
   { key:"frames",  name:"Custom avatar frames",                   desc:"Shown everywhere your avatar appears, including share images.", built:true },
-  { key:"theme",   name:"Profile look, banners & username color", desc:"Pick an accent for your profile page and your name across Joystickd, and put a banner behind your name: Skyline, Forest, Graveyard, Lakeside and many more. Vines can climb the back of your whole page.", built:true },
+  { key:"theme",   name:"Profile look, banners & username color", desc:"Pick an accent for your profile page and your name across Joystickd, and put a banner behind your name: Skyline, Forest, Graveyard, Lakeside and many more. Vines can climb the back of your whole page, or stars can fill it.", built:true },
   { key:"cards",   name:"Review and list image styles",    desc:"Poster, Cinematic, Magazine and Collector card layouts for reviews and a Cinematic film poster for your lists, plus colors, backgrounds and patterns for every image you save.", built:true },
   { key:"shelves", name:"Two extra shelves on your profile", desc:"Your own titled Top 5s \u2014 \u201cBest soundtracks\u201d, \u201cComfort games\u201d, anything.", built:true },
   { key:"compare", name:"Comparison cards",                       desc:"Side-by-side review and profile images with people you follow.", built:true },
@@ -4035,7 +4035,7 @@ function applyPageBg(key){
 }
 const hexRgb = h => { const m=/^#?([0-9a-f]{6})$/i.exec(h||""); if (!m) return [240,180,41]; const n=parseInt(m[1],16); return [n>>16&255, n>>8&255, n&255]; };
 const rgba = (h,a) => { const [r,g,b]=hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
-// ---- Page backdrop (Pro): climbing vines behind a profile page -----------------------------------------------------
+// ---- Page backdrop (Pro): climbing vines, or a night sky, behind a profile page -----------------------------------
 // A flat illustration: two-tone heart leaves lit from the upper left, tapering stems, a few curling tendrils. A vine
 // climbs each side of the page and sends branches in behind the content, so leaves show wherever the page has room
 // (between sections, beside a short row, in the margins on a computer), with a thicket along the foot of the page.
@@ -4047,11 +4047,18 @@ const rgba = (h,a) => { const [r,g,b]=hexRgb(h); return `rgba(${r},${g},${b},${a
 // own place on the plant (vineKey), not from whatever was drawn before it. The plant is measured from the top of the
 // page, so it stays put while the page below it grows; only the thicket is tied to the foot. Each profile grows its
 // own plant (the seed comes from the profile's id), and everyone who looks at that profile sees the same one.
-const BACKDROPS = { none:"None", vines:"Vines" }, BACK_AMOUNTS = { light:"Lighter", full:"Fuller" }, BACK_COLORS = { accent:"Accent color", green:"Green" };
-const BACK_BAND = 700, BACK_FOOT = 460, BACK_GREEN = "#2fd37a", BACK_LIFT = 1.3;      // LIFT: the few leaves that lie over covers are a touch brighter than the ones behind the page
+//
+// There is a second backdrop, Stars (a night sky, further down), chosen the same way and put behind the page by the same
+// code. Each backdrop comes in the profile's accent colour or in one colour of its own: green vines, white stars.
+const BACKDROPS = { none:"None", vines:"Vines", stars:"Stars" }, BACK_AMOUNTS = { light:"Lighter", full:"Fuller" }, BACK_COLORS = { accent:"Accent color", green:"Green" }, STAR_COLORS = { accent:"Accent color", white:"White" };
+const BACK_BAND = 700, BACK_FOOT = 460, BACK_GREEN = "#2fd37a", BACK_WHITE = "#fff3da", BACK_LIFT = 1.3;      // LIFT: the few leaves that lie over covers are a touch brighter than the ones behind the page
 const backOwn = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
-// The backdrop part of a look, made safe: unknown values fall back to no backdrop / the fuller amount / the accent colour.
-const cleanBack = b => ({ kind: backOwn(BACKDROPS, b?.kind) ? b.kind : "none", amount: backOwn(BACK_AMOUNTS, b?.amount) ? b.amount : "full", color: backOwn(BACK_COLORS, b?.color) ? b.color : "accent" });
+const backColors = kind => kind === "stars" ? STAR_COLORS : BACK_COLORS;                // the colour choices a backdrop offers
+// The backdrop part of a look, made safe: unknown values fall back to no backdrop / the fuller amount / the accent colour
+// (a colour that belongs to the other backdrop counts as unknown).
+const cleanBack = b => { const kind = backOwn(BACKDROPS, b?.kind) ? b.kind : "none"; return { kind, amount: backOwn(BACK_AMOUNTS, b?.amount) ? b.amount : "full", color: backOwn(backColors(kind), b?.color) ? b.color : "accent" }; };
+// The colour a look's backdrop is drawn in.
+const backColor = t => t.back.color === "green" ? BACK_GREEN : t.back.color === "white" ? BACK_WHITE : t.accent;
 const vineRng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const vineKey = (...parts) => { let h = 0x811C9DC5; parts.forEach(p => { h = Math.imul(h ^ (p | 0), 0x01000193); h ^= h >>> 13; h = Math.imul(h, 0x5BD1E995); h ^= h >>> 15; }); return h >>> 0; };
 const vineSeed = id => { let h = 0x811C9DC5; String(id ?? "").split("").forEach(ch => { h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193); }); return h >>> 0; };
@@ -4234,16 +4241,127 @@ function vineRow(o, row){ const k = row.k;
 }
 // A small sample for the Profile look sheet: the vines of a look on that look's page colour, W wide and H tall.
 function vineSample(t, W, H, id){
-  const bg = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg, o = { W, H, top: 0, colL: 18, colR: W - 18, seed: vineSeed(id), amount: t.back.amount, tones: vineTones(bg, t.back.color === "green" ? BACK_GREEN : t.accent, t.back.amount), avoid: [] };
+  const bg = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg, o = { W, H, top: 0, colL: 18, colR: W - 18, seed: vineSeed(id), amount: t.back.amount, tones: vineTones(bg, backColor(t), t.back.amount), avoid: [] };
   const a = vineBand(o, 0), b = vineFoot(o); return a.far + b.far + a.near + b.near;
 }
+
+// ---- Stars: a night sky behind a profile page -------------------------------------------------------------------------
+// Fine dust and small stars over the whole page, thicker along a faint lane (the galaxy) that wanders down it; a few
+// brighter stars with a soft halo; four-pointed sparkles, kept apart from one another, with one of their own beside some
+// section headings where the page is empty; the profile's own constellations (where the page is empty, and in the side
+// margins on a computer); and now and then, in Fuller, a shooting star. On the Top 5 rows a glint or two sits on the
+// covers' corners.
+// Nothing bigger than a speck of dust is drawn behind text. Like the vines the sky is drawn in slices near the screen,
+// every slice on its own, and each profile has its own sky (the seed is the profile's id). Nothing in a slice depends
+// on how long the page is, so the sky stays put while the page below it grows.
+//   o = { W, H, colL, colR, seed, amount, tones, front, avoid: [{ l, t, r, b }], heads: [{ l, r, y }], open: [{ l, t, r, b, foot }], sfx, fit }
+//   heads = the empty stretch of page beside each section heading (from the end of its words to the edge of the column)
+//   open  = places on the page known to be empty: beside the last card of a row that stops short, and the strip at the
+//           foot of the page (foot: true). A constellation is put in each, so they show on a phone too, where cards
+//           cover most of the page; the vines have their thicket at the foot, the sky has its constellations there.
+//   sfx   = ending of the two gradients' ids (the sample in the look sheet has its own pair); fit = the sample: keep the
+//           big figures inside the part that shows, and leave the sparkles to it
+function starTones(bg, color, amount){ const k = amount === "light" ? .86 : 1, m = t => mixHex(bg, color, Math.min(1, t * k));
+  return { d1: m(.12), d2: m(.18), d3: m(.26), s1: m(.4), s2: m(.58), core: m(.92), line: m(.15), tail1: m(.13), tail2: m(.26), tail3: m(.46) }; }
+// The soft round halo of a bright star and the haze of the galaxy: two gradients, defined once and used by every slice.
+const starDefs = (color, amount, sfx = "") => `<svg width="0" height="0"><defs><radialGradient id="stGlow${sfx}"><stop offset="0" stop-color="${color}" stop-opacity=".34"/><stop offset=".45" stop-color="${color}" stop-opacity=".1"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient><radialGradient id="stHaze${sfx}"><stop offset="0" stop-color="${color}" stop-opacity="${amount === "light" ? ".035" : ".05"}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs></svg>`;
+// Where the faint lane of the galaxy runs down this profile's page.
+function starLane(o){ const r = vineRng(vineKey(o.seed, 20)), p = r() * 6.3, p2 = r() * 6.3, wl = 700 + r() * 320, bw = Math.max(86, o.W * .19);
+  return { x: y => o.W * (.5 + .3 * Math.sin(y / wl + p) + .1 * Math.sin(y / (wl * .37) + p2)), bw }; }
+// A four-pointed sparkle whose tall arm is s long.
+function starSpark(x, y, s){ const f = n => +n.toFixed(1), h = s * .7, p = s * .12;
+  return `M${f(x)} ${f(y - s)}Q${f(x + p)} ${f(y - p)} ${f(x + h)} ${f(y)}Q${f(x + p)} ${f(y + p)} ${f(x)} ${f(y + s)}Q${f(x - p)} ${f(y + p)} ${f(x - h)} ${f(y)}Q${f(x - p)} ${f(y - p)} ${f(x)} ${f(y - s)}Z`; }
+// Slice k of the sky.
+function starBand(o, k){
+  const y0 = k * BACK_BAND, yEnd = Math.min(y0 + BACK_BAND, o.H); if (yEnd <= y0) return { far: "", near: "" };
+  const W = o.W, phone = W < 700, light = o.amount === "light", T = o.tones, lane = starLane(o), f = n => +n.toFixed(1), sfx = o.sfx || "", mark = (...m) => { if (o.marks) o.marks.push(m); };      // (marks: for the tests, what went where)
+  const AV = (o.avoid || []).filter(a => a.b > y0 - 30 && a.t < y0 + BACK_BAND + 30), clear = (x, y, m) => !AV.some(a => x > a.l - m && x < a.r + m && y > a.t - m && y < a.b + m), boxClear = (l, t, r, b) => !AV.some(a => l < a.r && r > a.l && t < a.b && b > a.t);
+  const span = o.fit ? yEnd - y0 : BACK_BAND, dens = light ? .5 : 1, wgt = (x, y) => .42 + 1.55 * Math.exp(-(((x - lane.x(y)) / lane.bw) ** 2));
+  const L = { d1: [], d2: [], d3: [], s1: [], s2: [], core: [], line: [], tail1: [], tail2: [], tail3: [] }, taken = [], hits = (a, b, c, d) => taken.some(t => a < t[2] && c > t[0] && b < t[3] && d > t[1]); let glow = "", haze = "";
+  const dot = (cls, x, y) => L[cls].push(`M${f(x)} ${f(y)}h.01`), halo = (x, y, rad) => { glow += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(rad)}" fill="url(#stGlow${sfx})"/>`; }, disc = (x, y, rad) => L.core.push(`M${f(x - rad)} ${f(y)}a${f(rad)} ${f(rad)} 0 1 0 ${f(rad * 2)} 0a${f(rad)} ${f(rad)} 0 1 0 ${f(-rad * 2)} 0Z`);
+  // the haze: a few very soft blobs strung along the lane (a touch of depth, most of all in a computer's wide margins)
+  { const r = vineRng(vineKey(o.seed, 22, k)); for (let i = 0; i < 3; i++){ const y = y0 + (i + r()) * BACK_BAND / 3, x = lane.x(y) + (r() - .5) * lane.bw * .8, rad = lane.bw * (1.5 + r() * .9); if (y - rad < yEnd) haze += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(rad)}" fill="url(#stHaze${sfx})"/>`; } }
+  // Scattered things: so many tries for a whole slice, each at a random spot, kept more often near the lane. Every try
+  // takes its four random numbers whether it is kept or not, and a spot below the end of the page is simply left out,
+  // so nothing moves when the page gets longer or its text shifts.
+  const scatter = (key, per, pick) => { const r = vineRng(vineKey(o.seed, key, k)), n = Math.round(W * BACK_BAND / per * dens); for (let i = 0; i < n; i++){ const x = r() * W, y = y0 + r() * BACK_BAND, u = r(), v = r(); if (y < yEnd && u * 1.97 < wgt(x, y)) pick(x, y, v); } };
+  scatter(23, phone ? 290 : 330, (x, y, v) => { if (clear(x, y, 1.5)){ dot(v < .55 ? "d1" : v < .86 ? "d2" : "d3", x, y); mark("dust", x, y, .8); } });
+  scatter(24, 4200, (x, y, v) => { if (clear(x, y, 4)){ dot(v < .62 ? "s1" : "s2", x, y); mark("small", x, y, 1.4); } });
+  // brighter stars with a halo (well clear of text, so one never looks like a badge on a tab or a heading)
+  scatter(25, 44000, (x, y, v) => { if (!clear(x, y, 16) || x < 8 || x > W - 8) return; const rad = 1.2 + v * .6; halo(x, y, rad * 4); disc(x, y, rad); mark("bright", x, y, rad); });
+  // four-pointed sparkles, kept apart from one another
+  const sparks = [], apart = phone ? 80 : 120, spark = (x, y, s, what) => { sparks.push([x, y]); halo(x, y, s * 2.1); L.core.push(starSpark(x, y, s)); mark(what, x, y, s); };
+  if (!o.fit) scatter(26, phone ? 46000 : 60000, (x, y, v) => { const s = (phone ? 4.2 : 5) + v * (phone ? 3.6 : 5); if (clear(x, y, s + 8) && x > s + 3 && x < W - s - 3 && !(o.open || []).some(b => x > b.l && x < b.r && y > b.t && y < b.b) && !sparks.some(q => Math.hypot(q[0] - x, q[1] - y) < apart)) spark(x, y, s, "spark"); });      // (not where a constellation is to go)
+  // beside some of the section headings, where the page is empty, one sparkle of its own
+  (o.heads || []).forEach((h, i) => { if (h.y < y0 || h.y >= y0 + BACK_BAND || h.r - h.l < 70) return; const r = vineRng(vineKey(o.seed, 30, i)), go = r() <= (light ? .3 : .62), s = (phone ? 4.6 : 5.4) + r() * 2.6, x = h.l + 34 + r() * (h.r - h.l - 60), y = h.y + (r() - .5) * 10;
+    if (go && clear(x, y, s + 6) && !sparks.some(q => Math.hypot(q[0] - x, q[1] - y) < apart * .6)){ spark(x, y, s, "head"); taken.push([x - 12, y - 12, x + 12, y + 12]); } });
+  // The profile's own constellations: a wandering chain of five to seven stars about `size` across, sometimes with a
+  // spur or a closed end. One try at one: its stars, its lines and the box it fills.
+  const figure = (r, cx, cy, size) => { const R = (a, b) => a + r() * (b - a), n = 5 + Math.floor(r() * 3); let a = R(-.5, .5), x = cx - size * .5, y = cy + R(-.2, .2) * size;
+    const pts = [[x, y]], edges = []; for (let i = 1; i < n; i++){ a = Math.max(-1.15, Math.min(1.15, a + R(-.95, .95))); const st = size / (n - 1) * R(.8, 1.3); x += Math.cos(a) * st; y += Math.sin(a) * st; pts.push([x, y]); edges.push([i - 1, i]); }
+    const q = r(); if (q < .4){ const j = 1 + Math.floor(r() * (n - 2)); pts.push([pts[j][0] + R(-.22, .22) * size, pts[j][1] + (r() < .5 ? -1 : 1) * R(.2, .36) * size]); edges.push([j, pts.length - 1]); } else if (q < .7) edges.push([n - 1, n - 3]);
+    const big = pts.map((p, i) => i === 0 || r() < .3), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return { pts, edges, big, l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) }; };
+  const figs = [], drawFigure = (F, what) => { taken.push([F.l - 6, F.t - 6, F.r + 6, F.b + 6]); figs.push([F.l - 6, F.t - 6, F.r + 6, F.b + 6]); mark(what, F.l, F.t, F.r, F.b, F.pts.length);
+    F.edges.forEach(([i, j]) => { const A = F.pts[i], B = F.pts[j], d = Math.hypot(B[0] - A[0], B[1] - A[1]), g = Math.min(.45, 4.5 / d); L.line.push(`M${f(A[0] + (B[0] - A[0]) * g)} ${f(A[1] + (B[1] - A[1]) * g)}L${f(B[0] - (B[0] - A[0]) * g)} ${f(B[1] - (B[1] - A[1]) * g)}`); });      // the lines stop short of each star
+    F.pts.forEach((p, i) => { if (F.big[i]){ halo(p[0], p[1], 7.1); disc(p[0], p[1], 1.7); } else dot("s2", p[0], p[1]); }); };
+  // First, where the page is known to be empty (beside the last card of a row that stops short, and the strip at the
+  // foot of the page): one constellation each, the foot as many side by side as fit, so that every profile shows some
+  // of its constellations whatever else is on the page. Every slice keeps the rest of its figures out of these places;
+  // the slice that holds the middle of one draws it. Each gets up to eight tries, every try with its own random numbers.
+  const OPEN = o.open || []; OPEN.forEach(b => taken.push([b.l, b.t, b.r, b.b]));
+  OPEN.forEach((b, i) => { const mid = (b.t + b.b) / 2; if (mid < y0 || mid >= y0 + BACK_BAND) return; const cols = !b.foot ? 1 : light ? 1 : phone ? 2 : 3;
+    for (let c = 0; c < cols; c++){ const l = b.l + (b.r - b.l) * c / cols, rr = b.l + (b.r - b.l) * (c + 1) / cols;
+      for (let tries = 0; tries < 8; tries++){ const r = vineRng(vineKey(o.seed, 33, b.foot ? 99 : i, c * 8 + tries)), size = Math.min(phone ? 74 + r() * 44 : 110 + r() * 75, rr - l - 16, (b.b - b.t) * 1.3), F = figure(r, (l + rr) / 2 + (r() - .5) * .16 * (rr - l), mid, size);
+        if (size < 54) break; if (F.l < l + 4 || F.r > rr - 4 || F.t < b.t + 2 || F.b > b.b - 2 || !boxClear(F.l - 8, F.t - 8, F.r + 8, F.b + 8)) continue; drawFigure(F, "placed"); break; } } });
+  // Then, where the screen is wide enough to leave room beside the page (a computer), a few more in the side margins.
+  // None are drawn at random over the page itself: a card would hide half of one and leave stray lines showing.
+  const sidesOf = need => [[4, o.colL - 10], [o.colR + 10, W - 4]].filter(m => m[1] - m[0] >= need);
+  { const r0 = vineRng(vineKey(o.seed, 27, k)), want = light ? (r0() < .55 ? 1 : 0) : 2 + (r0() < .5 ? 1 : 0), room = sidesOf(84);
+    for (let c = 0; c < want && room.length; c++) for (let tries = 0; tries < 8; tries++){ const r = vineRng(vineKey(o.seed, 31, k, c * 8 + tries)), R = (a, b) => a + r() * (b - a), m = room[Math.floor(r() * room.length)], size = Math.min(R(110, 185), m[1] - m[0] - 14, span - 12);
+      const F = figure(r, R(m[0] + size * .5 + 4, m[1] - size * .5 - 4), R(y0 + size * .5, y0 + span - size * .5), size);
+      if (F.l < m[0] || F.r > m[1] || F.t < y0 + 4 || F.b > Math.min(y0 + span, yEnd) - 4 || !boxClear(F.l - 8, F.t - 8, F.r + 8, F.b + 8) || hits(F.l - 6, F.t - 6, F.r + 6, F.b + 6)) continue;
+      drawFigure(F, "figure"); break; } }
+  // Now and then (Fuller only), a shooting star: in a side margin, or in one of the empty places, clear of text and of
+  // the constellations there.
+  { const r = vineRng(vineKey(o.seed, 28, k)), R = (a, b) => a + r() * (b - a), go = r() < (phone ? .55 : .7), len = phone ? R(46, 70) : R(70, 110), ang = R(.38, .62) + (r() < .5 ? 0 : Math.PI - 1), dx = Math.cos(ang) * len, dy = Math.sin(ang) * len;
+    const places = sidesOf(Math.abs(dx) + 16).map(m => [m[0], y0, m[1], Math.min(y0 + span, yEnd)]).concat(OPEN.filter(b => { const mid = (b.t + b.b) / 2; return mid >= y0 && mid < y0 + BACK_BAND; }).map(b => [b.l, b.t, b.r, b.b])).filter(b => b[2] - b[0] >= Math.abs(dx) + 16 && b[3] - b[1] >= Math.abs(dy) + 16);
+    if (!light && go && places.length){ const b = places[Math.floor(r() * places.length)];
+      for (let tries = 0; tries < 6; tries++){ const tx = R(b[0] + 8, b[2] - 8 - Math.abs(dx)) + (dx < 0 ? -dx : 0), ty = R(b[1] + 8, b[3] - 8 - Math.abs(dy)), hx = tx + dx, hy = ty + dy, bx0 = Math.min(hx, tx) - 6, by0 = ty - 6, bx1 = Math.max(hx, tx) + 6, by1 = hy + 6;
+        if (!boxClear(bx0, by0, bx1, by1) || figs.some(t => bx0 < t[2] && bx1 > t[0] && by0 < t[3] && by1 > t[1])) continue;
+        const nx = -Math.sin(ang), ny = Math.cos(ang), part = (m, w) => `M${f(hx + nx * w)} ${f(hy + ny * w)}L${f(hx - dx * m)} ${f(hy - dy * m)}L${f(hx - nx * w)} ${f(hy - ny * w)}Z`;
+        L.tail1.push(part(1, .9)); L.tail2.push(part(.6, .9)); L.tail3.push(part(.28, .9)); halo(hx, hy, 6); disc(hx, hy, 1.3); mark("shoot", bx0, by0, bx1, by1); break; } } }
+  const dots = (cls, w) => L[cls].length ? `<path d="${L[cls].join("")}" fill="none" stroke="${T[cls]}" stroke-width="${w}" stroke-linecap="round"/>` : "", fill = cls => L[cls].length ? `<path d="${L[cls].join("")}" fill="${T[cls]}"/>` : "";
+  return { far: "", near: `<svg viewBox="0 ${y0} ${W} ${BACK_BAND}" width="${W}" height="${BACK_BAND}" style="top:${y0}px">${haze}${L.line.length ? `<path d="${L.line.join("")}" fill="none" stroke="${T.line}" stroke-width=".8" stroke-linecap="round"/>` : ""}${fill("tail1")}${fill("tail2")}${fill("tail3")}${dots("d1", 1)}${dots("d2", 1.3)}${dots("d3", 1.6)}${dots("s1", 2.1)}${dots("s2", 2.7)}${glow}${fill("core")}</svg>` };
+}
+// Around a Top 5 row: a glint or two caught on the corners of its covers, each with a little dust beyond the row. The
+// stars' answer to the vines winding round the covers. Only on covers that hold a game, never on the corner with the
+// rank number (top left), never on two neighbouring covers, and never over anything written there. These sit in the
+// layer above the page; a row that is being edited has none.
+// row = { k, t, b, slots: [{ l, t, r, b, f }], avoid: [{ l, t, r, b }] }
+function starRow(o, row){ const r = vineRng(vineKey(o.seed, 29, row.k)), f = n => +n.toFixed(1), phone = o.W < 700, T = o.front, sfx = o.sfx || "", pad = 30;
+  const AV = row.avoid || [], clear = (x, y, m) => !AV.some(a => x > a.l - m && x < a.r + m && y > a.t - m && y < a.b + m);
+  const corners = []; row.slots.forEach((s, i) => { if (s.f !== false) corners.push([s.r, s.t, i, 1, -1], [s.r, s.b, i, 1, 1], [s.l, s.b, i, -1, 1]); });
+  const n = o.amount === "light" ? 1 : 2 + (r() < .4 ? 1 : 0), used = new Set(); let glow = "", core = "", dust = "";
+  for (let c = 0, tries = 0; c < n && tries < 24 && corners.length; tries++){ const q = corners[Math.floor(r() * corners.length)], s = (phone ? 5.2 : 7) + r() * (phone ? 2.4 : 3.5), x = q[0] - q[3] * (1 + r() * 2.5), y = q[1] - q[4] * (1 + r() * 2.5), d = [r(), r(), r(), r(), r(), r()];
+    if (used.has(q[2]) || used.has(q[2] - 1) || used.has(q[2] + 1) || !clear(x, y, s + 2) || x - s < 2 || x + s > o.W - 2) continue; used.add(q[2]); c++;
+    glow += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(s * 2)}" fill="url(#stGlow${sfx})"/>`; core += starSpark(x, y, s); if (o.marks) o.marks.push(["glint", x, y, s, q[2], q[3], q[4]]);
+    for (let i = 0; i < 3; i++){ const dx = x + (d[i * 2] - .5) * 16, dy = y + q[4] * (s + 3 + d[i * 2 + 1] * 9); if (clear(dx, dy, 3)) dust += `M${f(dx)} ${f(dy)}h.01`; } }
+  if (!core) return ""; const top = Math.floor(row.t - pad), h = Math.ceil(row.b - row.t + pad * 2);
+  return `<svg viewBox="0 ${top} ${o.W} ${h}" width="${o.W}" height="${h}" style="top:${top}px">${glow}${dust ? `<path d="${dust}" fill="none" stroke="${T.s2}" stroke-width="1.8" stroke-linecap="round"/>` : ""}<path d="${core}" fill="${T.core}"/></svg>`; }
+// A small sample for the Profile look sheet: the sky of a look on that look's page colour, W wide and H tall. The
+// right-hand part is kept for a constellation and the left has one sparkle put where it shows, so that the sample
+// always has a bit of everything.
+function starSample(t, W, H, id){ const bg = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg, color = backColor(t), T = starTones(bg, color, t.back.amount), sx = Math.round(W * .2), sy = Math.round(H * .42);
+  return starDefs(color, t.back.amount, "S") + starBand({ W, H, colL: 18, colR: W - 18, seed: vineSeed(id), amount: t.back.amount, tones: T, avoid: [], heads: [], open: [{ l: Math.round(W * .4), t: 8, r: W - 10, b: H - 8 }], sfx: "S", fit: true }, 0).near
+    + `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="top:0"><circle cx="${sx}" cy="${sy}" r="13.5" fill="url(#stGlowS)"/><path d="${starSpark(sx, sy, 6.4)}" fill="${T.core}"/></svg>`; }
+const backSample = (t, W, H, id) => t.back.kind === "stars" ? starSample(t, W, H, id) : vineSample(t, W, H, id);
 
 // ---- putting it behind the page
 // backWant is what the page on screen asks for (set while a profile is drawn, cleared by every other page); backState
 // is what is in the layer now. syncBackdrop() measures the page and redraws only when something that matters changed.
 let backWant = null, backState = null, backRaf = 0, backFillRaf = 0, backWatching = false;
-function setBackdrop(t, id){
-  backWant = t && t.back && t.back.kind === "vines" ? { seed: vineSeed(id), amount: t.back.amount, bg: (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg, color: t.back.color === "green" ? BACK_GREEN : t.accent } : null;
+function setBackdrop(t, id){ const b = t ? cleanBack(t.back) : null;      // (made safe here too: the look sheet's draft can hold the other backdrop's colour)
+  backWant = b && b.kind !== "none" ? { kind: b.kind, seed: vineSeed(id), amount: b.amount, bg: (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg, color: backColor({ accent: t.accent, back: b }) } : null;
   if (backWant) backWatch(); queueBackdrop();
 }
 function queueBackdrop(){ if (!backWant && !backState) return; if (!backRaf) backRaf = requestAnimationFrame(()=>{ backRaf = 0; syncBackdrop(); }); }
@@ -4251,7 +4369,7 @@ function queueBackdrop(){ if (!backWant && !backState) return; if (!backRaf) bac
 function backWatch(){ if (backWatching) return; backWatching = true; const app = $("#app");
   if (window.ResizeObserver){ const ro = new ResizeObserver(queueBackdrop); ro.observe(app); try { ro.observe(document.body, { box: "border-box" }); } catch (e) {} }      // the body too: its strip above an iPhone's home bar comes and goes
   if (window.MutationObserver) new MutationObserver(queueBackdrop).observe(app, { childList: true, subtree: true, characterData: true });
-  window.addEventListener("resize", queueBackdrop); document.fonts?.ready?.then(queueBackdrop);
+  window.addEventListener("resize", queueBackdrop); document.fonts?.ready?.then(queueBackdrop); document.fonts?.addEventListener?.("loadingdone", queueBackdrop);      // (a font that arrives late moves text without changing the page's size)
   window.addEventListener("scroll", ()=>{ if (backState && !backFillRaf) backFillRaf = requestAnimationFrame(()=>{ backFillRaf = 0; fillBackdrop(); }); }, { passive: true });
 }
 // The boxes of all text that sits straight on the page colour (headings, tab names, notes), measured from the top of
@@ -4272,23 +4390,35 @@ function syncBackdrop(){
   // the body keeps a strip clear of the home bar), or to the bottom of the screen when the page is shorter than that
   const de = document.documentElement, W = de.clientWidth, ar = app.getBoundingClientRect(), cs = getComputedStyle(app), top0 = app.offsetTop, H = Math.ceil(Math.max(document.body.offsetHeight, de.offsetHeight, de.clientHeight) - top0);
   const colL = ar.left + parseFloat(cs.paddingLeft), colR = ar.right - parseFloat(cs.paddingRight), hr = head.getBoundingClientRect(), hb = { l: hr.left, r: hr.right, t: hr.top - ar.top, b: hr.bottom - ar.top };
-  // with no room beside the header (a phone), the vines start under it; on a wide screen they climb the margins from the top
-  const top = colL < 60 ? Math.round(hb.b + 4) : 0, cover = head.classList.contains("themed") ? `<div class="pb-cover" style="left:${hb.l}px;top:${hb.t}px;width:${hb.r - hb.l}px;height:${hb.b - hb.t}px;border-radius:${getComputedStyle(head).borderRadius}"></div>` : "";
-  const avoid = backTextBoxes(app, ar.top), o = { W, H, top, colL, colR, seed: backWant.seed, amount: backWant.amount, tones: vineTones(backWant.bg, backWant.color, backWant.amount), front: vineTones(backWant.bg, backWant.color, backWant.amount, BACK_LIFT), avoid };
+  // with no room beside the header (a phone), the vines start under it; on a wide screen they climb the margins from the top.
+  // The stars fill the page from the top either way (a header with a banner has its own patch of page colour behind it).
+  const stars = backWant.kind === "stars", top = !stars && colL < 60 ? Math.round(hb.b + 4) : 0, cover = head.classList.contains("themed") ? `<div class="pb-cover" style="left:${hb.l}px;top:${hb.t}px;width:${hb.r - hb.l}px;height:${hb.b - hb.t}px;border-radius:${getComputedStyle(head).borderRadius}"></div>` : "";
+  const avoid = backTextBoxes(app, ar.top), o = { W, H, top, colL, colR, seed: backWant.seed, amount: backWant.amount, avoid, stars,
+    tones: stars ? starTones(backWant.bg, backWant.color, backWant.amount) : vineTones(backWant.bg, backWant.color, backWant.amount), front: stars ? starTones(backWant.bg, backWant.color, "full") : vineTones(backWant.bg, backWant.color, backWant.amount, BACK_LIFT) };
+  // The sky also keeps out of the charts on the Stats tab: their bars and scales stand straight on the page, and a speck
+  // among them could pass for a mark. (A leaf could not, so the vines still pass behind them.)
+  if (stars) for (const e of app.querySelectorAll(".scols, .sbars")){ const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1) avoid.push({ l: r.left - 4, r: r.right + 4, t: r.top - ar.top - 4, b: r.bottom - ar.top + 4 }); }
+  // for the stars: the empty stretch of page beside each section heading, from the end of its words to the edge of the column
+  if (stars){ const rg = document.createRange(); o.heads = [...app.querySelectorAll(".psec > h2")].map(h => { const r = h.getBoundingClientRect(); let end = r.left; rg.selectNodeContents(h); for (const c of rg.getClientRects()) end = Math.max(end, c.right); return { l: end, r: colR, y: (r.top + r.bottom) / 2 - ar.top }; }).filter(h => h.r - h.l >= 70);
+    // and the places known to be empty: beside the last card of a section whose row stops short of the column's edge, and
+    // the strip between the last thing on the page and its very end
+    const bx = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top - ar.top, b: r.bottom - ar.top }; }, solid = e => { const c = getComputedStyle(e), m = /rgba?\(([^)]+)\)/.exec(c.backgroundColor), al = m ? (m[1].split(",").length > 3 ? parseFloat(m[1].split(",")[3]) : 1) : 0; return c.backgroundImage !== "none" || al > .5 || e.tagName === "IMG"; };
+    o.open = [...app.querySelectorAll(".psec")].map(sec => { let e = sec.lastElementChild; for (let d = 0; e && d < 6 && !solid(e); d++) e = e.lastElementChild; if (!e || !solid(e)) return null; const b = bx(e); return { l: b.r + 16, t: b.t + 4, r: colR, b: b.b - 4 }; }).filter(b => b && b.r - b.l >= 110 && b.b - b.t >= 80);
+    const end = Math.max(0, ...[...app.children].map(c => bx(c).b)); if (H - end >= 100) o.open.push({ l: 10, t: end + 18, r: W - 10, b: H - 10, foot: true }); }
   // the Top 5 rows (not one that is being edited): where each cover is, and what on the covers must stay clear. The covers
   // are placed by their layout offsets, not by where they are drawn, so one that lifts under the pointer keeps its vines still.
   const box = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top - ar.top, b: r.bottom - ar.top }; };
   const rows = [...app.querySelectorAll(".top5")].map((el, k) => { if (el.classList.contains("editing")) return null; const er = box(el), kids = [...el.children].filter(s => s.classList.contains("slot")), flat = kids.every(s => s.offsetParent === el.offsetParent);
-    const slots = kids.map(s => flat ? { l: er.l + s.offsetLeft - el.offsetLeft, t: er.t + s.offsetTop - el.offsetTop, w: s.offsetWidth, h: s.offsetHeight } : (b => ({ l: b.l, t: b.t, w: b.r - b.l, h: b.b - b.t }))(box(s)))
-      .map(b => ({ l: b.l, r: b.l + b.w, t: b.t, b: b.t + b.h })).filter(b => b.r - b.l > 20 && b.b - b.t > 20).sort((a, b) => a.l - b.l);
+    const slots = kids.map(s => ({ f: s.classList.contains("filled"), ...(flat ? { l: er.l + s.offsetLeft - el.offsetLeft, t: er.t + s.offsetTop - el.offsetTop, w: s.offsetWidth, h: s.offsetHeight } : (b => ({ l: b.l, t: b.t, w: b.r - b.l, h: b.b - b.t }))(box(s))) }))
+      .map(b => ({ l: b.l, r: b.l + b.w, t: b.t, b: b.t + b.h, f: b.f })).filter(b => b.r - b.l > 20 && b.b - b.t > 20).sort((a, b) => a.l - b.l);      // f: the place holds a game
     if (slots.length < 2 || slots.some(b => Math.abs(b.t - slots[0].t) > 2)) return null;                                // (a row that has wrapped onto two lines is left alone)
     return { k, l: slots[0].l, r: slots[slots.length - 1].r, t: slots[0].t, b: Math.max(...slots.map(x => x.b)), slots, avoid: avoid.concat([...el.querySelectorAll(".rank, .slot-title, .editchip, .t, .plus")].map(box).filter(b => b.r > b.l).map(b => ({ l: b.l - 3, r: b.r + 3, t: b.t - 3, b: b.b + 3 }))) }; }).filter(Boolean);
-  const sig = JSON.stringify([W, H, top0, top, Math.round(colL), Math.round(colR), cover, backWant, avoid.length, avoid.reduce((h, a) => (Math.imul(h, 31) + Math.round(a.l) * 7 + Math.round(a.t) * 13 + Math.round(a.r) * 17 + Math.round(a.b)) | 0, 7), rows.map(x => [x.k, x.l, x.t, x.r, x.b, x.slots.length, x.avoid.length].map(Math.round))]);
+  const sig = JSON.stringify([W, H, top0, top, Math.round(colL), Math.round(colR), cover, backWant, avoid.length, avoid.reduce((h, a) => (Math.imul(h, 31) + Math.round(a.l) * 7 + Math.round(a.t) * 13 + Math.round(a.r) * 17 + Math.round(a.b)) | 0, 7), rows.map(x => [x.k, x.l, x.t, x.r, x.b, x.slots.length, x.slots.filter(s => s.f).length, x.avoid.length].map(Math.round)), (o.heads || []).map(h => [h.l, h.r, h.y].map(Math.round)), (o.open || []).map(b => [b.l, b.t, b.r, b.b].map(Math.round))]);
   if (backState && backState.sig === sig) return fillBackdrop();
-  const foot = vineFoot(o);
+  const foot = stars ? { far: starDefs(backWant.color, backWant.amount), near: "" } : vineFoot(o);                      // (the sky has no foot: its two gradients go in first)
   layer.hidden = false; layer.style.top = front.style.top = top0 + "px"; layer.style.height = front.style.height = H + "px";
   layer.innerHTML = `<div class="pb-far">${foot.far}</div><div class="pb-near">${foot.near}</div>${cover}`;
-  front.hidden = !rows.length; front.innerHTML = rows.map(row => { try { return vineRow(o, row); } catch (e) { return ""; } }).join("");      // (the vines behind the page never depend on these)
+  front.innerHTML = rows.map(row => { try { return stars ? starRow(o, row) : vineRow(o, row); } catch (e) { return ""; } }).join(""); front.hidden = !front.innerHTML;      // (what is behind the page never depends on these)
   backState = { sig, o, rows, n: Math.ceil(H / BACK_BAND), done: {} };
   fillBackdrop();
 }
@@ -4297,7 +4427,7 @@ function syncBackdrop(){
 function fillBackdrop(){
   const s = backState; if (!s) return; const layer = $("#pback"), far = layer.firstElementChild, near = layer.children[1], y = window.scrollY - layer.offsetTop;
   const a = Math.max(0, Math.floor((y - innerHeight) / BACK_BAND)), b = Math.min(s.n - 1, Math.floor((y + innerHeight * 3) / BACK_BAND));
-  for (let k = a; k <= b; k++) if (!s.done[k]){ s.done[k] = true; const v = vineBand(s.o, k);
+  for (let k = a; k <= b; k++) if (!s.done[k]){ s.done[k] = true; const v = s.o.stars ? starBand(s.o, k) : vineBand(s.o, k);
     if (v.far){ far.insertAdjacentHTML("beforeend", v.far); far.lastElementChild.dataset.k = k; } if (v.near){ near.insertAdjacentHTML("beforeend", v.near); near.lastElementChild.dataset.k = k; } }
   Object.keys(s.done).forEach(k => { if (k < a - 8 || k > b + 8){ delete s.done[k]; layer.querySelectorAll(`svg[data-k="${k}"]`).forEach(e => e.remove()); } });
 }
@@ -4565,16 +4695,17 @@ function paintLook(){
   $("#lookNameStrength").querySelectorAll("[data-namestr]").forEach(b=> b.onclick = ()=>{ lookDraft.nameSoft = b.dataset.namestr==="soft"; paintLook(); });
   $("#lookBg").innerHTML = Object.entries(PAGE_BGS).map(([k,b])=> `<button class="chip ${t.bg===k?"on":""}" data-bg="${k}" style="display:flex;align-items:center;gap:8px"><span style="width:18px;height:18px;border-radius:50%;background:${b.bg};border:2px solid ${b.line};flex:none"></span>${b.name}</button>`).join("");
   $("#lookBg").querySelectorAll("[data-bg]").forEach(b=> b.onclick = ()=>{ lookDraft.bg=b.dataset.bg; applyPageBg(lookDraft.bg); paintLook(); });
-  // Page backdrop: None or Vines; with vines chosen, how much of them and in which colour, and a small sample.
+  // Page backdrop: None, Vines or Stars; with one chosen, how much of it and in which colour (each backdrop has its own
+  // second colour: green vines, white stars), and a small sample.
   // Your own profile behind the sheet shows the choice straight away (Cancel puts the saved one back).
-  { const b = t.back, chips = (set, attr, cur) => Object.entries(set).map(([k, v])=> `<button class="chip ${cur===k?"on":""}" data-${attr}="${k}" aria-pressed="${cur===k}">${v}</button>`).join("");
-    $("#lookBack").innerHTML = chips(BACKDROPS, "back", b.kind) + (b.kind === "vines" ? `<div class="chip-vers" role="group" aria-label="How much"><span>How much</span>${chips(BACK_AMOUNTS, "backamt", b.amount)}</div><div class="chip-vers" role="group" aria-label="Vine color"><span>Color</span>${chips(BACK_COLORS, "backcol", b.color)}</div>` : "");
-    const box = $("#lookBackPrev"); box.hidden = b.kind !== "vines";
-    if (!box.hidden){ box.style.background = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg; box.innerHTML = vineSample(t, box.clientWidth || Math.min(520, innerWidth - 44), 150, me.id); } else box.innerHTML = "";
+  { const b = cleanBack(t.back), tb = { ...t, back: b }, chips = (set, attr, cur) => Object.entries(set).map(([k, v])=> `<button class="chip ${cur===k?"on":""}" data-${attr}="${k}" aria-pressed="${cur===k}">${v}</button>`).join("");
+    $("#lookBack").innerHTML = chips(BACKDROPS, "back", b.kind) + (b.kind !== "none" ? `<div class="chip-vers" role="group" aria-label="How much"><span>How much</span>${chips(BACK_AMOUNTS, "backamt", b.amount)}</div><div class="chip-vers" role="group" aria-label="${b.kind === "stars" ? "Star color" : "Vine color"}"><span>Color</span>${chips(backColors(b.kind), "backcol", b.color)}</div>` : "");
+    const box = $("#lookBackPrev"); box.hidden = b.kind === "none";
+    if (!box.hidden){ box.style.background = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg; box.innerHTML = backSample(tb, box.clientWidth || Math.min(520, innerWidth - 44), 150, me.id); } else box.innerHTML = "";
     $("#lookBack").querySelectorAll("[data-back]").forEach(x=> x.onclick = ()=>{ lookDraft.back.kind = x.dataset.back; paintLook(); });
     $("#lookBack").querySelectorAll("[data-backamt]").forEach(x=> x.onclick = ()=>{ lookDraft.back.amount = x.dataset.backamt; paintLook(); });
     $("#lookBack").querySelectorAll("[data-backcol]").forEach(x=> x.onclick = ()=>{ lookDraft.back.color = x.dataset.backcol; paintLook(); });
-    if (view.tab === "logs" && !view.gameId && !(view.user && view.user.toLowerCase() !== me.username.toLowerCase())) setBackdrop(t, me.id); }
+    if (view.tab === "logs" && !view.gameId && !(view.user && view.user.toLowerCase() !== me.username.toLowerCase())) setBackdrop(tb, me.id); }
   $("#lookBadgeFx").innerHTML = [["gold","Gold"],["accent","Accent color"], ...Object.entries(FRAMES).filter(([k,f])=>f.stops && k!=="gold").map(([k,f])=>[k,f.name])].map(([k,label])=> `<button class="chip ${t.badgeFx===k?"on":""}" data-badgefx="${k}"><span class="protag" style="margin:0;${badgeCss({...t, badgeFx:k})}">Pro</span><span style="margin-left:8px;font-weight:500;font-size:12px">${label}</span></button>`).join("");
   $("#lookBadgeFx").querySelectorAll("[data-badgefx]").forEach(b=> b.onclick = ()=>{ lookDraft.badgeFx=b.dataset.badgefx; paintLook(); });
   $("#lookNameColor").checked = t.nameColor;
