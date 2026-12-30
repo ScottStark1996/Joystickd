@@ -2008,7 +2008,7 @@ const proTag = uid => isProId(uid) ? `<span class="protag" title="Joystickd Pro"
 const PRO_FEATURES = [
   { key:"stats",   name:"Stats tab on your profile",            desc:"Games per year, rating spread, genres, platinum hours, streaks and more.", built:true },
   { key:"frames",  name:"Custom avatar frames",                   desc:"Shown everywhere your avatar appears, including share images.", built:true },
-  { key:"theme",   name:"Profile look, banners & username color", desc:"Pick an accent for your profile page and your name across Joystickd, and put a banner behind your name: Skyline, Forest, Graveyard, Lakeside and many more. Vines can climb the back of your whole page, or stars can fill it.", built:true },
+  { key:"theme",   name:"Profile look, banners & username color", desc:"Pick an accent for your profile page and your name across Joystickd, and put a banner behind your name: Skyline, Forest, Graveyard, Lakeside and many more. Vines, stars or a circuit board can fill the back of your whole page.", built:true },
   { key:"cards",   name:"Review and list image styles",    desc:"Poster, Cinematic, Magazine and Collector card layouts for reviews and a Cinematic film poster for your lists, plus colors, backgrounds and patterns for every image you save.", built:true },
   { key:"shelves", name:"Two extra shelves on your profile", desc:"Your own titled Top 5s \u2014 \u201cBest soundtracks\u201d, \u201cComfort games\u201d, anything.", built:true },
   { key:"compare", name:"Comparison cards",                       desc:"Side-by-side review and profile images with people you follow.", built:true },
@@ -4035,7 +4035,7 @@ function applyPageBg(key){
 }
 const hexRgb = h => { const m=/^#?([0-9a-f]{6})$/i.exec(h||""); if (!m) return [240,180,41]; const n=parseInt(m[1],16); return [n>>16&255, n>>8&255, n&255]; };
 const rgba = (h,a) => { const [r,g,b]=hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
-// ---- Page backdrop (Pro): climbing vines, or a night sky, behind a profile page -----------------------------------
+// ---- Page backdrop (Pro): climbing vines, a night sky or a circuit board behind a profile page ----------------------
 // A flat illustration: two-tone heart leaves lit from the upper left, tapering stems, a few curling tendrils. A vine
 // climbs each side of the page and sends branches in behind the content, so leaves show wherever the page has room
 // (between sections, beside a short row, in the margins on a computer), with a thicket along the foot of the page.
@@ -4048,17 +4048,18 @@ const rgba = (h,a) => { const [r,g,b]=hexRgb(h); return `rgba(${r},${g},${b},${a
 // page, so it stays put while the page below it grows; only the thicket is tied to the foot. Each profile grows its
 // own plant (the seed comes from the profile's id), and everyone who looks at that profile sees the same one.
 //
-// There is a second backdrop, Stars (a night sky, further down), chosen the same way and put behind the page by the same
-// code. Each backdrop comes in the profile's accent colour or in one colour of its own: green vines, white stars.
-const BACKDROPS = { none:"None", vines:"Vines", stars:"Stars" }, BACK_AMOUNTS = { light:"Lighter", full:"Fuller" }, BACK_COLORS = { accent:"Accent color", green:"Green" }, STAR_COLORS = { accent:"Accent color", white:"White" };
-const BACK_BAND = 700, BACK_FOOT = 460, BACK_GREEN = "#2fd37a", BACK_WHITE = "#fff3da", BACK_LIFT = 1.3;      // LIFT: the few leaves that lie over covers are a touch brighter than the ones behind the page
+// There are two more backdrops further down, Stars (a night sky) and Circuit (the page as a circuit board), chosen the
+// same way and put behind the page by the same code. Each backdrop comes in the profile's accent colour or in one colour
+// of its own: green vines, white stars, a gold circuit.
+const BACKDROPS = { none:"None", vines:"Vines", stars:"Stars", circuit:"Circuit" }, BACK_AMOUNTS = { light:"Lighter", full:"Fuller" }, BACK_COLORS = { accent:"Accent color", green:"Green" }, STAR_COLORS = { accent:"Accent color", white:"White" }, CIRCUIT_COLORS = { accent:"Accent color", gold:"Gold" };
+const BACK_BAND = 700, BACK_FOOT = 460, BACK_GREEN = "#2fd37a", BACK_WHITE = "#fff3da", BACK_GOLD = "#e9b949", BACK_LIFT = 1.3;      // LIFT: the few leaves that lie over covers are a touch brighter than the ones behind the page
 const backOwn = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
-const backColors = kind => kind === "stars" ? STAR_COLORS : BACK_COLORS;                // the colour choices a backdrop offers
+const backColors = kind => kind === "stars" ? STAR_COLORS : kind === "circuit" ? CIRCUIT_COLORS : BACK_COLORS;      // the colour choices a backdrop offers
 // The backdrop part of a look, made safe: unknown values fall back to no backdrop / the fuller amount / the accent colour
 // (a colour that belongs to the other backdrop counts as unknown).
 const cleanBack = b => { const kind = backOwn(BACKDROPS, b?.kind) ? b.kind : "none"; return { kind, amount: backOwn(BACK_AMOUNTS, b?.amount) ? b.amount : "full", color: backOwn(backColors(kind), b?.color) ? b.color : "accent" }; };
 // The colour a look's backdrop is drawn in.
-const backColor = t => t.back.color === "green" ? BACK_GREEN : t.back.color === "white" ? BACK_WHITE : t.accent;
+const backColor = t => t.back.color === "green" ? BACK_GREEN : t.back.color === "white" ? BACK_WHITE : t.back.color === "gold" ? BACK_GOLD : t.accent;
 const vineRng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const vineKey = (...parts) => { let h = 0x811C9DC5; parts.forEach(p => { h = Math.imul(h ^ (p | 0), 0x01000193); h ^= h >>> 13; h = Math.imul(h, 0x5BD1E995); h ^= h >>> 15; }); return h >>> 0; };
 const vineSeed = id => { let h = 0x811C9DC5; String(id ?? "").split("").forEach(ch => { h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193); }); return h >>> 0; };
@@ -4354,7 +4355,113 @@ function starRow(o, row){ const r = vineRng(vineKey(o.seed, 29, row.k)), f = n =
 function starSample(t, W, H, id){ const bg = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg, color = backColor(t), T = starTones(bg, color, t.back.amount), sx = Math.round(W * .2), sy = Math.round(H * .42);
   return starDefs(color, t.back.amount, "S") + starBand({ W, H, colL: 18, colR: W - 18, seed: vineSeed(id), amount: t.back.amount, tones: T, avoid: [], heads: [], open: [{ l: Math.round(W * .4), t: 8, r: W - 10, b: H - 8 }], sfx: "S", fit: true }, 0).near
     + `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="top:0"><circle cx="${sx}" cy="${sy}" r="13.5" fill="url(#stGlowS)"/><path d="${starSpark(sx, sy, 6.4)}" fill="${T.core}"/></svg>`; }
-const backSample = (t, W, H, id) => t.back.kind === "stars" ? starSample(t, W, H, id) : vineSample(t, W, H, id);
+
+// ---- Circuit: the page as a circuit board ------------------------------------------------------------------------------
+// Thin traces run down both edges of the page side by side (two on a phone, up to five in a computer's margins, where
+// the bundle steps in and out on its way down), each with a break here and there: it stops at a round pad and picks up
+// again just below. Every turn is a right angle with its corner cut at 45 degrees, as on a real board.
+// Where the page has room, the innermost trace of a side turns in:
+//   - under each Top 5 row, where it runs along and sends a stub up through every gap between the covers to a pad above
+//     the row, so the covers sit on the board like chips in their sockets (rows take turns, right side then left);
+//   - beside some section headings, where it ends in a pad in the empty stretch after the words;
+//   - to a pin of a small chip that stands where the page is empty beside a row that stops short.
+// It then starts again a little below, from a pad. At the foot of the page every trace comes in to its own pin of one
+// last chip (a smaller one, or just a pad each, if the strip under the page is short).
+// All of it sits behind the page, in the margins and the gaps: nothing lies over a cover, and nothing crosses words.
+// Unlike the plant and the sky there is little to draw, so the whole page is laid out at once (circuitPlan: a list of
+// lines, pads, dots and chips, each with the height it belongs to), and a slice just takes its share (circuitBand).
+// Each profile has its own board: where the bundles step and where the breaks fall comes from the profile's id.
+//   o = { W, H, colL, colR, seed, amount, tones, avoid, rows, heads, open, end, fit }
+//   rows = the Top 5 rows (not one being edited); heads, open = as for the stars; end = where the page's content stops;
+//   fit = the sample in the look sheet: no foot, the traces run off its lower edge
+function circuitTones(bg, color, amount){ const k = amount === "light" ? .8 : 1, m = t => mixHex(bg, color, Math.min(1, t * k)); return { trace: m(.25), pad: m(.46), fill: m(.06) }; }
+function circuitPlan(o){
+  const W = o.W, H = o.H, phone = W < 700, tight = o.colL < 44, light = o.amount === "light", T = o.tones, f = n => +n.toFixed(1), AV = o.avoid || [], out = [];
+  // how many traces a side, how far apart, where the outermost runs, how much is cut off a corner, a pad's radius
+  const N = tight ? (light ? 1 : 2) : Math.max(2, Math.min(5, Math.floor((o.colL - 16) / 9)) - (light ? 2 : 0)), sp = tight ? 5 : 9, first = tight ? 4.5 : 14, c = phone ? 4 : 6, pr = phone ? 2.6 : 3.1;
+  const boxClear = (l, t, r, b) => !AV.some(a => l < a.r && r > a.l && t < a.b && b > a.t), pad = (p, own) => out.push({ y: own != null ? own : p[1], pad: [f(p[0]), f(p[1])] }), via = p => out.push({ y: p[1], via: [f(p[0]), f(p[1])] });
+  // A trace through these points. A right-angled corner is cut at 45 degrees. An end marked "pad" stops at the rim of a
+  // pad drawn there (so nothing depends on what covers what); an end marked "via" stops in a dot. It belongs to the slice
+  // it starts in, unless `own` names a height in another.
+  const trace = (pts, from, to, own) => { pts = pts.map(p => p.slice()); const n = pts.length - 1, toward = (a, b, d) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return l > d ? [a[0] + (b[0] - a[0]) / l * d, a[1] + (b[1] - a[1]) / l * d] : a; };
+    if (from === "pad"){ pad(pts[0], own); pts[0] = toward(pts[0], pts[1], pr); } if (to === "pad"){ pad(pts[n]); pts[n] = toward(pts[n], pts[n - 1], pr); } else if (to === "via") via(pts[n]);
+    const P = [pts[0]]; for (let i = 1; i < n; i++){ const A = pts[i - 1], Q = pts[i], B = pts[i + 1], la = Math.hypot(Q[0] - A[0], Q[1] - A[1]), lb = Math.hypot(B[0] - Q[0], B[1] - Q[1]); if (la < .01 || lb < .01) continue;
+      if (Math.abs((Q[0] - A[0]) * (B[0] - Q[0]) + (Q[1] - A[1]) * (B[1] - Q[1])) > .01 * la * lb){ P.push(Q); continue; }                 // not a right angle: left as it is
+      const cc = Math.min(c, la / 2, lb / 2); P.push(toward(Q, A, cc), toward(Q, B, cc)); }
+    P.push(pts[n]); out.push({ y: own != null ? own : Math.max(0, Math.min(...P.map(q => q[1]))), d: "M" + P.map(q => f(q[0]) + " " + f(q[1])).join("L"), pts: P }); };
+  // A chip: a rounded outline with n pins down each side. Returns where each pin ends, top to bottom.
+  const chip = (cx, cy, w, h, n) => { const pin = phone ? 5 : 7, gap = (h - 10) / Math.max(1, n - 1), L = [], R = []; let d = "";
+    for (let i = 0; i < n; i++){ const y = cy - h / 2 + 5 + i * gap; d += `M${f(cx - w / 2)} ${f(y)}h${-pin}M${f(cx + w / 2)} ${f(y)}h${pin}`; L.push([cx - w / 2 - pin, y]); R.push([cx + w / 2 + pin, y]); }
+    out.push({ y: cy - h / 2, box: [cx - w / 2 - pin, cy - h / 2, cx + w / 2 + pin, cy + h / 2], chip: `<rect x="${f(cx - w / 2)}" y="${f(cy - h / 2)}" width="${f(w)}" height="${f(h)}" rx="4" fill="${T.fill}" stroke="${T.trace}" stroke-width="1.3"/><path d="${d}" fill="none" stroke="${T.pad}" stroke-width="1.6" stroke-linecap="round"/><circle cx="${f(cx - w / 2 + 7)}" cy="${f(cy - h / 2 + 7)}" r="1.6" fill="${T.trace}"/>` }); return { L, R }; };
+
+  // ---- the foot of the page: one last chip with a pin for every trace on either side, and a few to spare
+  const ft = (o.end == null ? H : o.end) + 16, fb = H - 10, pg = phone ? 8 : 9, FN = o.fit ? 0 : [N + 3, N + 1, N].find(n => (n - 1) * pg + 10 + (n > N + 1 ? (phone ? 20 : 24) : 6) <= fb - ft) || 0; let FC = null;
+  if (FN){ const fh = (FN - 1) * pg + 10, fy = (ft + fb - (FN > N + 1 ? (phone ? 14 : 18) : 0)) / 2; FC = chip(W / 2, fy, phone ? 78 : 120, fh, FN);
+    [[FC.L, -1], [FC.R, 1]].forEach(([pins, s]) => pins.slice(N).forEach((e, i, spare) => { const len = (phone ? 16 : 26) + ((i * 2 + (s > 0 ? 1 : 0)) % 3) * (phone ? 13 : 22);
+      if (i === spare.length - 1 && spare.length > 1) trace([e, [e[0] + s * len, e[1]], [e[0] + s * len, e[1] + (phone ? 12 : 16)]], null, "pad"); else trace([e, [e[0] + s * len, e[1]]], null, i % 2 ? "via" : "pad"); })); }
+  const restart = phone ? 16 : 22, lowest = FC ? FC.L[0][1] - restart - 20 : o.fit ? H : H - 60;          // (restart: how far below a turn the trace picks up again; nothing turns in below `lowest`)
+
+  // ---- what turns in from each side on its way down: { y, x, pri, tail, end, then, dropped }
+  const turns = { "-1": [], "1": [] };
+  (o.rows || []).forEach(row => { const s = row.k % 2 === 0 ? 1 : -1, y = row.b + (phone ? 9 : 13);
+    const gaps = row.slots.slice(1).map((q, i) => ({ x: (row.slots[i].r + q.l) / 2, w: q.l - row.slots[i].r })).filter(g => g.w >= 3), use = (light ? gaps.filter((g, i) => i % 2 === row.k % 2) : gaps).map(g => g.x); if (!use.length || y > lowest) return;
+    // The pads above the row: 10 px up on a wide screen, or 6 px up where a long heading's words reach down that far
+    // (all of a row's pads are level). A pad that still has no room is left out: its stub just stops at the row.
+    const clear = (x, u) => boxClear(x - pr, u - pr, x + pr, u + pr), ups = phone ? [row.t - 6] : [row.t - 10, row.t - 6], up = ups.find(u => use.every(x => clear(x, u))) || ups[ups.length - 1];
+    const far = s > 0 ? Math.min(...use) : Math.max(...use), top = x => clear(x, up);
+    if (!boxClear(Math.min(far, s > 0 ? W : 0), y - 4, Math.max(far, s > 0 ? W : 0), y + 4)) return;                      // something is written under the row: leave it be
+    turns[s].push({ y, x: far, pri: 3, tail: top(far) ? [far, up] : [far, row.t + 1], end: top(far) ? "pad" : null,
+      then: () => use.forEach(x => { if (x === far) return; via([x, y]); if (top(x)) trace([[x, y], [x, up]], null, "pad"); else trace([[x, y], [x, row.t + 1]]); }) }); });
+  if (!light) (o.heads || []).forEach((h, i) => { const r = vineRng(vineKey(o.seed, 41, i)), go = r() < .7 || o.fit, x = h.l + 30 + r() * Math.min(60, h.r - h.l - 110);
+    if (go && h.r - h.l >= 120 && h.y < lowest && boxClear(x - 6, h.y - 4, W, h.y + 6)) turns[1].push({ y: h.y + 1, x, pri: 1, end: "pad" }); });
+  if (!light) (o.open || []).forEach(b => { const cw = phone ? 56 : 80, ch = phone ? 40 : 52, pin = phone ? 5 : 7, cx = b.l + (b.r - b.l) * .42, cy = (b.t + b.b) / 2;
+    if (b.foot || b.r - b.l < cw + 2 * pin + (phone ? 84 : 120) || b.b - b.t < ch + 40 || cy > lowest || !boxClear(b.l, cy - ch / 2 - 20, W, cy + ch / 2 + 20)) return; const P = chip(cx, cy, cw, ch, 4);
+    P.L.forEach((e, j) => trace([e, [e[0] - (phone ? 10 : 14) - (j * 7 % 3) * (phone ? 8 : 11), e[1]]], null, j % 2 ? "via" : "pad"));
+    [0, 3].forEach(j => { const e = P.R[j], dx = (phone ? 18 : 26) + j * (phone ? 5 : 7); trace([e, [e[0] + dx, e[1]], [e[0] + dx, e[1] + (j ? 1 : -1) * (phone ? 14 : 18)]], null, "pad"); });
+    trace([P.R[2], [P.R[2][0] + (phone ? 12 : 18), P.R[2][1]]], null, "via");
+    turns[1].push({ y: P.R[1][1], x: P.R[1][0], pri: 2, dropped: () => trace([P.R[1], [P.R[1][0] + (phone ? 24 : 34), P.R[1][1]]], null, "pad") }); });
+  // Two turns of one side too close together: the more important stays (a Top 5 row, then a chip, then a heading).
+  const keep = s => { const got = []; turns[s].sort((a, b) => a.y - b.y || b.pri - a.pri).forEach(t => { const last = got[got.length - 1];
+      if (!last || t.y - last.y >= restart + 12) got.push(t); else if (t.pri > last.pri){ if (last.dropped) last.dropped(); got[got.length - 1] = t; } else if (t.dropped) t.dropped(); }); return got; };
+
+  // ---- the traces down each side
+  const room = tight ? 0 : Math.max(0, o.colL - 30 - first - (N - 1) * sp), jogMax = FC ? Math.min(H - 240, FC.L[0][1] - 104) : H - 240;      // (no step of the bundle beside the foot chip)
+  [-1, 1].forEach(s => { const list = keep(s), jogs = [], broken = [];
+    // On a wide screen the bundle steps in and out on its way down (all its traces together, at 45 degrees), but never
+    // right where one of them turns in, and not near the foot.
+    if (room > 30){ const r = vineRng(vineKey(o.seed, 50, s)); let off = r() * room * .5; jogs.push({ y: -1e6, from: off, to: off });
+      for (let y = 140 + r() * 160; y < jogMax; y += 240 + r() * 220){ const step = (r() < .5 ? -1 : 1) * (26 + r() * 38); if (list.some(t => Math.abs(t.y - y) < 70)) continue;
+        let to = Math.max(0, Math.min(room, off + step)); if (Math.abs(to - off) < 18) to = off > room / 2 ? Math.max(0, off - 30) : Math.min(room, off + 30); jogs.push({ y, from: off, to }); off = to; } }
+    const offAt = y => { let v = 0; for (const g of jogs){ if (y <= g.y) break; const d = Math.abs(g.to - g.from); v = y >= g.y + d ? g.to : g.from + Math.sign(g.to - g.from) * (y - g.y); } return v; };
+    const X = (j, y) => s < 0 ? first + j * sp + offAt(y) : W - first - j * sp - offAt(y);
+    const run = (j, ya, yb) => { const pts = [[X(j, ya), ya]]; jogs.forEach(g => [g.y, g.y + Math.abs(g.to - g.from)].forEach(yy => { if (yy > ya + .01 && yy < yb - .01 && g.to !== g.from) pts.push([X(j, yy), yy]); })); pts.push([X(j, yb), yb]); return pts; };
+    for (let j = 0; j < N; j++){ const inner = j === N - 1, pin = FC ? (s < 0 ? FC.L : FC.R)[N - 1 - j] : null, endY = pin ? pin[1] : o.fit ? H : H - 14 - (N - 1 - j) * 7, parts = []; let y0 = 0, fresh = false;
+      // the innermost trace is the one that turns in; after each turn it starts again a little below, from a pad
+      if (inner) list.forEach(t => { if (t.y - y0 < 8) return; parts.push({ a: y0, b: t.y, from: fresh, turn: t }); y0 = t.y + restart; fresh = true; });
+      if (endY - y0 > 8) parts.push({ a: y0, b: endY, from: fresh, last: true });
+      // a break here and there, as a board has: the trace stops at a pad and picks up again just below
+      const r = vineRng(vineKey(o.seed, 51, s, j)), brk = []; for (let y = 240 + r() * 180; y < endY - 160; y += 300 + r() * 260) if (!jogs.some(g => Math.abs(g.y - y) < 90) && !broken.some(b => Math.abs(b - y) < 44) && !list.some(t => y > t.y - 30 && y < t.y + restart + 20)){ brk.push(y); broken.push(y); }      // (never level with a neighbour's break, nor beside a turn: the pads would touch)
+      parts.forEach(p => { const cuts = brk.filter(y => y > p.a + 40 && y + 13 < p.b - 60), spans = []; let a = p.a, from = p.from; cuts.forEach(y => { spans.push({ a, b: y, from, to: "pad" }); a = y + 13; from = true; }); spans.push({ a, b: p.b, from, turn: p.turn, last: p.last });
+        spans.forEach(q => { // a long stretch is handed out slice by slice
+          const edges = [q.a]; for (let y = (Math.floor(q.a / BACK_BAND) + 1) * BACK_BAND; y < q.b; y += BACK_BAND) edges.push(y); if (edges.length > 1 && q.b - edges[edges.length - 1] < 14) edges.pop(); edges.push(q.b);
+          let own0 = null; if (edges.length > 2 && edges[1] - edges[0] < 14) own0 = edges.splice(1, 1)[0];                // (a few pixels just above a slice's edge: they go with the bit below)
+          for (let i = 0; i + 1 < edges.length; i++){ const lastBit = i + 2 === edges.length, pts = run(j, edges[i], edges[i + 1]), start = !i && q.from ? "pad" : null, own = !i ? own0 : null; if (!lastBit){ trace(pts, start, null, own); continue; }
+            if (q.turn){ pts.push([q.turn.x, q.turn.y]); if (q.turn.tail) pts.push(q.turn.tail); trace(pts, start, q.turn.end, own); if (q.turn.then) q.turn.then(); }
+            else if (q.last && pin) trace(pts.concat([pin]), start, null, own); else trace(pts, start, q.to || (q.last && !o.fit ? "pad" : null), own); } }); }); } });
+  return out;
+}
+// Slice k of the board: its share of the plan.
+function circuitBand(o, k){ const P = o.plan || (o.plan = circuitPlan(o)), W = o.W, T = o.tones, phone = W < 700, y0 = k * BACK_BAND; let d = "", chips = "", dots = "";
+  P.forEach(p => { if (Math.floor(Math.max(0, p.y) / BACK_BAND) !== k) return; if (p.d) d += p.d; else if (p.chip) chips += p.chip;
+    else if (p.via) dots += `<circle cx="${p.via[0]}" cy="${p.via[1]}" r="${phone ? 1.8 : 2.1}" fill="${T.pad}"/>`; else dots += `<circle cx="${p.pad[0]}" cy="${p.pad[1]}" r="${phone ? 2.6 : 3.1}" fill="none" stroke="${T.pad}" stroke-width="1.3"/>`; });
+  return { far: "", near: d || chips || dots ? `<svg viewBox="0 ${y0} ${W} ${BACK_BAND}" width="${W}" height="${BACK_BAND}" style="top:${y0}px">${d ? `<path d="${d}" fill="none" stroke="${T.trace}" stroke-width="${phone ? 1.25 : 1.4}" stroke-linejoin="round" stroke-linecap="round"/>` : ""}${chips}${dots}</svg>` : "" }; }
+// A small sample for the Profile look sheet: the board of a look on that look's page colour, W wide and H tall, with a
+// row of five blank covers in their sockets (that is what tells this backdrop from the others).
+function circuitSample(t, W, H, id){ const bg = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg, g = 6, w = (W - 36 - 4 * g) / 5, h = Math.min(w * 4 / 3, 74), top = Math.round((H - h) / 2) - 1, f = n => +n.toFixed(1);
+  const slots = [0, 1, 2, 3, 4].map(i => ({ l: 18 + i * (w + g), r: 18 + i * (w + g) + w, t: top, b: top + h, f: true }));
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="top:0">${slots.map(s => `<rect x="${f(s.l)}" y="${s.t}" width="${f(w)}" height="${f(h)}" rx="7" fill="${mixHex(bg, "#ffffff", .07)}"/>`).join("")}</svg>`
+    + circuitBand({ W, H, colL: 18, colR: W - 18, seed: vineSeed(id), amount: t.back.amount, tones: circuitTones(bg, backColor(t), t.back.amount), avoid: [], rows: [{ k: 0, t: top, b: top + h, slots }], heads: [], open: [], fit: true }, 0).near; }
+const backSample = (t, W, H, id) => t.back.kind === "stars" ? starSample(t, W, H, id) : t.back.kind === "circuit" ? circuitSample(t, W, H, id) : vineSample(t, W, H, id);
 
 // ---- putting it behind the page
 // backWant is what the page on screen asks for (set while a profile is drawn, cleared by every other page); backState
@@ -4391,20 +4498,20 @@ function syncBackdrop(){
   const de = document.documentElement, W = de.clientWidth, ar = app.getBoundingClientRect(), cs = getComputedStyle(app), top0 = app.offsetTop, H = Math.ceil(Math.max(document.body.offsetHeight, de.offsetHeight, de.clientHeight) - top0);
   const colL = ar.left + parseFloat(cs.paddingLeft), colR = ar.right - parseFloat(cs.paddingRight), hr = head.getBoundingClientRect(), hb = { l: hr.left, r: hr.right, t: hr.top - ar.top, b: hr.bottom - ar.top };
   // with no room beside the header (a phone), the vines start under it; on a wide screen they climb the margins from the top.
-  // The stars fill the page from the top either way (a header with a banner has its own patch of page colour behind it).
-  const stars = backWant.kind === "stars", top = !stars && colL < 60 ? Math.round(hb.b + 4) : 0, cover = head.classList.contains("themed") ? `<div class="pb-cover" style="left:${hb.l}px;top:${hb.t}px;width:${hb.r - hb.l}px;height:${hb.b - hb.t}px;border-radius:${getComputedStyle(head).borderRadius}"></div>` : "";
-  const avoid = backTextBoxes(app, ar.top), o = { W, H, top, colL, colR, seed: backWant.seed, amount: backWant.amount, avoid, stars,
-    tones: stars ? starTones(backWant.bg, backWant.color, backWant.amount) : vineTones(backWant.bg, backWant.color, backWant.amount), front: stars ? starTones(backWant.bg, backWant.color, "full") : vineTones(backWant.bg, backWant.color, backWant.amount, BACK_LIFT) };
+  // The stars and the circuit start at the top either way (a header with a banner has its own patch of page colour behind it).
+  const stars = backWant.kind === "stars", circuit = backWant.kind === "circuit", top = !stars && !circuit && colL < 60 ? Math.round(hb.b + 4) : 0, cover = head.classList.contains("themed") ? `<div class="pb-cover" style="left:${hb.l}px;top:${hb.t}px;width:${hb.r - hb.l}px;height:${hb.b - hb.t}px;border-radius:${getComputedStyle(head).borderRadius}"></div>` : "";
+  const avoid = backTextBoxes(app, ar.top), o = { W, H, top, colL, colR, seed: backWant.seed, amount: backWant.amount, avoid, stars, circuit,
+    tones: stars ? starTones(backWant.bg, backWant.color, backWant.amount) : circuit ? circuitTones(backWant.bg, backWant.color, backWant.amount) : vineTones(backWant.bg, backWant.color, backWant.amount), front: stars ? starTones(backWant.bg, backWant.color, "full") : vineTones(backWant.bg, backWant.color, backWant.amount, BACK_LIFT) };
   // The sky also keeps out of the charts on the Stats tab: their bars and scales stand straight on the page, and a speck
-  // among them could pass for a mark. (A leaf could not, so the vines still pass behind them.)
-  if (stars) for (const e of app.querySelectorAll(".scols, .sbars")){ const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1) avoid.push({ l: r.left - 4, r: r.right + 4, t: r.top - ar.top - 4, b: r.bottom - ar.top + 4 }); }
-  // for the stars: the empty stretch of page beside each section heading, from the end of its words to the edge of the column
-  if (stars){ const rg = document.createRange(); o.heads = [...app.querySelectorAll(".psec > h2")].map(h => { const r = h.getBoundingClientRect(); let end = r.left; rg.selectNodeContents(h); for (const c of rg.getClientRects()) end = Math.max(end, c.right); return { l: end, r: colR, y: (r.top + r.bottom) / 2 - ar.top }; }).filter(h => h.r - h.l >= 70);
+  // among them could pass for a mark. (A leaf could not, so the vines still pass behind them.) So does the circuit.
+  if (stars || circuit) for (const e of app.querySelectorAll(".scols, .sbars")){ const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1) avoid.push({ l: r.left - 4, r: r.right + 4, t: r.top - ar.top - 4, b: r.bottom - ar.top + 4 }); }
+  // for the stars and the circuit: the empty stretch of page beside each section heading, from the end of its words to the edge of the column
+  if (stars || circuit){ const rg = document.createRange(); o.heads = [...app.querySelectorAll(".psec > h2")].map(h => { const r = h.getBoundingClientRect(); let end = r.left; rg.selectNodeContents(h); for (const c of rg.getClientRects()) end = Math.max(end, c.right); return { l: end, r: colR, y: (r.top + r.bottom) / 2 - ar.top }; }).filter(h => h.r - h.l >= 70);
     // and the places known to be empty: beside the last card of a section whose row stops short of the column's edge, and
     // the strip between the last thing on the page and its very end
     const bx = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top - ar.top, b: r.bottom - ar.top }; }, solid = e => { const c = getComputedStyle(e), m = /rgba?\(([^)]+)\)/.exec(c.backgroundColor), al = m ? (m[1].split(",").length > 3 ? parseFloat(m[1].split(",")[3]) : 1) : 0; return c.backgroundImage !== "none" || al > .5 || e.tagName === "IMG"; };
     o.open = [...app.querySelectorAll(".psec")].map(sec => { let e = sec.lastElementChild; for (let d = 0; e && d < 6 && !solid(e); d++) e = e.lastElementChild; if (!e || !solid(e)) return null; const b = bx(e); return { l: b.r + 16, t: b.t + 4, r: colR, b: b.b - 4 }; }).filter(b => b && b.r - b.l >= 110 && b.b - b.t >= 80);
-    const end = Math.max(0, ...[...app.children].map(c => bx(c).b)); if (H - end >= 100) o.open.push({ l: 10, t: end + 18, r: W - 10, b: H - 10, foot: true }); }
+    const end = Math.max(0, ...[...app.children].map(c => bx(c).b)); if (H - end >= 100) o.open.push({ l: 10, t: end + 18, r: W - 10, b: H - 10, foot: true }); o.end = end; }
   // the Top 5 rows (not one that is being edited): where each cover is, and what on the covers must stay clear. The covers
   // are placed by their layout offsets, not by where they are drawn, so one that lifts under the pointer keeps its vines still.
   const box = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top - ar.top, b: r.bottom - ar.top }; };
@@ -4415,10 +4522,11 @@ function syncBackdrop(){
     return { k, l: slots[0].l, r: slots[slots.length - 1].r, t: slots[0].t, b: Math.max(...slots.map(x => x.b)), slots, avoid: avoid.concat([...el.querySelectorAll(".rank, .slot-title, .editchip, .t, .plus")].map(box).filter(b => b.r > b.l).map(b => ({ l: b.l - 3, r: b.r + 3, t: b.t - 3, b: b.b + 3 }))) }; }).filter(Boolean);
   const sig = JSON.stringify([W, H, top0, top, Math.round(colL), Math.round(colR), cover, backWant, avoid.length, avoid.reduce((h, a) => (Math.imul(h, 31) + Math.round(a.l) * 7 + Math.round(a.t) * 13 + Math.round(a.r) * 17 + Math.round(a.b)) | 0, 7), rows.map(x => [x.k, x.l, x.t, x.r, x.b, x.slots.length, x.slots.filter(s => s.f).length, x.avoid.length].map(Math.round)), (o.heads || []).map(h => [h.l, h.r, h.y].map(Math.round)), (o.open || []).map(b => [b.l, b.t, b.r, b.b].map(Math.round))]);
   if (backState && backState.sig === sig) return fillBackdrop();
-  const foot = stars ? { far: starDefs(backWant.color, backWant.amount), near: "" } : vineFoot(o);                      // (the sky has no foot: its two gradients go in first)
+  o.rows = rows;                                                                                                          // (the circuit lays its traces round them)
+  const foot = stars ? { far: starDefs(backWant.color, backWant.amount), near: "" } : circuit ? { far: "", near: "" } : vineFoot(o);      // (the sky has no foot: its two gradients go in first; the circuit's foot is part of its plan)
   layer.hidden = false; layer.style.top = front.style.top = top0 + "px"; layer.style.height = front.style.height = H + "px";
   layer.innerHTML = `<div class="pb-far">${foot.far}</div><div class="pb-near">${foot.near}</div>${cover}`;
-  front.innerHTML = rows.map(row => { try { return stars ? starRow(o, row) : vineRow(o, row); } catch (e) { return ""; } }).join(""); front.hidden = !front.innerHTML;      // (what is behind the page never depends on these)
+  front.innerHTML = circuit ? "" : rows.map(row => { try { return stars ? starRow(o, row) : vineRow(o, row); } catch (e) { return ""; } }).join(""); front.hidden = !front.innerHTML;      // (what is behind the page never depends on these)
   backState = { sig, o, rows, n: Math.ceil(H / BACK_BAND), done: {} };
   fillBackdrop();
 }
@@ -4427,7 +4535,7 @@ function syncBackdrop(){
 function fillBackdrop(){
   const s = backState; if (!s) return; const layer = $("#pback"), far = layer.firstElementChild, near = layer.children[1], y = window.scrollY - layer.offsetTop;
   const a = Math.max(0, Math.floor((y - innerHeight) / BACK_BAND)), b = Math.min(s.n - 1, Math.floor((y + innerHeight * 3) / BACK_BAND));
-  for (let k = a; k <= b; k++) if (!s.done[k]){ s.done[k] = true; const v = s.o.stars ? starBand(s.o, k) : vineBand(s.o, k);
+  for (let k = a; k <= b; k++) if (!s.done[k]){ s.done[k] = true; const v = s.o.stars ? starBand(s.o, k) : s.o.circuit ? circuitBand(s.o, k) : vineBand(s.o, k);
     if (v.far){ far.insertAdjacentHTML("beforeend", v.far); far.lastElementChild.dataset.k = k; } if (v.near){ near.insertAdjacentHTML("beforeend", v.near); near.lastElementChild.dataset.k = k; } }
   Object.keys(s.done).forEach(k => { if (k < a - 8 || k > b + 8){ delete s.done[k]; layer.querySelectorAll(`svg[data-k="${k}"]`).forEach(e => e.remove()); } });
 }
@@ -4695,11 +4803,11 @@ function paintLook(){
   $("#lookNameStrength").querySelectorAll("[data-namestr]").forEach(b=> b.onclick = ()=>{ lookDraft.nameSoft = b.dataset.namestr==="soft"; paintLook(); });
   $("#lookBg").innerHTML = Object.entries(PAGE_BGS).map(([k,b])=> `<button class="chip ${t.bg===k?"on":""}" data-bg="${k}" style="display:flex;align-items:center;gap:8px"><span style="width:18px;height:18px;border-radius:50%;background:${b.bg};border:2px solid ${b.line};flex:none"></span>${b.name}</button>`).join("");
   $("#lookBg").querySelectorAll("[data-bg]").forEach(b=> b.onclick = ()=>{ lookDraft.bg=b.dataset.bg; applyPageBg(lookDraft.bg); paintLook(); });
-  // Page backdrop: None, Vines or Stars; with one chosen, how much of it and in which colour (each backdrop has its own
-  // second colour: green vines, white stars), and a small sample.
+  // Page backdrop: None, Vines, Stars or Circuit; with one chosen, how much of it and in which colour (each backdrop has
+  // its own second colour: green vines, white stars, a gold circuit), and a small sample.
   // Your own profile behind the sheet shows the choice straight away (Cancel puts the saved one back).
   { const b = cleanBack(t.back), tb = { ...t, back: b }, chips = (set, attr, cur) => Object.entries(set).map(([k, v])=> `<button class="chip ${cur===k?"on":""}" data-${attr}="${k}" aria-pressed="${cur===k}">${v}</button>`).join("");
-    $("#lookBack").innerHTML = chips(BACKDROPS, "back", b.kind) + (b.kind !== "none" ? `<div class="chip-vers" role="group" aria-label="How much"><span>How much</span>${chips(BACK_AMOUNTS, "backamt", b.amount)}</div><div class="chip-vers" role="group" aria-label="${b.kind === "stars" ? "Star color" : "Vine color"}"><span>Color</span>${chips(backColors(b.kind), "backcol", b.color)}</div>` : "");
+    $("#lookBack").innerHTML = chips(BACKDROPS, "back", b.kind) + (b.kind !== "none" ? `<div class="chip-vers" role="group" aria-label="How much"><span>How much</span>${chips(BACK_AMOUNTS, "backamt", b.amount)}</div><div class="chip-vers" role="group" aria-label="${b.kind === "stars" ? "Star color" : b.kind === "circuit" ? "Trace color" : "Vine color"}"><span>Color</span>${chips(backColors(b.kind), "backcol", b.color)}</div>` : "");
     const box = $("#lookBackPrev"); box.hidden = b.kind === "none";
     if (!box.hidden){ box.style.background = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg; box.innerHTML = backSample(tb, box.clientWidth || Math.min(520, innerWidth - 44), 150, me.id); } else box.innerHTML = "";
     $("#lookBack").querySelectorAll("[data-back]").forEach(x=> x.onclick = ()=>{ lookDraft.back.kind = x.dataset.back; paintLook(); });
