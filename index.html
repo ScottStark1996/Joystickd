@@ -43,6 +43,10 @@
   #pback{position:absolute;left:0;width:100%;z-index:-1;overflow:hidden;pointer-events:none}
   #pback svg,.back-prev svg{position:absolute;left:0;display:block;overflow:visible}
   #pback .pb-cover{position:absolute;background:var(--bg)}
+  /* The few vine shapes that lie over the Top 5 covers: a layer above the page (by z-index: in the markup it sits before
+     <main>, so the footer still follows <main> directly) that lets every tap through. */
+  #pfront{position:absolute;left:0;width:100%;z-index:1;overflow:hidden;pointer-events:none}
+  #pfront svg{position:absolute;left:0;display:block;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.5))}
   .back-prev{position:relative;overflow:hidden;height:150px;margin-top:10px;border:1px solid var(--line);border-radius:14px}
   button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;appearance:none;-webkit-appearance:none;padding:0;margin:0;background-clip:border-box}
   h1,h2,h3{font-family:Outfit,sans-serif;margin:0;letter-spacing:-.01em}
@@ -1266,6 +1270,7 @@
 </header>
 
 <div id="pback" aria-hidden="true" hidden></div>
+<div id="pfront" aria-hidden="true" hidden></div>
 <main id="app"></main>
 <footer class="sitefoot">Joystickd is owned and operated by Scott Stark Games LLC, Fort Lauderdale, Florida. &copy; 2026 Scott Stark Games LLC.</footer>
 
@@ -4043,7 +4048,7 @@ const rgba = (h,a) => { const [r,g,b]=hexRgb(h); return `rgba(${r},${g},${b},${a
 // page, so it stays put while the page below it grows; only the thicket is tied to the foot. Each profile grows its
 // own plant (the seed comes from the profile's id), and everyone who looks at that profile sees the same one.
 const BACKDROPS = { none:"None", vines:"Vines" }, BACK_AMOUNTS = { light:"Lighter", full:"Fuller" }, BACK_COLORS = { accent:"Accent color", green:"Green" };
-const BACK_BAND = 700, BACK_FOOT = 460, BACK_GREEN = "#2fd37a";
+const BACK_BAND = 700, BACK_FOOT = 460, BACK_GREEN = "#2fd37a", BACK_LIFT = 1.3;      // LIFT: the few leaves that lie over covers are a touch brighter than the ones behind the page
 const backOwn = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
 // The backdrop part of a look, made safe: unknown values fall back to no backdrop / the fuller amount / the accent colour.
 const cleanBack = b => ({ kind: backOwn(BACKDROPS, b?.kind) ? b.kind : "none", amount: backOwn(BACK_AMOUNTS, b?.amount) ? b.amount : "full", color: backOwn(BACK_COLORS, b?.color) ? b.color : "accent" });
@@ -4051,7 +4056,7 @@ const vineRng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 
 const vineKey = (...parts) => { let h = 0x811C9DC5; parts.forEach(p => { h = Math.imul(h ^ (p | 0), 0x01000193); h ^= h >>> 13; h = Math.imul(h, 0x5BD1E995); h ^= h >>> 15; }); return h >>> 0; };
 const vineSeed = id => { let h = 0x811C9DC5; String(id ?? "").split("").forEach(ch => { h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193); }); return h >>> 0; };
 // The tones: the page colour with more or less of the vine colour mixed in, so the vines stay quiet on any page colour.
-function vineTones(bg, color, amount){ const k = amount === "light" ? .8 : 1, m = t => mixHex(bg, color, t * k); return { back: m(.075), stem: m(.2), dark: m(.15), light: m(.24), dark2: m(.185), light2: m(.285), young: m(.31) }; }
+function vineTones(bg, color, amount, lift = 1){ const k = (amount === "light" ? .8 : 1) * lift, m = t => mixHex(bg, color, Math.min(1, t * k)); return { back: m(.075), stem: m(.2), dark: m(.15), light: m(.24), dark2: m(.185), light2: m(.285), young: m(.31) }; }
 
 // The pen: draws leaves, stems, tendrils and whole branches into its own pile of shapes, and hands them back as two
 // pictures for one slice of the page: the far layer (larger, darker, plainer) and the near one.
@@ -4066,7 +4071,7 @@ function vinePen(o){
       d += `C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (e[0] - b[0]) / 6)} ${f(c[1] - (e[1] - b[1]) / 6)} ${f(c[0])} ${f(c[1])}`; }
     return d; };
   // a stem that tapers: cut into short lengths, each as wide as wOf says for where it starts
-  const stem = (back, pts, per, wOf, skip = 1) => { const store = back ? L.backStem : L.stem, n = pts.length;
+  const stem = (back, pts, per, wOf, skip = 1) => { const store = back ? L.backStem : L.stem, n = pts.length; if (o.stems) o.stems.push(pts);      // (for the tests: where each stem went)
     for (let i = 0; i < n - 1; i += per){ const end = Math.min(n - 1, i + per), seg = []; for (let k = i; k < end; k += skip) seg.push(pts[k]); seg.push(pts[end]);
       const key = (Math.round(wOf(i, n) * 4) / 4).toFixed(2); (store[key] = store[key] || []).push(curveD(seg)); } };
   // a heart-shaped leaf: its base at (x, y), pointing along ang. The whole leaf goes down in the darker tone and the
@@ -4078,6 +4083,8 @@ function vinePen(o){
     const home = (sg, w) => `C${T(len * .78, sg * w * .3 + tip * .5)} ${T(len * .56, sg * w * .95)} ${T(len * .3, sg * w * 1.04)}C${T(len * .03, sg * w * 1.14)} ${T(-len * .1, sg * w * .5)} ${T(len * .07, 0)}`;      // tip to base, round the other
     const w = len * .39 * k, lit = (Math.cos(ang + PI / 2) * -.5 + Math.sin(ang + PI / 2) * -.85) > 0 ? 1 : -1, wA = w * (lit > 0 ? 1 : lop), wB = w * (lit > 0 ? lop : 1);
     if (!clear(x + c * len * .5, y + sn * len * .5, len * (q.back ? .3 : .55))) return;        // never behind text
+    if (pen.only && !pen.only(x + c * len * .5, y + sn * len * .5, len)) return;                   // (around the Top 5: only the leaves that lie on a cover's edge)
+    if (pen.fits && !pen.fits(x + c * len * .5, y + sn * len * .5, len)) return;                   // (and none that would reach too far into a cover)
     if (o.leaves) o.leaves.push([x + c * len * .5, y + sn * len * .5, len, q.back ? 1 : 0]);      // (for the tests: where each leaf went)
     const whole = `M${T(len * .07, 0)}${out(1, wA)}${home(-1, wB)}Z`;
     if (q.back){ L.back.push(whole); return; }
@@ -4089,7 +4096,7 @@ function vinePen(o){
     for (let i = 0; i < 11; i++){ const st = r * (1 - i * .078); a += dir * (.22 + i * .115); px += Math.cos(a) * st; py += Math.sin(a) * st; pts.push([px, py]); } L.thin.push(curveD(pts)); };
   // a leaf on its short stalk, at a point on a stem that is heading along pa; sd says which side of the stem
   const put = (rnd, px, py, pa, sd, size, q) => { const R = (a, b) => a + rnd() * (b - a), la = pa + sd * R(.9, 1.4), sl = size * R(.12, .3), bx = px + Math.cos(la) * sl, by = py + Math.sin(la) * sl, aim = la + sd * R(-.2, .25), droop = R(.08, .3);
-    if (!q.back && clear(bx, by, 2)) L.thin.push(`M${f(px)} ${f(py)}L${f(bx)} ${f(by)}`);
+    if (!q.back && !pen.only && clear(bx, by, 2)) L.thin.push(`M${f(px)} ${f(py)}L${f(bx)} ${f(by)}`);
     leaf(rnd, bx, by, aim + adiff(PI / 2, aim) * droop, size, q); };
   // a branch (or a shoot of the thicket): it wanders, leans towards `up`, carries leaves, may fork, and ends in a young leaf and a curl
   // g = { x, y, ang, len, w0, w1, leaf, gap, up, steer, wander, minY, depth, maxDepth, branchGap, branchLen: [a, b], curl, back }
@@ -4119,7 +4126,8 @@ function vinePen(o){
     const far = S(L.backStem, T.back), farLeaves = F(L.back, T.back), near = S(L.stem, T.stem) + (L.thin.length ? `<path d="${L.thin.join("")}" stroke="${T.stem}" stroke-width=".9"/>` : "");
     const nearLeaves = F(L.dark, T.dark) + F(L.light, T.light) + F(L.dark2, T.dark2) + F(L.light2, T.light2) + F(L.young, T.young);
     return { far: far || farLeaves ? `${open}${G}${far}</g>${farLeaves}</svg>` : "", near: near || nearLeaves ? `${open}${G}${near}</g>${nearLeaves}</svg>` : "" }; };
-  return { leaf, tendril, put, grow, stem, svg, UP };
+  const pen = { leaf, tendril, put, grow, stem, svg, UP, only: null, fits: null };
+  return pen;
 }
 // The climbers of one page: the two in front and, in the fuller amount, two larger and darker ones behind them.
 // The right one is the stronger: headings sit on the left, so the left one is kept lighter.
@@ -4136,6 +4144,16 @@ function vineSides(o){
   S.push(side(3, 1, { branchGap: phone ? (full ? 150 : 215) : (full ? 175 : 240), branchLen: phone ? (full ? [120, 250] : [90, 190]) : (full ? [150, 330] : [120, 250]) }));
   return S;
 }
+// The leaves down one climber between y0 and y1: one place every `gap` down the stem, sides taking turns. Each place
+// draws its numbers from its own position, so the same leaf comes out whoever asks for it (a slice, or a Top 5 row).
+function vineLeaves(o, S, y0, y1, P, curls){
+  const ang = y => Math.atan2(-6, S.x(y - 6) - S.x(y)), n0 = Math.max(0, Math.floor((y0 - S.tipY - 14) / S.gap) - 1), n1 = Math.ceil((y1 - S.tipY - 14) / S.gap) + 1;
+  for (let n = n0; n <= n1; n++){ const r = vineRng(vineKey(o.seed, 2, S.i, n)), R = (a, b) => a + r() * (b - a), y = S.tipY + 14 + (n + R(-.22, .22)) * S.gap;
+    if (y < y0 || y >= y1 || y > o.H + 4) continue;
+    const sd = (n % 2 ? 1 : -1) * S.flip, px = S.x(y), pa = ang(y), sz = S.leaf * (.5 + .5 * Math.min(1, (y - S.tipY) / 520)) * R(.78, 1.15), q = { back: S.back, young: y - S.tipY < 90 };
+    P.put(r, px, y, pa, sd, sz, q); if (r() < .28) P.put(r, px, y, pa, -sd, sz * R(.55, .8), q);
+    if (curls && !S.back && r() < S.curl) P.tendril(px, y, pa - sd * R(.9, 1.4), sz * R(.26, .38), -sd); }
+}
 // Slice k of the climbers: the stems through it, and the leaves, tendrils and branches that start in it.
 function vineBand(o, k){
   const P = vinePen(o), y0 = k * BACK_BAND, y1 = Math.min(y0 + BACK_BAND, o.H + 14);
@@ -4143,13 +4161,7 @@ function vineBand(o, k){
     const yTop = Math.max(y0, S.tipY), wOf = y => S.w1 + (S.w0 - S.w1) * Math.pow(Math.min(1, (y - S.tipY) / 700), .75), ang = y => Math.atan2(-6, S.x(y - 6) - S.x(y));
     const pts = []; for (let y = y1 + 2; y > yTop - 2; y -= 10) pts.push([S.x(y), y]); pts.push([S.x(yTop - 2), yTop - 2]);          // a touch past both ends, so slices join without a gap
     P.stem(S.back, pts, 4, i => wOf(pts[i][1]));
-    // leaves: one place every `gap` down the stem, sides taking turns; each draws its numbers from its own place
-    const n0 = Math.max(0, Math.floor((y0 - S.tipY - 14) / S.gap) - 1), n1 = Math.ceil((y1 - S.tipY - 14) / S.gap) + 1;
-    for (let n = n0; n <= n1; n++){ const r = vineRng(vineKey(o.seed, 2, S.i, n)), R = (a, b) => a + r() * (b - a), y = S.tipY + 14 + (n + R(-.22, .22)) * S.gap;
-      if (y < y0 || y >= y1 || y > o.H + 4) continue;
-      const sd = (n % 2 ? 1 : -1) * S.flip, px = S.x(y), pa = ang(y), sz = S.leaf * (.5 + .5 * Math.min(1, (y - S.tipY) / 520)) * R(.78, 1.15), q = { back: S.back, young: y - S.tipY < 90 };
-      P.put(r, px, y, pa, sd, sz, q); if (r() < .28) P.put(r, px, y, pa, -sd, sz * R(.55, .8), q);
-      if (!S.back && r() < S.curl) P.tendril(px, y, pa - sd * R(.9, 1.4), sz * R(.26, .38), -sd); }
+    vineLeaves(o, S, y0, y1, P, true);
     // branches: one place every `branchGap`, mostly reaching in behind the content; shorter near the tip
     const g = S.branchGap, j0 = Math.max(0, Math.floor((y0 - S.tipY - 70) / g) - 1), j1 = Math.ceil((y1 - S.tipY - 70) / g) + 1;
     for (let j = j0; j <= j1; j++){ const r = vineRng(vineKey(o.seed, 3, S.i, j)), R = (a, b) => a + r() * (b - a), y = S.tipY + 70 + (j + R(-.3, .3)) * g;
@@ -4173,6 +4185,53 @@ function vineFoot(o){
       depth: 1, maxDepth: 2, branchGap: 70 * sc, branchLen: [30, 75], curl: back ? 0 : .12, back, minY: Math.max(o.top, H - BACK_FOOT + 40) }); }
   return P.svg(H - BACK_FOOT, BACK_FOOT + 14);
 }
+// ---- around the Top 5
+// On a profile's Top 5 rows the vines come to the front, so they look grown around the covers and not only behind them:
+// the side climbers' own leaves that fall on the first and last cover lie over its edge instead of hiding behind it
+// (with a small extra leaf or two there), a runner passes under the row from one of the climbers (rows take turns),
+// and shoots rise from it through gaps between covers (two in Fuller, one in Lighter), with small leaves over the
+// covers' edges. Rank numbers and anything written on the covers are kept clear, and a row that is being edited is
+// left alone. These few shapes sit in a layer of their own, above the page, that lets every tap through.
+// row = { k, l, t, r, b, slots: [{ l, t, r, b }], avoid: [{ l, t, r, b }] }, k = which Top 5 row down the page (0, 1, 2)
+function vineRow(o, row){ const k = row.k;
+  const phone = o.W < 700, light = o.amount === "light", sp = light ? 1.5 : 1, pad = 48, P = vinePen({ ...o, avoid: row.avoid, tones: o.front }), UP = P.UP, sides = vineSides(o).filter(S => !S.back);
+  const done = () => P.svg(Math.floor(row.t - pad), Math.ceil(row.b - row.t + pad * 2)).near;
+  // No leaf may reach further into a cover than about a third of its width (so the middle of every cover stays clear),
+  // and on narrow covers the leaves are made smaller to match.
+  const sw = row.slots[0].r - row.slots[0].l, u = Math.min(1, sw / (phone ? 66 : 140)), on = (x, y) => row.slots.find(s => x > s.l && x < s.r && y > s.t && y < s.b);
+  P.fits = (x, y, len) => { const s = on(x, y); return !s || Math.min(x - s.l, s.r - x, y - s.t, s.b - y) + len * .5 <= Math.min(26, (s.r - s.l) * .3); };
+  // 1. the climbers' own leaves, where they lie on a cover's edge (one that would reach further in stays behind the
+  //    cover, as before)
+  P.only = (x, y) => row.slots.some(s => x > s.l + 1 && x < s.r - 1 && y > s.t + 1 && y < s.b - 1);
+  sides.forEach(S => vineLeaves(o, S, row.t - 8, row.b + 8, P, false));
+  //    and a small leaf or two of each climber laid over the row's outer edge, where the climber runs close by it
+  P.only = () => true;                                                                         // (no stalks: the stem they belong to is behind the cover or the page)
+  sides.filter(S => S.tipY < row.t - 10).forEach(S => { const e = vineRng(vineKey(o.seed, 7, k, S.i)), E = (a, b) => a + e() * (b - a), edge = S.sgn < 0 ? row.l : row.r;
+    (light ? [E(.5, .82)] : [E(.42, .55), E(.68, .88)]).forEach(fr => { const y = row.t + (row.b - row.t) * fr, sx = S.x(y), size = (phone ? E(10, 13) : E(12, 16)) * u;
+      if (Math.abs(sx - edge) <= (phone ? 13 : 16)) P.put(e, sx, y, UP, -S.sgn, size, {}); }); });
+  P.only = null;
+  // 2. the runner under the row
+  const r = vineRng(vineKey(o.seed, 6, k)), R = (a, b) => a + r() * (b - a), cx = g => (g.x0 + g.x1) / 2;
+  const gaps = row.slots.slice(1).map((s, i) => ({ x0: row.slots[i].r, x1: s.l })).filter(g => g.x1 - g.x0 >= 3), yr = row.b + (phone ? 9 : 13);
+  const grown = sides.filter(x => x.tipY < yr - 30); if (!gaps.length || !grown.length) return done();                  // a climber that hasn't reached this height has nothing to send out
+  const pairs = light || gaps.length < 3 ? gaps.map((g, i) => [i]) : gaps.length === 3 ? [[0, 2]] : [[0, 2], [0, 3], [1, 3]], picked = pairs[Math.floor(r() * pairs.length)].map(i => gaps[i]);
+  const want = k % 2 === 0, S = grown.find(x => (x.sgn > 0) === want) || grown[0], fromRight = S.sgn > 0, dir = fromRight ? -1 : 1, way = dir < 0 ? Math.PI : 0;
+  const amp = phone ? 2.2 : 3.2, wl = R(26, 40), ph = R(0, 6.3), yAt = x => yr + amp * Math.sin(x / wl + ph);
+  const xs = S.x(yr), xe = (fromRight ? Math.min(...picked.map(cx)) : Math.max(...picked.map(cx))) + dir * R(10, 22), run = [];
+  for (let x = xs; dir < 0 ? x > xe : x < xe; x += dir * 10) run.push([x, yAt(x)]); run.push([xe, yAt(xe)]);
+  P.stem(false, run, 4, (i, n) => (phone ? 1.9 : 2.4) - .7 * i / n);
+  { let next = R(14, 22), sd = r() < .5 ? 1 : -1, d = 0;                                      // its leaves: up over the covers' lower edge and down into the gap, taking turns
+    for (let i = 1; i < run.length; i++){ d += Math.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]); if (d < next) continue; next = d + (phone ? R(19, 27) : R(26, 38)) * sp; sd = -sd;
+      P.put(r, run[i][0], run[i][1], way, sd, (phone ? R(10, 14) : R(13, 18)) * u, {}); } }
+  P.tendril(xe, yAt(xe), way + R(-.4, .4), phone ? R(3.4, 4.6) : R(4.4, 6), r() < .5 ? 1 : -1);
+  // 3. the shoots through the gaps, from the runner to just above the row
+  picked.forEach(g => { const gc = cx(g), wob = Math.min(1.8, (g.x1 - g.x0) * .25), p2 = R(0, 6.3), yTop = row.t - R(7, 15), xAt = y => gc + wob * Math.sin(y / 21 + p2), pts = [];
+    for (let y = yAt(gc); y > yTop; y -= 8) pts.push([xAt(y), y]); pts.push([xAt(yTop), yTop]);
+    P.stem(false, pts, 4, (i, n) => (phone ? 1.6 : 2) - .6 * i / n);
+    let sd = r() < .5 ? 1 : -1; for (let y = row.b - R(5, 13); y > row.t + 8; y -= (phone ? R(18, 26) : R(28, 40)) * sp){ sd = -sd; P.put(r, xAt(y), y, UP, sd, (phone ? R(10, 14) : R(14, 19)) * u, {}); }
+    P.leaf(r, xAt(yTop), yTop, UP + R(-.5, .5), phone ? 7.5 : 9.5, { young: true }); P.tendril(xAt(yTop + 5), yTop + 5, UP + R(-.7, .7), phone ? R(3.2, 4.4) : R(4.2, 5.6), r() < .5 ? 1 : -1); });
+  return done();
+}
 // A small sample for the Profile look sheet: the vines of a look on that look's page colour, W wide and H tall.
 function vineSample(t, W, H, id){
   const bg = (PAGE_BGS[t.bg] || PAGE_BGS.navy).bg, o = { W, H, top: 0, colL: 18, colR: W - 18, seed: vineSeed(id), amount: t.back.amount, tones: vineTones(bg, t.back.color === "green" ? BACK_GREEN : t.accent, t.back.amount), avoid: [] };
@@ -4190,7 +4249,7 @@ function setBackdrop(t, id){
 function queueBackdrop(){ if (!backWant && !backState) return; if (!backRaf) backRaf = requestAnimationFrame(()=>{ backRaf = 0; syncBackdrop(); }); }
 // Anything that can move the page's text or change its size asks for a fresh look at it (once per frame at most).
 function backWatch(){ if (backWatching) return; backWatching = true; const app = $("#app");
-  if (window.ResizeObserver) new ResizeObserver(queueBackdrop).observe(app);
+  if (window.ResizeObserver){ const ro = new ResizeObserver(queueBackdrop); ro.observe(app); try { ro.observe(document.body, { box: "border-box" }); } catch (e) {} }      // the body too: its strip above an iPhone's home bar comes and goes
   if (window.MutationObserver) new MutationObserver(queueBackdrop).observe(app, { childList: true, subtree: true, characterData: true });
   window.addEventListener("resize", queueBackdrop); document.fonts?.ready?.then(queueBackdrop);
   window.addEventListener("scroll", ()=>{ if (backState && !backFillRaf) backFillRaf = requestAnimationFrame(()=>{ backFillRaf = 0; fillBackdrop(); }); }, { passive: true });
@@ -4207,19 +4266,30 @@ function backTextBoxes(app, topY){
   return out;
 }
 function syncBackdrop(){
-  const layer = $("#pback"), app = $("#app"), head = backWant && app.querySelector(".profile-head");
-  if (!head){ if (backState){ layer.innerHTML = ""; layer.hidden = true; backState = null; } return; }
-  const de = document.documentElement, W = de.clientWidth, ar = app.getBoundingClientRect(), cs = getComputedStyle(app), top0 = app.offsetTop, H = Math.ceil(Math.max(app.offsetHeight, de.clientHeight - top0));
+  const layer = $("#pback"), front = $("#pfront"), app = $("#app"), head = backWant && app.querySelector(".profile-head");
+  if (!head){ if (backState){ layer.innerHTML = front.innerHTML = ""; layer.hidden = front.hidden = true; backState = null; } return; }
+  // the layer runs from under the top bar to the very bottom of the page (the page can end below <main>: on an iPhone
+  // the body keeps a strip clear of the home bar), or to the bottom of the screen when the page is shorter than that
+  const de = document.documentElement, W = de.clientWidth, ar = app.getBoundingClientRect(), cs = getComputedStyle(app), top0 = app.offsetTop, H = Math.ceil(Math.max(document.body.offsetHeight, de.offsetHeight, de.clientHeight) - top0);
   const colL = ar.left + parseFloat(cs.paddingLeft), colR = ar.right - parseFloat(cs.paddingRight), hr = head.getBoundingClientRect(), hb = { l: hr.left, r: hr.right, t: hr.top - ar.top, b: hr.bottom - ar.top };
   // with no room beside the header (a phone), the vines start under it; on a wide screen they climb the margins from the top
   const top = colL < 60 ? Math.round(hb.b + 4) : 0, cover = head.classList.contains("themed") ? `<div class="pb-cover" style="left:${hb.l}px;top:${hb.t}px;width:${hb.r - hb.l}px;height:${hb.b - hb.t}px;border-radius:${getComputedStyle(head).borderRadius}"></div>` : "";
-  const avoid = backTextBoxes(app, ar.top), o = { W, H, top, colL, colR, seed: backWant.seed, amount: backWant.amount, tones: vineTones(backWant.bg, backWant.color, backWant.amount), avoid };
-  const sig = JSON.stringify([W, H, top0, top, Math.round(colL), Math.round(colR), cover, backWant, avoid.length, avoid.reduce((h, a) => (Math.imul(h, 31) + Math.round(a.l) * 7 + Math.round(a.t) * 13 + Math.round(a.r) * 17 + Math.round(a.b)) | 0, 7)]);
+  const avoid = backTextBoxes(app, ar.top), o = { W, H, top, colL, colR, seed: backWant.seed, amount: backWant.amount, tones: vineTones(backWant.bg, backWant.color, backWant.amount), front: vineTones(backWant.bg, backWant.color, backWant.amount, BACK_LIFT), avoid };
+  // the Top 5 rows (not one that is being edited): where each cover is, and what on the covers must stay clear. The covers
+  // are placed by their layout offsets, not by where they are drawn, so one that lifts under the pointer keeps its vines still.
+  const box = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top - ar.top, b: r.bottom - ar.top }; };
+  const rows = [...app.querySelectorAll(".top5")].map((el, k) => { if (el.classList.contains("editing")) return null; const er = box(el), kids = [...el.children].filter(s => s.classList.contains("slot")), flat = kids.every(s => s.offsetParent === el.offsetParent);
+    const slots = kids.map(s => flat ? { l: er.l + s.offsetLeft - el.offsetLeft, t: er.t + s.offsetTop - el.offsetTop, w: s.offsetWidth, h: s.offsetHeight } : (b => ({ l: b.l, t: b.t, w: b.r - b.l, h: b.b - b.t }))(box(s)))
+      .map(b => ({ l: b.l, r: b.l + b.w, t: b.t, b: b.t + b.h })).filter(b => b.r - b.l > 20 && b.b - b.t > 20).sort((a, b) => a.l - b.l);
+    if (slots.length < 2 || slots.some(b => Math.abs(b.t - slots[0].t) > 2)) return null;                                // (a row that has wrapped onto two lines is left alone)
+    return { k, l: slots[0].l, r: slots[slots.length - 1].r, t: slots[0].t, b: Math.max(...slots.map(x => x.b)), slots, avoid: avoid.concat([...el.querySelectorAll(".rank, .slot-title, .editchip, .t, .plus")].map(box).filter(b => b.r > b.l).map(b => ({ l: b.l - 3, r: b.r + 3, t: b.t - 3, b: b.b + 3 }))) }; }).filter(Boolean);
+  const sig = JSON.stringify([W, H, top0, top, Math.round(colL), Math.round(colR), cover, backWant, avoid.length, avoid.reduce((h, a) => (Math.imul(h, 31) + Math.round(a.l) * 7 + Math.round(a.t) * 13 + Math.round(a.r) * 17 + Math.round(a.b)) | 0, 7), rows.map(x => [x.k, x.l, x.t, x.r, x.b, x.slots.length, x.avoid.length].map(Math.round))]);
   if (backState && backState.sig === sig) return fillBackdrop();
   const foot = vineFoot(o);
-  layer.hidden = false; layer.style.top = top0 + "px"; layer.style.height = H + "px";
+  layer.hidden = false; layer.style.top = front.style.top = top0 + "px"; layer.style.height = front.style.height = H + "px";
   layer.innerHTML = `<div class="pb-far">${foot.far}</div><div class="pb-near">${foot.near}</div>${cover}`;
-  backState = { sig, o, n: Math.ceil(H / BACK_BAND), done: {} };
+  front.hidden = !rows.length; front.innerHTML = rows.map(row => { try { return vineRow(o, row); } catch (e) { return ""; } }).join("");      // (the vines behind the page never depend on these)
+  backState = { sig, o, rows, n: Math.ceil(H / BACK_BAND), done: {} };
   fillBackdrop();
 }
 // Draws the slices near the screen that haven't been drawn yet (a screen above, two below), and drops the ones left
