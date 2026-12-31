@@ -1991,11 +1991,15 @@ const AUTH_LINK = (()=>{
 const sb = LIVE ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 let me = null;                       // {id, username} when signed in (live mode)
 // ---- Joystickd Pro -----------------------------------------------------------
-// Source of truth: profiles.pro_until (set by payment webhooks / admin). Pro = pro_until in the future.
+// Source of truth: profiles.pro_until (set by payment webhooks / admin). Pro = pro_until in the future, plus one day:
+// a renewal's notice can reach us hours after the old period ended, and a subscriber must not lose Pro meanwhile
+// (the database's is_pro() allows the same day; someone who cancels keeps Pro one day longer).
 const proUntilOf = {};                                        // user id -> pro_until (filled as profiles are fetched)
 const themeOf = {};
 function notePro(p){ if (p && p.id){ proUntilOf[p.id] = p.pro_until || null; if ("theme" in p) themeOf[p.id] = p.theme || null; } }
-const proActive = until => !!until && new Date(until).getTime() > Date.now();
+const PRO_GRACE_MS = 24 * 3600 * 1000;
+const proActive = until => !!until && new Date(until).getTime() + PRO_GRACE_MS > Date.now();
+const proInGrace = until => proActive(until) && !(new Date(until).getTime() > Date.now());      // the paid period is over, the extra day is running
 function isPro(P){ if (!P) return false; if (P.id && P.id===me?.id) return proActive(me.proUntil); return proActive(P.proUntil ?? proUntilOf[P.id]); }
 const isProId = uid => proActive(uid===me?.id ? me?.proUntil : proUntilOf[uid]);
 // Feed rows arrive with a writer's name and picture but not their Pro status. wantPro(uid) queues anyone whose status
@@ -2104,7 +2108,7 @@ async function openPro(highlight){
   $("#proPlans").classList.toggle("preview", !pro && !live);
   $("#proManage").hidden = !pro || !me?.proSource || !["stripe","apple","google"].includes(me.proSource);
   $("#proManage").textContent = me?.proSource==="stripe" ? "Manage subscription" : me?.proSource==="google" ? "Manage in Google Play" : "Manage in App Store";
-  $("#proStatus").textContent = pro ? `You're Pro${me.proUntil ? ` until ${fmtDate(String(me.proUntil).slice(0,10))}` : ""}. Thank you for supporting Joystickd.` : (live ? "Cancel anytime. Pro keeps working until the end of the period you paid for." : "Subscriptions are opening soon \u2014 features unlock the moment they ship.");
+  $("#proStatus").textContent = pro ? (proInGrace(me.proUntil) ? "You're Pro. Your paid period just ended; Pro stays on for a day while a renewal comes through. Thank you for supporting Joystickd." : `You're Pro${me.proUntil ? ` until ${fmtDate(String(me.proUntil).slice(0,10))}` : ""}. Thank you for supporting Joystickd.`) : (live ? "Cancel anytime. Pro keeps working until the end of the period you paid for." : "Subscriptions are opening soon \u2014 features unlock the moment they ship.");
   $("#proRestore").hidden = !(window.Capacitor?.isNativePlatform?.() && !pro);
   $("#proWrap").classList.add("open"); fitProHead();                    // the sheet has a width now
 }
@@ -11092,7 +11096,7 @@ function openSettings(){
   $("#setPush").hidden = !pushPlugin();
   $("#setIosApp").style.display = (isNativeApp() || (onAndroidDevice() && !ANDROID_APP_URL)) ? "none" : "";
   if (!isNativeApp() && onAndroidDevice() && ANDROID_APP_URL){ $("#setIosApp").href = ANDROID_APP_URL; $("#setIosApp").firstChild.textContent = "Get the Android app"; }
-  $("#setProState").textContent = isPro(me) ? `active${me.proUntil ? " until " + fmtDate(String(me.proUntil).slice(0,10)) : ""}` : "get Pro";
+  $("#setProState").textContent = isPro(me) ? `active${me.proUntil && !proInGrace(me.proUntil) ? " until " + fmtDate(String(me.proUntil).slice(0,10)) : ""}` : "get Pro";
   $("#setGrantPro").hidden = !me.isAdmin;
   $("#setProStats").hidden = !me.isAdmin;
   if (me.isAdmin && LIVE){ $("#setProStatsN").textContent = "…"; $("#setProStatsSub").textContent = "";
@@ -11454,10 +11458,10 @@ async function openProMembers(){
   const paying = data.filter(p=> ["stripe","apple","google"].includes(p.pro_source)).length;
   $("#proMembersSub").textContent = `${data.length} active · ${paying} paying · ${data.length-paying} gifted. Tap a name to open their profile.`;
   $("#proMembersList").innerHTML = data.length ? data.map(p=>{
-    const left = Math.max(0, Math.round((new Date(p.pro_until).getTime() - Date.now())/86400000));
+    const left = Math.max(0, Math.round((new Date(p.pro_until).getTime() - Date.now())/86400000)), grace = proInGrace(p.pro_until);
     const since = p.since ? ` · member since ${fmtDate(String(p.since).slice(0,10))}` : "";
     return `<div class="urow" style="align-items:flex-start">${avatarEl(p.id, p.username)}<div style="min-width:0"><button class="uname" data-user="${esc(p.username)}"${nameStyle(p.id)} style="padding:0">${esc(p.username)}</button>
-      <div class="hint" style="margin-top:2px">${srcName[p.pro_source] || esc(p.pro_source||"—")} · ${p.plan ? esc(p.plan) + " · " : ""}until ${fmtDate(String(p.pro_until).slice(0,10))} (${left} day${left===1?"":"s"})${since}${p.founder ? " · founder" : ""}</div></div></div>`; }).join("")
+      <div class="hint" style="margin-top:2px">${srcName[p.pro_source] || esc(p.pro_source||"—")} · ${p.plan ? esc(p.plan) + " · " : ""}${grace ? `period ended ${fmtDate(String(p.pro_until).slice(0,10))} · still Pro, waiting for the renewal` : `until ${fmtDate(String(p.pro_until).slice(0,10))} (${left} day${left===1?"":"s"})`}${since}${p.founder ? " · founder" : ""}</div></div></div>`; }).join("")
     : `<div class="empty small">No active Pro members yet.</div>`;
   $("#proMembersList").querySelectorAll("[data-user]").forEach(b=> b.onclick = ()=>{ $("#proMembersWrap").classList.remove("open"); view.tab="logs"; view.gameId=null; view.user=b.dataset.user; otherProfile=null; profileTab="overview"; render(); window.scrollTo(0,0); });
 }
