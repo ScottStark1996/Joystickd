@@ -6592,6 +6592,11 @@ function renderLogs(app, P, isMe){
       title:   {label:"Title A–Z",               fn:(a,b)=> getGame(a).title.localeCompare(getGame(b).title)},
     };
     list = [...list].sort((sorters[gamesSort] || sorters.recent).fn);
+    // Under each title: the platinum's number, or the year. Sorted by release date, the thing the list is ordered by
+    // is shown for every game instead: its full release date where that is known, otherwise its year.
+    const byRelease = gamesSort === "relnew" || gamesSort === "relold";
+    const under = id => { const g = getGame(id); if (byRelease) return g && /^\d{4}-\d{2}-\d{2}/.test(g.released || "") ? fmtDate(g.released.slice(0, 10)) : undefined;
+      return logs[id].platinum && platNumText(logs[id]) ? `Platinum ${platNumText(logs[id])}` : undefined; };
     body = !rated ? `<div class="empty small">${isMe ? "Nothing logged yet. Open a game and tap “Log this game”." : "Nothing logged yet."}</div>` : `
       <div class="filters pfilters">
         <label class="sortwrap pf-sort">Sort <select id="pSort">${Object.entries(sorters).map(([k,v])=>`<option value="${k}" ${gamesSort===k?"selected":""}>${v.label}</option>`).join("")}</select></label>
@@ -6599,7 +6604,7 @@ function renderLogs(app, P, isMe){
         <label class="sortwrap pf-genre">Genre <select id="pGenre"><option value="">All genres</option>${genres.map(x=>`<option value="${esc(x)}" ${gamesGenre===x?"selected":""}>${esc(x)}</option>`).join("")}</select></label>
         ${droppedN ? `<label class="sortwrap pf-show">Show <select id="pShow"><option value="">Everything</option><option value="dropped" ${show==="dropped"?"selected":""}>Dropped only (${droppedN})</option><option value="kept" ${show==="kept"?"selected":""}>Without dropped</option></select></label>` : ""}
       </div>
-      ${list.length ? `<div class="grid">${list.slice(0, pageOf("games")).map(id=>card(getGame(id), logs[id].platinum && platNumText(logs[id]) ? `Platinum ${platNumText(logs[id])}` : undefined, isMe, !isMe, isMe?null:logs[id])).join("")}</div>${moreBtn("games", list.length)}` : `<div class="empty small">No games match${gamesYear ? ` from ${gamesYear}` : ""}${gamesGenre ? ` in ${esc(gamesGenre)}` : ""}.</div>`}`;
+      ${list.length ? `<div class="grid">${list.slice(0, pageOf("games")).map(id=>card(getGame(id), under(id), isMe, !isMe, isMe?null:logs[id])).join("")}</div>${moreBtn("games", list.length)}` : `<div class="empty small">No games match${gamesYear ? ` from ${gamesYear}` : ""}${gamesGenre ? ` in ${esc(gamesGenre)}` : ""}.</div>`}`;
   }
   else if (profileTab==="reviews"){ if (reviewIds.length) loadProfileLikes(P); body = reviewIds.length ? `
     <div class="filters" style="justify-content:flex-end"><label class="sortwrap">Sort <select id="prSort">${Object.entries(PR_SORTS).map(([k,v])=>`<option value="${k}" ${profRevSort===k?"selected":""}>${v.label}</option>`).join("")}</select></label></div>
