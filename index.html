@@ -1365,7 +1365,7 @@
     </div>
     <div class="set-sub" style="padding-top:8px">Layout</div>
     <div class="chips" id="revLayout" style="padding:0 2px">
-      <button class="chip" id="revStyleCard" data-rlay="card" aria-pressed="false">Review card</button><button class="chip" id="revStylePoster" data-rlay="poster" aria-pressed="false">Poster <span class="protag">Pro</span></button><button class="chip" id="revStyleCine" data-rlay="cine" aria-pressed="false">Cinematic <span class="protag">Pro</span></button><button class="chip" id="revStyleMag" data-rlay="mag" aria-pressed="false">Magazine <span class="protag">Pro</span></button><button class="chip" id="revStyleCollector" data-rlay="collector" aria-pressed="false">Collector card <span class="protag">Pro</span></button>
+      <button class="chip" id="revStyleCard" data-rlay="card" aria-pressed="false">Review card</button><button class="chip" id="revStylePlat" data-rlay="plat" aria-pressed="false" hidden>Platinum <span class="protag">Pro</span></button><button class="chip" id="revStylePoster" data-rlay="poster" aria-pressed="false">Poster <span class="protag">Pro</span></button><button class="chip" id="revStyleCine" data-rlay="cine" aria-pressed="false">Cinematic <span class="protag">Pro</span></button><button class="chip" id="revStyleMag" data-rlay="mag" aria-pressed="false">Magazine <span class="protag">Pro</span></button><button class="chip" id="revStyleCollector" data-rlay="collector" aria-pressed="false">Collector card <span class="protag">Pro</span></button>
     </div>
     <div class="imgpv-desc" id="revLayoutDesc"></div>
     <button class="set-row" id="revStyleEdit" style="margin-top:10px">Image style… <span class="protag">Pro</span><small style="display:block;font-weight:500;color:var(--muted);margin-top:2px">Card color, background, pattern and highlight color for everything you save</small></button>
@@ -1376,6 +1376,10 @@
     <div class="set-sub" data-ropt="coll" style="padding-top:14px">Collector card shows</div>
     <div class="chips" id="revCollShow" data-ropt="coll" style="padding:0 2px">
       <button class="chip" data-rcs="quote" aria-pressed="true">Review quote</button><button class="chip" data-rcs="subs" aria-pressed="true">Sub-ratings</button><button class="chip" data-rcs="goty" aria-pressed="true">Game of the Year tag</button><button class="chip" data-rcs="bg" aria-pressed="false">Backdrop</button>
+    </div>
+    <div class="set-sub" data-ropt="plat" style="padding-top:14px">Platinum image shows</div>
+    <div class="chips" id="revPlatShow" data-ropt="plat" style="padding:0 2px">
+      <button class="chip" data-rps="rating" aria-pressed="false">Game rating</button>
     </div>
     <div class="set-sub" data-ropt="format" style="padding-top:14px">Image size</div>
     <div class="chips" id="revFormat" data-ropt="format" style="padding:0 2px">
@@ -2009,7 +2013,7 @@ const PRO_FEATURES = [
   { key:"stats",   name:"Stats tab on your profile",            desc:"Games per year, rating spread, genres, platinum hours, streaks and more.", built:true },
   { key:"frames",  name:"Custom avatar frames",                   desc:"Shown everywhere your avatar appears, including share images.", built:true },
   { key:"theme",   name:"Profile look, banners & username color", desc:"Pick an accent for your profile page and your name across Joystickd, and put a banner behind your name: Skyline, Forest, Graveyard, Lakeside and many more. Vines, stars or a circuit board can fill the back of your whole page.", built:true },
-  { key:"cards",   name:"Review and list image styles",    desc:"Poster, Cinematic, Magazine and Collector card layouts for reviews and a Cinematic film poster for your lists, plus colors, backgrounds and patterns for every image you save.", built:true },
+  { key:"cards",   name:"Review and list image styles",    desc:"Platinum, Poster, Cinematic, Magazine and Collector card layouts for reviews and a Cinematic film poster for your lists, plus colors, backgrounds and patterns for every image you save.", built:true },
   { key:"shelves", name:"Two extra shelves on your profile", desc:"Your own titled Top 5s \u2014 \u201cBest soundtracks\u201d, \u201cComfort games\u201d, anything.", built:true },
   { key:"compare", name:"Comparison cards",                       desc:"Side-by-side review and profile images with people you follow.", built:true },
   { key:"tcards",  name:"Trading cards and a binder",             desc:"Save any review as a collectible card, build a deck and arrange it in a binder anyone can flip through. Pick the binder’s cover, pages and rings.", built:true, plain:true },
@@ -6574,13 +6578,20 @@ function renderLogs(app, P, isMe){
     const years = [...new Set(ids.map(id=>getGame(id)?.year).filter(Boolean))].sort((a,b)=>b-a);
     const droppedN = ids.filter(id=> logs[id].dropped).length, show = droppedN ? gamesShow : null;       // the choice only exists on a profile with dropped games
     let list = ids.filter(id=> (!gamesGenre || tagsOf(getGame(id)).includes(gamesGenre)) && (!gamesYear || getGame(id)?.year===gamesYear) && (!show || (show==="dropped") === !!logs[id].dropped));
+    // Release date: the game's full date where it is known, otherwise its year (which then counts as the start of that
+    // year); games with neither go last either way. Ties keep the most recently played first (the list comes in that order).
+    const relNum = id => { const g = getGame(id), r = g && /^\d{4}-\d{2}-\d{2}/.test(g.released || "") ? g.released : null; return r ? +r.slice(0,4)*10000 + +r.slice(5,7)*100 + +r.slice(8,10) : g && g.year ? g.year*10000 : null; };
+    const byRel = dir => (a,b)=>{ const x = relNum(a), y = relNum(b); return x==null || y==null ? (x==null) - (y==null) : dir*(x - y); };
     const sorters = {
-      recent:  {label:"Most recent",        fn:(a,b)=> bestDate(logs[b]).localeCompare(bestDate(logs[a]))},
-      high:    {label:"Rating: high → low", fn:(a,b)=> R(logs[b].rating)-R(logs[a].rating)},
-      low:     {label:"Rating: low → high", fn:(a,b)=> R(logs[a].rating)-R(logs[b].rating)},
-      title:   {label:"Title A–Z",          fn:(a,b)=> getGame(a).title.localeCompare(getGame(b).title)},
+      recent:  {label:"Most recently played",    fn:(a,b)=> bestDate(logs[b]).localeCompare(bestDate(logs[a]))},
+      oldest:  {label:"Least recently played",   fn:(a,b)=> bestDate(logs[a]).localeCompare(bestDate(logs[b]))},      // (a log with no dates counts as the oldest)
+      high:    {label:"Rating: high → low",      fn:(a,b)=> R(logs[b].rating)-R(logs[a].rating)},
+      low:     {label:"Rating: low → high",      fn:(a,b)=> R(logs[a].rating)-R(logs[b].rating)},
+      relnew:  {label:"Release date: new → old", fn:byRel(-1)},
+      relold:  {label:"Release date: old → new", fn:byRel(1)},
+      title:   {label:"Title A–Z",               fn:(a,b)=> getGame(a).title.localeCompare(getGame(b).title)},
     };
-    list = [...list].sort(sorters[gamesSort].fn);
+    list = [...list].sort((sorters[gamesSort] || sorters.recent).fn);
     body = !rated ? `<div class="empty small">${isMe ? "Nothing logged yet. Open a game and tap “Log this game”." : "Nothing logged yet."}</div>` : `
       <div class="filters pfilters">
         <label class="sortwrap pf-sort">Sort <select id="pSort">${Object.entries(sorters).map(([k,v])=>`<option value="${k}" ${gamesSort===k?"selected":""}>${v.label}</option>`).join("")}</select></label>
@@ -7051,7 +7062,8 @@ function wireSnapUI(){
   $("#revStyleEdit").onclick = ()=>{ closeRevStyle(); openCardStyle(); };
   $("#revStyleCancel").onclick = closeRevStyle;
   $("#revStyleWrap").addEventListener("click", e=>{ if(e.target.id==="revStyleWrap") closeRevStyle(); });
-  $("#revLayout").querySelectorAll("[data-rlay]").forEach(b=> b.onclick = ()=>{ revLayout = b.dataset.rlay; try { localStorage.setItem("jd_revLayout", revLayout); } catch(e){} paintRevLayout(); });
+  $("#revPlatShow").querySelectorAll("[data-rps]").forEach(b=> b.onclick = ()=>{ platShow[b.dataset.rps] = !platShow[b.dataset.rps]; try { localStorage.setItem("jd_revPlatShow", JSON.stringify(platShow)); } catch(e){} paintRevPlatShow(); revPeekShow(); });
+  $("#revLayout").querySelectorAll("[data-rlay]").forEach(b=> b.onclick = ()=>{ revLayout = b.dataset.rlay; revPlatHeld = false; try { localStorage.setItem("jd_revLayout", revLayout); } catch(e){} paintRevLayout(); });
   // Saving: the layout that is picked, with the choices the preview shows. A Pro layout can be looked at by anyone; saving it needs Pro.
   $("#revStyleSave").onclick = async ()=>{ const c = revStyleCtx, lay = revLayout, L = REV_LAYOUTS[lay]; if (!c) return; if (L.pro && !requirePro("cards")) return; closeRevStyle();
     try { await L.draw(c); } catch(e){ console.error(e); toast(lay === "poster" ? "Couldn't build the poster" : "Couldn't build the image"); } };
@@ -8488,7 +8500,7 @@ async function renderGame(app){
         ${gameTab==="reviews" ? gameReviews(g) : `
         ${g.blurb ? `<p class="desc">${esc(g.blurb)}</p>` : ""}
         ${l ? `
-          <div class="gact"><button class="cta ghost" id="logBtn">Edit your log</button>${(l.review||"").trim() ? `<button class="cta ghost" data-saveimg="${g.id}" title="Save a shareable picture of this review">⤓ Save as image</button>` : ""}${l.rating!=null ? `<button class="cta ghost" data-tcard="${g.id}" title="Save this review as a collectible card in your deck">${me && myDeck().cards[g.id] ? "\u2713 In your deck" : `Trading card <span class="protag">Pro</span>`}</button>` : ""}</div>
+          <div class="gact"><button class="cta ghost" id="logBtn">Edit your log</button>${(l.review||"").trim() || l.platinum ? `<button class="cta ghost" data-saveimg="${g.id}" title="${(l.review||"").trim() ? "Save a shareable picture of this review" : "Save a shareable picture of this platinum"}">⤓ Save as image</button>` : ""}${l.rating!=null ? `<button class="cta ghost" data-tcard="${g.id}" title="Save this review as a collectible card in your deck">${me && myDeck().cards[g.id] ? "\u2713 In your deck" : `Trading card <span class="protag">Pro</span>`}</button>` : ""}</div>
           ${logCard(l, g, ballots.me, true, me?.id)}` : ""}
         <div class="gact">${l ? "" : `<button class="cta" id="logBtn">Log this game</button>`}<button class="cta ghost ${playing[g.id]?"nowplaying":""}" id="playBtn" aria-pressed="${!!playing[g.id]}" title="${playing[g.id] ? "You're playing this. Tap to take it off" : "Show that you're playing this right now"}">${PLAY_ICO(!!playing[g.id])}${playing[g.id] ? "Playing now" : "Playing"}</button>${LIVE ? `<button class="cta ghost ${wishlist[g.id]?"wished":""}" id="wishBtn">${wishlist[g.id] ? "★ Wishlisted" : "☆ Wishlist"}</button>` : ""}<button class="cta ghost" id="shareGameBtn" title="Share this game's page">Share</button>${(LIVE && me && logs[g.id] && (friendLogs[g.id]||[]).length) ? `<button class="cta ghost" id="cmpGameBtn" title="Side-by-side with people you follow">Compare <span class="protag">Pro</span></button>` : ""}${userAverage(g.id) ? `<button class="cta ghost" id="commImgBtn" title="Save a picture of the community's ratings for this game">⤓ Community image</button>` : ""}</div>
         ${(()=>{ if (!LIVE || !me) return "";
@@ -8913,6 +8925,7 @@ function closeImgZoom(){ const w = $("#imgZoom"); if (!w || w.hidden) return; w.
 // layout are shown, and the preview is the picture exactly as it will be saved.
 const REV_LAYOUTS = {
   card:      { name: "Review card",    pro: false, opts: ["format", "text"],                  desc: "Score, platinum, sub-ratings and the written review.", draw: (c, peek)=> saveReviewImage(c.g, c.saved, c.who, peek) },
+  plat:      { name: "Platinum",       pro: true,  opts: ["plat", "format"],                  desc: "The platinum itself: the trophy, which one it was, difficulty, time, enjoyability and dates. No review text.", draw: (c, peek)=> saveReviewPlatinum(c.g, c.saved, c.who, peek) },   // offered only for a log with a platinum
   poster:    { name: "Poster",         pro: true,  opts: ["format"],                          desc: "Big cover art, the score and trophy, your name. No review text.", draw: (c, peek)=> saveReviewPoster(c.g, c.saved, c.who, peek) },
   cine:      { name: "Cinematic",      pro: true,  opts: ["focus", "format", "text"],         desc: "Widescreen art banner up top, then the full review.", draw: (c, peek)=> saveReviewCinematic(c.g, c.saved, c.who, peek) },
   mag:       { name: "Magazine",       pro: true,  opts: ["focus", "format", "text"],         desc: "Two columns: art and the review on the left, score and sub-ratings on the right.", draw: (c, peek)=> saveReviewMagazine(c.g, c.saved, c.who, peek) },
@@ -8920,20 +8933,180 @@ const REV_LAYOUTS = {
 };
 let revLayout = (()=>{ try { const v = localStorage.getItem("jd_revLayout"); return REV_LAYOUTS[v] ? v : "card"; } catch(e){ return "card"; } })();   // remembered on this device
 let revPeek = null;
-const revPeekKey = ()=>{ const o = REV_LAYOUTS[revLayout].opts; return [revLayout, o.includes("focus") ? revHeroFocus : "", o.includes("coll") ? JSON.stringify(collShow) : "", revFormat, o.includes("text") ? revTextSize : ""].join("|"); };
+const revPeekKey = ()=>{ const o = REV_LAYOUTS[revLayout].opts; return [revLayout, o.includes("focus") ? revHeroFocus : "", o.includes("coll") ? JSON.stringify(collShow) : "", revFormat, o.includes("text") ? revTextSize : "", o.includes("plat") ? JSON.stringify(platShow) : ""].join("|"); };
+// The log the sheet is making a picture of (a saved one, or what the log sheet holds right now).
+const revCtxLog = ()=> revStyleCtx ? (revStyleCtx.saved ? logForExport(revStyleCtx.saved) : sheetLog()) : null;
+let revPlatHeld = false;                                                         // Platinum was the layout in use, set aside for a game without a platinum
+function paintRevPlatShow(){ $("#revPlatShow").querySelectorAll("[data-rps]").forEach(b=>{ const on = !!platShow[b.dataset.rps]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); }
 function revPeekShow(){ if (revPeek && revStyleCtx && $("#revStyleWrap").classList.contains("open")) revPeek.show(revPeekKey()); }
-function paintRevLayout(){ const L = REV_LAYOUTS[revLayout];
+function paintRevLayout(){ const L = REV_LAYOUTS[revLayout], lg = revCtxLog();
   $("#revLayout").querySelectorAll("[data-rlay]").forEach(b=>{ const on = b.dataset.rlay === revLayout; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
-  $("#revLayoutDesc").textContent = L.desc; $("#revStyleWrap").querySelectorAll("[data-ropt]").forEach(el=>{ el.hidden = !L.opts.includes(el.dataset.ropt); });
+  $("#revStylePlat").hidden = !(lg && lg.platinum);                                 // the Platinum layout is for platinums
+  $("#revLayoutDesc").textContent = L.desc; $("#revStyleWrap").querySelectorAll("[data-ropt]").forEach(el=>{ el.hidden = !L.opts.includes(el.dataset.ropt) || (el.dataset.ropt === "plat" && !(lg && lg.rating != null)); });   // (no rating: nothing to add)
   if (revStyleCtx) $("#revPvImg").alt = `${revStyleCtx.g.title}: preview of the ${L.name} image`; revPeekShow(); }
 function closeRevStyle(){ $("#revStyleWrap").classList.remove("open"); if (revPeek) revPeek.clear(); }
 function chooseReviewImage(g, saved, who){
   if (!g) return;
   revStyleCtx = { g, saved, who };
+  { const isPlat = !!revCtxLog()?.platinum; if (revPlatHeld && isPlat) revLayout = "plat"; revPlatHeld = false;      // back to the Platinum layout once there is a platinum again
+    if (revLayout === "plat" && !isPlat){ revLayout = "card"; revPlatHeld = true; } }
   if (REV_LAYOUTS[revLayout].pro && !isPro(me)) revLayout = "card";                 // without Pro, start on the layout that can be saved
   if (!revPeek) revPeek = makePeek($("#revPvBox"), peek=> REV_LAYOUTS[revLayout].draw(revStyleCtx, peek)); revPeek.clear();
-  paintRevTextSize(); paintRevFormat(); paintRevHeroFocus(); paintRevCollShow();
+  paintRevTextSize(); paintRevFormat(); paintRevHeroFocus(); paintRevCollShow(); paintRevPlatShow();
   $("#revStyleWrap").classList.add("open"); $("#revStyleWrap").querySelector(".sheet").scrollTop = 0; paintRevLayout();
+}
+// Platinum (a review-image layout): a picture about the platinum itself. The cover, the trophy in a burst of light,
+// which platinum it was, how hard, how long and how much fun it was, and when. The game's rating is left out unless
+// "Game rating" is switched on in the sheet; then the trophy is the one for that rating, as everywhere else on the
+// site, and the rating sits on the cover's corner. Of the saver's Image style it takes the card colour (the shade
+// behind everything), the pattern and the highlight colour (the platinum's number); the platinum itself stays platinum.
+const platShow = (()=>{ const o = { rating: false }; try { const v = JSON.parse(localStorage.getItem("jd_revPlatShow") || "null"); if (v && typeof v === "object" && v.rating === true) o.rating = true; } catch(e){} return o; })();
+let platSilver = null;                                                           // the top trophy with its colour taken out (made once)
+async function platTrophyNeutral(){
+  if (platSilver) return platSilver;
+  const im = await loadImg(`${TROPHY_BASE}10.png`, true); if (!im || !im.width) return null;
+  try { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4){ const L = .299*p[i] + .587*p[i+1] + .114*p[i+2]; p[i] = Math.min(255, L*.97 + 4); p[i+1] = Math.min(255, L + 7); p[i+2] = Math.min(255, L*1.04 + 14); }
+    x.putImageData(d, 0, 0); platSilver = c; return c; } catch(e){ return im; }      // (a canvas that can't be read back: the gold one will do)
+}
+async function saveReviewPlatinum(g, saved, who, peek){
+  try { await document.fonts.ready; } catch(e){}
+  const l = saved ? logForExport(saved) : sheetLog(); if (!l.platinum) return saveReviewImage(g, saved, who, peek);      // (not a platinum: the sheet never offers this layout then)
+  const author = who || { id: me?.id, username: me?.username || "a Joystickd player", ballot: ballots.me };
+  const ct = cardThemeFor(me?.id, me), accent = ct.accent, deep = mixHex(ct.bg, "#000000", .42);                         // the saver's Image style
+  const rated = l.rating != null && l.rating >= 1, showRating = platShow.rating && rated;
+  const ink = (()=>{ const [r, g2, b] = hexRgb(accent), lum = .299*r + .587*g2 + .114*b; return lum < 110 ? mixHex(accent, "#ffffff", Math.min(.6, (110 - lum) / 150)) : accent; })();   // the number's colour: the highlight colour, lifted if it is a dark one
+  const [cover, trophy] = await Promise.all([g.cover ? loadImg(coverHi(g.cover), true) : null, showRating ? loadImg(`${TROPHY_BASE}${l.rating}.png`, true) : platTrophyNeutral()]);
+  const W = 1080, PAD = 70, F = (z, w = 800) => `${w} ${z}px Outfit, sans-serif`, FB = (z, w = 600) => `${w} ${z}px Manrope, sans-serif`;
+  const mx = document.createElement("canvas").getContext("2d");
+  // ---- what there is to show
+  const stats = l.showPlatStats ? [l.platDiff != null ? { k: "diff", label: "Difficulty", v: l.platDiff, unit: "/10" } : null, l.platHours != null ? { k: "hours", label: "Time to platinum", v: l.platHours, unit: l.platHours === 1 ? "hr" : "hrs" } : null, l.platFun != null ? { k: "fun", label: "Enjoyability", v: l.platFun, unit: "/10" } : null].filter(Boolean) : [];
+  const dT = l.dateTrophy, dP = l.datePlat, span = dT && dP ? Math.round((new Date(dP + "T00:00") - new Date(dT + "T00:00")) / 864e5) : null, both = span != null && span >= 0;
+  const others = [hasPlat2(l) ? [l.plat2Num ? "#" + l.plat2Num : null, l.plat2Label].filter(Boolean).join(" ") || "a second platinum" : null, hasPlat3(l) ? [l.plat3Num ? "#" + l.plat3Num : null, l.plat3Label].filter(Boolean).join(" ") || "a third platinum" : null].filter(Boolean);
+  const sub = [l.platLabel || null, others.length ? "also " + others.join(" and ") : null].filter(Boolean).join("  \u00b7  ");
+  // The rating, when it is shown, is a big number at the right end of the title's row (the title gives it the room).
+  const rs = showRating ? String(l.rating) : "", RZ = 116; let rateW = 0;
+  if (rs){ mx.font = F(RZ); rateW = mx.measureText(rs).width; mx.font = F(30, 700); rateW += 10 + mx.measureText("/10").width; mx.font = FB(18, 600); rateW = Math.ceil(Math.max(rateW, mx.measureText("Game rating").width)); }
+  const titleMax = W - PAD*2 - (rs ? rateW + 50 : 0);
+  const title = awFit(mx, g.title || "Untitled", titleMax, 2, [58, 52, 46, 40, 36], z => F(z)), meta = [g.year, g.dev].filter(Boolean).join(" \u00b7 ");
+  // ---- where it all goes: five blocks down the page, the spare room shared out between them
+  const cw = 400, ch = 533, tLH = Math.round(title.z * 1.14), textH = title.l.length * tLH + (meta ? 34 : 0), rateH = rs ? 122 : 0, titleH = Math.max(textH, rateH), panelH = stats.length ? 214 : 0, timeH = dP ? 62 : 0, footH = 64;
+  const blocks = [["hero", ch, 0], ["title", titleH, 50], ["panel", panelH, 34], ["time", timeH, 40], ["foot", footH, 44]].filter(b => b[1] > 0);
+  // Adaptive size: a square when there is little to show, otherwise 4:5 (taller only if it must be). A fixed size is
+  // filled as it is; if the content is taller than it, the content is drawn smaller and the backdrop fills the sides.
+  const top0 = 90, natural = top0 + blocks.reduce((s, b) => s + b[1] + b[2], 0) + 50, Ht = revTargetH(W), Hc = Ht ? Math.max(natural, Ht) : natural <= 1080 ? 1080 : Math.max(1350, natural), H = Ht || Hc, k = Math.min(1, H / Hc);
+  const spare = Hc - natural, each = Math.min(40, spare / blocks.length), lead = (spare - each * (blocks.length - 1)) / 2, Y = {}; { let y = top0 + lead; blocks.forEach((b, i) => { y += i ? b[2] + each : 0; Y[b[0]] = y; y += b[1]; }); }
+  const c = document.createElement("canvas"), x = c.getContext("2d"), S = peek ? peekScale(peek, W) : Math.min(2.5, exportScale(W, H)); c.width = Math.round(W*S); c.height = Math.round(H*S); x.scale(S, S);
+  // the hero's right-hand column: trophy, PLATINUM, the number
+  const colL = PAD + cw + 44, colR = W - PAD, CX = (colL + colR) / 2, colW = colR - colL, num = l.platNum ? String(l.platNum) : "";
+  const th = num ? 276 : 330, TX = CX, TY = Y.hero + (num ? 6 : 26) + th/2, ox = (W - W*k) / 2, RX = ox + TX*k, RY = TY*k;
+  const rnd = vineRng(vineKey(vineSeed("plat" + g.id), 7));
+
+  // ---- the backdrop: the cover out of focus, cooled and darkened, with light breaking out from behind the trophy
+  x.fillStyle = deep; x.fillRect(0, 0, W, H);
+  if (cover){ awBlur(x, cover, W, H, .62);
+    try { const t = document.createElement("canvas"); t.width = 6; t.height = 8; const tx = t.getContext("2d"); tx.drawImage(cover, 0, 0, 6, 8); const d = tx.getImageData(0, 0, 6, 8).data; let lum = 0; for (let i = 0; i < d.length; i += 4) lum += .299*d[i] + .587*d[i+1] + .114*d[i+2]; lum /= d.length / 4;
+      if (lum > 135){ x.fillStyle = rgba(deep, Math.min(.42, (lum - 135) / 120 * .42)); x.fillRect(0, 0, W, H); } } catch(e){} }      // (very light box art would wash the picture out)
+  { const sh = x.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, rgba(deep, .52)); sh.addColorStop(.36, rgba(deep, .4)); sh.addColorStop(.6, rgba(deep, .8)); sh.addColorStop(1, rgba(deep, .95)); x.fillStyle = sh; x.fillRect(0, 0, W, H); }
+  paintPattern(x, W, H, ct.pattern, accent);
+  x.save(); x.globalCompositeOperation = "screen";
+  { const gl = x.createRadialGradient(RX, RY, 10, RX, RY, 600*k); gl.addColorStop(0, "rgba(214,232,255,.5)"); gl.addColorStop(.35, "rgba(150,190,255,.18)"); gl.addColorStop(1, "rgba(120,160,255,0)"); x.fillStyle = gl; x.fillRect(0, 0, W, H);
+    const rg = x.createRadialGradient(RX, RY, 70*k, RX, RY, 980*k); rg.addColorStop(0, "rgba(226,238,255,.3)"); rg.addColorStop(.45, "rgba(190,214,255,.1)"); rg.addColorStop(1, "rgba(190,214,255,0)"); x.fillStyle = rg;
+    let a = rnd() * 6.28; for (let i = 0; i < 30; i++){ const wd = .03 + rnd() * .085; a += wd + .05 + rnd() * .17; x.beginPath(); x.moveTo(RX, RY); x.arc(RX, RY, 1100*k, a, a + wd); x.closePath(); x.fill(); } }
+  x.restore();
+  { const v = x.createRadialGradient(W/2, H*.42, Math.min(W, H)*.36, W/2, H*.5, Math.max(W, H)*.84); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)"); x.fillStyle = v; x.fillRect(0, 0, W, H); }
+
+  x.save(); x.translate(ox, 0); x.scale(k, k);
+  const chrome = (ya, yb) => { const gr = x.createLinearGradient(0, ya, 0, yb); gr.addColorStop(0, "#ffffff"); gr.addColorStop(.3, "#e2eaf6"); gr.addColorStop(.49, "#a7b6cf"); gr.addColorStop(.53, "#5d6d8b"); gr.addColorStop(.62, "#9aabc7"); gr.addColorStop(.84, "#eef3fb"); gr.addColorStop(1, "#ffffff"); return gr; };
+  const metal = (col, ya, yb) => { const gr = x.createLinearGradient(0, ya, 0, yb); gr.addColorStop(0, mixHex(col, "#ffffff", .62)); gr.addColorStop(.42, col); gr.addColorStop(.56, mixHex(col, "#000000", .3)); gr.addColorStop(.78, col); gr.addColorStop(1, mixHex(col, "#ffffff", .35)); return gr; };
+  const spaced = (s, cx, y, track, paint) => { const chars = [...s], ws = chars.map(q => x.measureText(q).width), total = ws.reduce((p, q) => p + q, 0) + track * (chars.length - 1); let px = cx - total/2; const keep = x.textAlign; x.textAlign = "left"; chars.forEach((q, i) => { paint(q, px, y); px += ws[i] + track; }); x.textAlign = keep; return total; };
+  const spark = (sx, sy, r, al) => { x.save(); x.globalAlpha = al; const hg = x.createRadialGradient(sx, sy, 0, sx, sy, r); hg.addColorStop(0, "rgba(255,255,255,.5)"); hg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = hg; x.beginPath(); x.arc(sx, sy, r, 0, 7); x.fill();
+    x.fillStyle = "#ffffff"; x.beginPath(); for (let i = 0; i < 8; i++){ const an = i * Math.PI/4, rr = i % 2 ? r * .13 : r; x.lineTo(sx + rr*Math.cos(an), sy + rr*Math.sin(an)); } x.closePath(); x.fill(); x.restore(); };
+
+  // ---- the cover, in a platinum frame
+  { const cx0 = PAD, cy0 = Y.hero;
+    x.save(); x.shadowColor = "rgba(0,0,0,.72)"; x.shadowBlur = 54; x.shadowOffsetY = 24; x.fillStyle = "#000"; x.beginPath(); x.roundRect(cx0, cy0, cw, ch, 20); x.fill(); x.restore();
+    x.save(); x.beginPath(); x.roundRect(cx0, cy0, cw, ch, 20); x.clip();
+    if (cover){ const sc = Math.max(cw/cover.width, ch/cover.height), dw = cover.width*sc, dh = cover.height*sc; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(cover, cx0 + (cw-dw)/2, cy0 + (ch-dh)/2, dw, dh); }
+    else { x.fillStyle = "#233150"; x.fillRect(cx0, cy0, cw, ch); x.fillStyle = "#8b98b5"; x.font = F(28, 700); x.textAlign = "center"; wrapText(x, g.title || "Untitled", cw - 48).slice(0, 5).forEach((ln, i) => x.fillText(ln, cx0 + cw/2, cy0 + ch/2 - 30 + i*36)); x.textAlign = "left"; }
+    { const sg = x.createLinearGradient(cx0, cy0, cx0 + cw*.86, cy0 + ch*.62); sg.addColorStop(0, "rgba(255,255,255,.2)"); sg.addColorStop(.34, "rgba(255,255,255,.04)"); sg.addColorStop(.345, "rgba(255,255,255,0)"); x.fillStyle = sg; x.fillRect(cx0, cy0, cw, ch); }
+    x.restore();
+    const fg = x.createLinearGradient(cx0, cy0, cx0 + cw, cy0 + ch); fg.addColorStop(0, "#ffffff"); fg.addColorStop(.28, "#aebbd2"); fg.addColorStop(.5, "#eef3fb"); fg.addColorStop(.74, "#7f8fae"); fg.addColorStop(1, "#e6edf8");
+    x.strokeStyle = fg; x.lineWidth = 4; x.beginPath(); x.roundRect(cx0 - 2, cy0 - 2, cw + 4, ch + 4, 22); x.stroke(); }
+
+  // ---- the trophy
+  { x.save(); x.globalCompositeOperation = "screen"; const tg = x.createRadialGradient(TX, TY, 8, TX, TY, th*.9); tg.addColorStop(0, "rgba(235,244,255,.55)"); tg.addColorStop(.5, "rgba(170,205,255,.16)"); tg.addColorStop(1, "rgba(170,205,255,0)"); x.fillStyle = tg; x.beginPath(); x.arc(TX, TY, th*.9, 0, 7); x.fill(); x.restore();
+    const tw = trophy && trophy.width ? th * trophy.width / trophy.height : th * .9;
+    x.save(); x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 28; x.shadowOffsetY = 12; drawTrophy(x, trophy, TX + tw/2, TY, th); x.restore();
+    for (let i = 0; i < 11; i++){ const an = rnd() * 6.28, rr = th * (.52 + rnd() * .6), sx = TX + rr*Math.cos(an), sy = TY + rr*Math.sin(an) * .82, r = 5 + rnd() * rnd() * 22; if (sx < colL - 30 || sx > W - 24 || sy < 30) continue; spark(sx, sy, r, .55 + rnd() * .45); } }
+
+  // ---- PLATINUM, and which one it was
+  { let pz = 84, pt = 9; x.font = F(pz); while (awSpacedW(x, "PLATINUM", pt) > colW - 8 && pz > 50){ pz -= 2; pt = pz * .1; x.font = F(pz); }
+    const py = TY + th/2 + (num ? 26 : 44) + pz * .74;
+    x.save(); x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 18; x.shadowOffsetY = 6; x.fillStyle = chrome(py - pz*.76, py + pz*.04); spaced("PLATINUM", CX, py, pt, (q, px, yy) => x.fillText(q, px, yy)); x.restore();
+    x.save(); x.lineWidth = 1.25; x.strokeStyle = "rgba(255,255,255,.55)"; x.lineJoin = "round"; spaced("PLATINUM", CX, py, pt, (q, px, yy) => x.strokeText(q, px, yy)); x.restore();
+    let ny = py;
+    if (num){ let nz = 156; const hz = () => Math.round(nz * .56); const width = () => { x.font = F(hz()); const a = x.measureText("#").width; x.font = F(nz); return a + nz * .03 + x.measureText(num).width; };
+      while (width() > colW - 10 && nz > 70) nz -= 4; const tot = width(); ny = py + 22 + nz * .74; let px = CX - tot/2;
+      x.save(); x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 22; x.shadowOffsetY = 8; x.textAlign = "left";
+      x.font = F(hz()); x.fillStyle = "#c3cee0"; x.fillText("#", px, ny - nz * .2); px += x.measureText("#").width + nz * .03;
+      x.font = F(nz); x.fillStyle = metal(ink, ny - nz*.76, ny + nz*.03); x.fillText(num, px, ny); x.restore();
+      x.save(); x.font = F(nz); x.textAlign = "left"; x.lineWidth = 1.5; x.strokeStyle = "rgba(255,255,255,.4)"; x.strokeText(num, px, ny); x.restore(); }
+    if (sub){ let sz = 20; x.font = FB(sz); while (x.measureText(sub).width > colW + 30 && sz > 14){ sz--; x.font = FB(sz); } let s = sub; while (x.measureText(s).width > colW + 30 && s.length > 6) s = s.slice(0, -2).trimEnd() + "\u2026";
+      x.fillStyle = "#c3cee0"; x.textAlign = "center"; x.fillText(s, CX, ny + 38); x.textAlign = "left"; } }
+
+  // ---- the game
+  if (Y.title != null){ let y = Y.title + (titleH - textH) / 2 + Math.round(title.z * .86); x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 14; x.shadowOffsetY = 3; x.font = F(title.z); x.fillStyle = "#f4f7fc"; x.textAlign = "left"; title.l.forEach(ln => { x.fillText(ln, PAD, y); y += tLH; });
+    if (meta){ x.font = FB(20); x.fillStyle = "#b7c2d8"; let m = meta; while (x.measureText(m).width > titleMax && m.length > 6) m = m.slice(0, -2).trimEnd() + "\u2026"; x.fillText(m, PAD, y - tLH + title.z * .28 + 30); } x.restore();
+    if (rs){ const top = Y.title + (titleH - rateH) / 2, base = top + rateH - 6; x.font = F(30, 700); const tw = x.measureText("/10").width; x.font = F(RZ); const nw = x.measureText(rs).width, ncx = W - PAD - tw - 10 - nw / 2;
+      const dim = Math.min(...ratingColors(snapHalf(l.rating)).map(h => { const [r, g2, b] = hexRgb(h); return .299*r + .587*g2 + .114*b; })) < 60, classic = !SCORE_STYLES[ct.score] || ct.score === "gradient";
+      x.font = FB(18, 600); x.fillStyle = "#b7c2d8"; x.textAlign = "right"; x.fillText("Game rating", W - PAD, top + 15); x.textAlign = "left";
+      x.save(); x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 20; x.shadowOffsetY = 7; bigScore(x, l.rating, ncx, base, RZ, ct.score); x.restore();
+      // a fine light edge, as on PLATINUM and its number; a stronger one for the darkest ratings, which would sink into the backdrop
+      // (the outlined, textured and chrome score styles bring a white outline of their own; neon only a glow in the rating's colour, which is a dark one for those ratings)
+      if (classic || (dim && ct.score === "neon")){ x.save(); x.font = F(RZ); x.textAlign = "center"; x.lineJoin = "round"; x.lineWidth = dim ? 2.5 : 1.5; x.strokeStyle = dim ? "rgba(255,255,255,.8)" : "rgba(255,255,255,.4)"; x.strokeText(rs, ncx, base); x.restore(); }
+      x.font = F(30, 700); x.fillStyle = "#9fb0cc"; x.textAlign = "right"; x.fillText("/10", W - PAD, base); x.textAlign = "left"; } }
+
+  // ---- the numbers, on dials
+  if (Y.panel != null){ const n = stats.length, full = W - PAD*2, tile = n === 3 ? full / 3 : 300, px = PAD, pw = n === 3 ? full : tile * n, py = Y.panel, ph = panelH;
+    x.save(); x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = 34; x.shadowOffsetY = 14; x.fillStyle = rgba(deep, .66); x.beginPath(); x.roundRect(px, py, pw, ph, 26); x.fill(); x.restore();
+    { const bg = x.createLinearGradient(px, py, px + pw, py + ph); bg.addColorStop(0, "rgba(255,255,255,.5)"); bg.addColorStop(.4, "rgba(255,255,255,.1)"); bg.addColorStop(1, "rgba(255,255,255,.3)"); x.strokeStyle = bg; x.lineWidth = 1.5; x.beginPath(); x.roundRect(px + .75, py + .75, pw - 1.5, ph - 1.5, 25); x.stroke(); }
+    const x0 = px, R = 62, cy = py + 28 + R;
+    stats.forEach((s, i) => { const cx = x0 + tile * (i + .5);
+      if (i){ const lx = x0 + tile * i; const lg = x.createLinearGradient(0, py + 30, 0, py + ph - 30); lg.addColorStop(0, "rgba(255,255,255,0)"); lg.addColorStop(.5, "rgba(255,255,255,.22)"); lg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = lg; x.fillRect(lx - .5, py + 30, 1, ph - 60); }
+      x.lineCap = "round";
+      if (s.k === "hours"){ for (let t = 0; t < 60; t++){ const an = t * Math.PI/30 - Math.PI/2, big = t % 5 === 0, r0 = R - (big ? 6 : 2.5), r1 = R + (big ? 5 : 2.5); x.strokeStyle = big ? "rgba(236,243,252,.85)" : "rgba(236,243,252,.32)"; x.lineWidth = big ? 2.5 : 1.5; x.beginPath(); x.moveTo(cx + r0*Math.cos(an), cy + r0*Math.sin(an)); x.lineTo(cx + r1*Math.cos(an), cy + r1*Math.sin(an)); x.stroke(); } }
+      else { x.strokeStyle = "rgba(255,255,255,.13)"; x.lineWidth = 9; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
+        const fr = Math.max(0, Math.min(1, s.v / 10)), cols = s.k === "fun" ? (s.v === 10 ? ["#fff1a8", "#ffd84d", "#c9960c"] : ratingColors(snapHalf(s.v))) : ["#ffffff", "#a9c8f5"];
+        const ag = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R); cols.forEach((q, j) => ag.addColorStop(cols.length === 1 ? 0 : j / (cols.length - 1), q));
+        if (fr > 0){ x.save(); x.shadowColor = rgba(cols[cols.length > 2 ? 1 : 0], .75); x.shadowBlur = 16; x.strokeStyle = ag; x.lineWidth = 9; x.beginPath(); x.arc(cx, cy, R, -Math.PI/2, -Math.PI/2 + Math.PI*2*fr - (fr >= 1 ? 0 : .0001)); x.stroke(); x.restore(); } }
+      const txt = String(s.v); let vz = 54; x.font = F(vz); while (x.measureText(txt).width > R*2 - 34 && vz > 24){ vz -= 2; x.font = F(vz); }
+      x.textAlign = "center"; x.fillStyle = chrome(cy + 8 - vz*.74, cy + 8 + vz*.03); x.fillText(txt, cx, cy + 8); x.font = FB(15, 600); x.fillStyle = "#9fb0cc"; x.fillText(s.unit, cx, cy + 31);
+      x.font = FB(19, 600); x.fillStyle = "#d5deec"; x.fillText(s.label, cx, cy + R + 38); x.textAlign = "left"; }); }
+
+  // ---- when
+  if (Y.time != null){ const y = Y.time; x.textAlign = "left";
+    if (both){ x.font = FB(16); x.fillStyle = "#9fb0cc"; x.fillText("First trophy", PAD, y + 16); x.textAlign = "right"; x.fillText("Platinum", W - PAD, y + 16);
+      x.font = F(27, 700); x.fillStyle = "#f4f7fc"; const a = fmtDate(dT), b = fmtDate(dP), bw = x.measureText(b).width; x.fillText(b, W - PAD, y + 52); x.textAlign = "left"; x.fillText(a, PAD, y + 52); const aw = x.measureText(a).width;
+      const l0 = PAD + aw + 30, l1 = W - PAD - bw - 30, ly = y + 42, lab = span === 0 ? "Same day" : span === 1 ? "1 day" : `${span} days`;
+      if (l1 - l0 > 150){ x.font = F(18, 700); const lw = x.measureText(lab).width + 34, mid = (l0 + l1) / 2; const lg = x.createLinearGradient(l0, 0, l1, 0); lg.addColorStop(0, "rgba(236,243,252,.2)"); lg.addColorStop(.5, "rgba(236,243,252,.7)"); lg.addColorStop(1, "rgba(236,243,252,.2)"); x.strokeStyle = lg; x.lineWidth = 2; x.beginPath(); x.moveTo(l0, ly); x.lineTo(mid - lw/2 - 8, ly); x.moveTo(mid + lw/2 + 8, ly); x.lineTo(l1, ly); x.stroke();
+        [l0, l1].forEach(nx => { x.fillStyle = "#eef3fb"; x.beginPath(); x.moveTo(nx, ly - 6); x.lineTo(nx + 6, ly); x.lineTo(nx, ly + 6); x.lineTo(nx - 6, ly); x.closePath(); x.fill(); });
+        x.fillStyle = rgba(deep, .7); x.strokeStyle = "rgba(236,243,252,.5)"; x.lineWidth = 1.25; x.beginPath(); x.roundRect(mid - lw/2, ly - 17, lw, 34, 17); x.fill(); x.stroke(); x.fillStyle = "#eef3fb"; x.textAlign = "center"; x.fillText(lab, mid, ly + 6.5); x.textAlign = "left"; } }
+    else { x.font = FB(16); x.fillStyle = "#9fb0cc"; x.fillText("Platinum earned", PAD, y + 16); x.font = F(27, 700); x.fillStyle = "#f4f7fc"; x.fillText(fmtDate(dP), PAD, y + 52); } }
+
+  // ---- whose it is
+  { const y = Y.foot, nx = PAD + 60 + 16; x.font = F(30); const markL = W - PAD - x.measureText("JOYSTICKD").width - 36; x.font = F(24);
+    let name = String(author.username || ""); const fits = nx + x.measureText(name).width < markL;                         // a name too long to stand beside the wordmark stands alone, cut short if it must be
+    while (nx + x.measureText(name).width > W - PAD && name.length > 4) name = name.slice(0, -2).trimEnd() + "…";
+    await drawPersonRow(x, author.id, name, PAD, y + 2, 60, "joystickd.com", accent, ct); if (fits) awWordmark(x, W - PAD, y + 42, 30, accent); }
+  x.restore();
+  { const m = 26, fg = x.createLinearGradient(0, 0, W, H); fg.addColorStop(0, "rgba(255,255,255,.55)"); fg.addColorStop(.35, "rgba(255,255,255,.1)"); fg.addColorStop(.65, "rgba(255,255,255,.1)"); fg.addColorStop(1, "rgba(255,255,255,.42)"); x.strokeStyle = fg; x.lineWidth = 1.5; x.beginPath(); x.roundRect(m, m, W - m*2, H - m*2, 18); x.stroke(); }
+  { const n = document.createElement("canvas"); n.width = n.height = 192; const nx = n.getContext("2d"), id = nx.createImageData(192, 192); let sd = 9001;
+    for (let i = 0; i < id.data.length; i += 4){ sd = (sd*1664525 + 1013904223) >>> 0; const v = sd >>> 24; id.data[i] = id.data[i+1] = id.data[i+2] = v; id.data[i+3] = 255; } nx.putImageData(id, 0, 0);
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "soft-light"; x.globalAlpha = .07; x.fillStyle = x.createPattern(n, "repeat"); x.fillRect(0, 0, c.width, c.height); x.restore(); }
+  const blob = await new Promise(res => c.toBlob(res, "image/jpeg", .93)); if (peek) return blob ? { blob } : null; if (!blob){ toast("Couldn't create the image"); return; }
+  await deliverImage(blob, `joystickd-${(g.title||"game").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)}-platinum.jpg`);
 }
 // Poster: big cover art, the score (with trophy), awards, and the reviewer — no review text.
 async function saveReviewPoster(g, saved, who, peek){
